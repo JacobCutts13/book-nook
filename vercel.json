@@ -1,0 +1,1 @@
+{"framework":"vite","functions":{"api/room.js":{"includeFiles":"shell.html"}},"rewrites":[{"source":"/","destination":"/api/room"}]}

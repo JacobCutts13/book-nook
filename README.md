@@ -1,0 +1,19 @@
+# Book Nook
+
+A small personal study room. Try a five-minute nursing handoff session or bring a text-based PDF, Markdown or text chapter. Each missed question unlocks a fresh scenario on the same skill.
+
+Chapter parsing, quiz validation and practice happen in the browser. For custom chapters the learner copies a request into their own ChatGPT account and pastes the JSON reply. The app verifies that each cited passage appears in the chapter. Learners can share question feedback using their device share sheet or clipboard. Sessions last until the tab reloads.
+
+## Develop
+
+Use Node 22.12+ and run `npm ci` and `npm run dev`. The Vite development server opens the study room directly.
+
+## Deploy
+
+Deploy to Vercel with the included configuration. Set ROOM_INVITE to a random secret in the production environment. Open the root URL with ?invite= followed by that secret. The server exchanges it for a secure HTTP-only cookie and redirects to the room. Keep invitation URLs out of public issues.
+
+## Sample
+
+The original practice scenarios draw on the [AHRQ SBAR communication framework](https://www.ahrq.gov/teamstepps-program/curriculum/communication/tools/sbar.html). They are unofficial nursing study material.
+
+MIT licensed.
