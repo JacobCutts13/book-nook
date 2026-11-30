@@ -5,8 +5,9 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "tsc --noEmit && vite build && mv dist/index.html shell.html",
-    "dev": "vite"
+    "build": "tsc --noEmit && node scripts/build-pilot.mjs && vite build && mv dist/index.html shell.html",
+    "dev": "vite",
+    "test:pilot": "node scripts/pilot-e2e.mjs && node scripts/pilot-ui.mjs"
   },
   "repository": {
     "type": "git",
@@ -21,10 +22,22 @@
   "homepage": "https://github.com/JacobCutts13/book-nook#readme",
   "type": "module",
   "dependencies": {
-    "pdfjs-dist": "^6.5.438"
+    "@modelcontextprotocol/ext-apps": "^1.7.5",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@vercel/blob": "^2.9.0",
+    "pdfjs-dist": "^6.5.438",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
+  },
+  "overrides": {
+    "@vercel/cli-config": {
+      "zod": "$zod"
+    }
   }
 }

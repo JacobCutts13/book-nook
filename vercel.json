@@ -1,1 +1,17 @@
-{"framework":"vite","functions":{"api/room.js":{"includeFiles":"shell.html"}},"rewrites":[{"source":"/","destination":"/api/room"}]}
+{
+  "framework": "vite",
+  "functions": {
+    "api/room.js": {
+      "includeFiles": "shell.html"
+    },
+    "api/mcp.ts": {
+      "includeFiles": "study-widget.html"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/room"
+    }
+  ]
+}

@@ -17,3 +17,7 @@ Deploy to Vercel with the included configuration. Set ROOM_INVITE to a random se
 The original practice scenarios draw on the [AHRQ SBAR communication framework](https://www.ahrq.gov/teamstepps-program/curriculum/communication/tools/sbar.html). They are unofficial nursing study material.
 
 MIT licensed.
+
+## MCP pilot
+
+The [MCP pilot](PILOT.md) adds durable study sessions and a Claude Desktop extension.

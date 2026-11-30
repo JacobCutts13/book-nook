@@ -1,0 +1,32 @@
+# Book Nook MCP pilot
+
+## Scope
+
+One private study session per pilot credential. The host can generate a deck from chapter text supplied in the conversation and call `save_chapter` before the first saved answer. The sample is available immediately. A correct answer advances, a miss selects a fresh question on the same skill, and completion survives a restart. The standalone website is still a separate prototype.
+
+The remote endpoint is `https://book-nook-pied.vercel.app/api/mcp`. Its bearer credential identifies the learner. The server stores the deck, evidence quotes and selected answers in a private Vercel Blob. It discards the full input chapter after validation. Writes use conditional creation or ETag comparison. The widget reloads authoritative state after an ambiguous write. A revision and deck fingerprint keep stale tabs from answering a different question. The pilot has no background model calls.
+
+## Installation and test credentials
+
+Build with `npm ci && npm run build` (Node 22.12+ and zip). Download [the Claude Desktop extension](https://book-nook-pied.vercel.app/book-nook.mcpb), open it in Claude Desktop, and enter a personal pilot token in its sensitive setting. The online relay targets the production Book Nook endpoint. Keep tokens out of conversations and issues.
+
+For a separate deployment, connect a private Blob store to Vercel, set PILOT_KEY to a random signing key and change the relay endpoint. On the organizer's machine, keep that key in a private ignored file named .invite-signing-key and run `node scripts/issue-token.mjs .invite-learner-name`. A token grants access to one session. Rotating the signing key revokes all tokens. Per-user revocation and OAuth are future requirements for public distribution.
+
+## End-to-end tests
+
+Run `npm run test:pilot` against the deployed pilot using the matching local signing key and installed Chrome. It creates fresh synthetic learner records in the private store.
+
+| Scenario                                | Pass condition                                                                                                                                                                                                          |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authentication and isolation            | Anonymous calls fail. A second credential opens its own untouched sample.                                                                                                                                               |
+| Chapter import                          | An exact supporting quote is required. A saved custom chapter opens in another client.                                                                                                                                  |
+| Duplicate, stale and concurrent answers | Retrying the same answer advances once. A stale choice, a changed deck or an invalid option cannot overwrite the result.                                                                                                |
+| Interrupted network                     | Drop the response after the server commits. Reload from the widget and land on the correct follow-up.                                                                                                                   |
+| Cold client and process                 | Close both HTTP clients, open the packaged stdio relay, finish the quiz, restart the relay, and retrieve the completed session.                                                                                         |
+| Server redeploy                         | Save a wrong answer with a dedicated probe token, deploy a new build, and resume the same pending retry in a fresh Claude conversation.                                                                                 |
+| Rendering                               | Load the served UI resource in a sandboxed iframe with the SDK host bridge, answer at phone width, destroy the iframe and resume.                                                                                       |
+| Desktop distribution                    | Validate the manifest, open the downloaded package in Claude Desktop, check the install preview, configure a dedicated token, then restart the app and resume. Record actual host results separately from SDK evidence. |
+
+## Release gates
+
+On the learner’s own phone, time installation through first answer. In another chat, ask to continue, verify the same follow-up, then try a second chapter. The pilot deliberately supports a single saved session, so the second chapter currently needs a fresh credential. Check the native share/upload path, expired or revoked credentials, host tool consent, text-only fallback and accessible focus/reading order before wider distribution. Test ChatGPT separately after adding account linking compatible with its connector flow. No feedback or study data is shared between the web-room invitation and an MCP token.

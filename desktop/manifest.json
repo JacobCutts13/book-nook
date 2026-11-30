@@ -1,0 +1,26 @@
+{
+  "manifest_version": "0.3",
+  "name": "book-nook",
+  "display_name": "Book Nook",
+  "version": "0.1.0",
+  "description": "Resume your private study session in Claude Desktop.",
+  "author": { "name": "JacobCutts13" },
+  "server": {
+    "type": "node",
+    "entry_point": "relay.cjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/relay.cjs"],
+      "env": { "BOOK_NOOK_TOKEN": "${user_config.token}" }
+    }
+  },
+  "user_config": {
+    "token": {
+      "type": "string",
+      "title": "Personal study token",
+      "description": "Paste the private pilot token supplied by the organizer.",
+      "sensitive": true,
+      "required": true
+    }
+  }
+}
