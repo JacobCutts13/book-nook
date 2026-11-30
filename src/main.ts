@@ -26,7 +26,7 @@ function validQuestion(v:unknown):v is Question{
  return [q.skill,q.stem,q.why,q.quote].every(s=>typeof s==='string'&&s.trim().length>0)&&Array.isArray(q.options)&&q.options.length>=2&&q.options.length<=6&&q.options.every(s=>typeof s==='string'&&s.trim())&&Number.isInteger(q.correct)&&q.correct!>=0&&q.correct!<q.options.length&&source.includes(q.quote!)
 }
 function upload(){
- app.innerHTML='<small>YOUR LIBRARY</small><h1>Bring a chapter</h1><p>Choose a PDF or text file. Copy the study request into your own ChatGPT chat, then paste its reply here.</p><section><label>Chapter file<input type="file" accept=".pdf,.txt,.md" id="file"></label><p role="status" id="status"></p><div id="import"></div></section>'+button('Back to my desk','home',true)
+ app.innerHTML='<small>YOUR LIBRARY</small><h1>Bring a chapter</h1><p>Choose a PDF or text file. Copy the study request into Claude, then return to this tab and paste the reply.</p><section><label>Chapter file<input type="file" accept=".pdf,.txt,.md" id="file"></label><p role="status" id="status"></p><div id="import"></div></section>'+button('Back to my desk','home',true)
  on('home',home)
  const file=document.querySelector<HTMLInputElement>('#file')!,status=document.getElementById('status')!,area=document.getElementById('import')!
  file.onchange=async()=>{const f=file.files?.[0];if(!f)return;area.innerHTML='';status.textContent='Reading chapter…';file.disabled=true
@@ -40,9 +40,9 @@ function upload(){
  if(source.trim().length<80||source.length>90000)throw Error('Choose a text-based chapter between 80 and 90,000 characters.')
  status.textContent='Chapter ready. Copying includes the chapter text.'
  const prompt='Create 3 adaptive practice pairs based only on the chapter below. Each pair tests a distinct skill. Its retry must test the same skill in a fresh scenario. Return only a JSON array of objects with keys first and retry. Each contains skill, stem, options (array of 3 strings), correct (zero-based integer), why (short explanation), quote (exact supporting substring copied from the chapter). Chapter:\n'+source
- area.innerHTML=button('Copy study request','copy')+'<p><a href="https://chatgpt.com/" target="_blank" rel="noreferrer">Open ChatGPT ↗</a></p><label>Paste the generated reply<textarea id="reply"></textarea></label>'+button('Start my session','go')+'<p role="alert" id="error"></p>'
- on('copy',async()=>{try{await navigator.clipboard.writeText(prompt);status.textContent='Copied. Paste into ChatGPT.'}catch{window.prompt('Copy the request',prompt)}})
- on('go',()=>{try{const result:unknown=JSON.parse(document.querySelector<HTMLTextAreaElement>('#reply')!.value.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,''));if(!Array.isArray(result)||!result.length||result.length>10||!result.every(p=>p&&validQuestion(p.first)&&validQuestion(p.retry)))throw Error();start(result,f.name)}catch{document.getElementById('error')!.textContent='The reply needs valid questions and exact quotes from this chapter. Ask ChatGPT to check its JSON and quotes, then paste again.'}})
+ area.innerHTML=button('Copy study request','copy')+'<p><a href="https://claude.ai/new" target="_blank" rel="noreferrer">Open Claude ↗</a></p><label>Paste Claude’s reply<textarea id="reply"></textarea></label>'+button('Start my session','go')+'<p role="alert" id="error"></p>'
+ on('copy',async()=>{try{await navigator.clipboard.writeText(prompt);status.textContent='Copied. Paste into Claude.'}catch{window.prompt('Copy the request',prompt)}})
+ on('go',()=>{try{const result:unknown=JSON.parse(document.querySelector<HTMLTextAreaElement>('#reply')!.value.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,''));if(!Array.isArray(result)||!result.length||result.length>10||!result.every(p=>p&&validQuestion(p.first)&&validQuestion(p.retry)))throw Error();start(result,f.name)}catch{document.getElementById('error')!.textContent='The reply needs valid questions and exact quotes from this chapter. Ask Claude to check its JSON and quotes, then paste again.'}})
  }catch(e){status.textContent=e instanceof Error?e.message:'Could not read this file.'}finally{file.disabled=false}}
 }
 home()

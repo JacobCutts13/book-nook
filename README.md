@@ -2,7 +2,7 @@
 
 A small personal study room. Try a five-minute nursing handoff session or bring a text-based PDF, Markdown or text chapter. Each missed question unlocks a fresh scenario on the same skill.
 
-Chapter parsing, quiz validation and practice happen in the browser. For custom chapters the learner copies a request into their own ChatGPT account and pastes the JSON reply. The app verifies that each cited passage appears in the chapter. Learners can share question feedback using their device share sheet or clipboard. Sessions last until the tab reloads.
+Chapter parsing, quiz validation and practice happen in the browser. For custom chapters the learner copies a request into their own Claude account and pastes the JSON reply. The app verifies that each cited passage appears in the chapter. Learners can share question feedback using their device share sheet or clipboard. Sessions last until the tab reloads.
 
 ## Develop
 
