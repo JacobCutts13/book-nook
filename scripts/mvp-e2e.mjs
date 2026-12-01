@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { build } from "esbuild";
+import { mountActivity } from "./module-host.mjs";
 import { chromium } from "playwright-core";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -71,37 +71,6 @@ async function upload(client, bytes) {
   return started.knowledgeSourceId;
 }
 
-// A host delivers the tool invocation/result to the sandbox and forwards app calls to the real endpoint.
-async function mountActivity(page, html, toolArgs, result, onCall) {
-  const host = await build({
-    stdin: {
-      contents: `import { AppBridge, PostMessageTransport } from "@modelcontextprotocol/ext-apps/app-bridge";
-        window.mount = async ({ html, args, result }) => {
-          const frame = document.querySelector("iframe");
-          const bridge = new AppBridge(null, { name: "Supervisor test host", version: "1" }, { serverTools: {}, openLinks: {} });
-          bridge.oncalltool = params => window.forward(params);
-          bridge.onopenlink = ({ url }) => { window.openedSource = url; return {}; };
-          bridge.oninitialized = async () => {
-            await bridge.sendToolInput({ arguments: args });
-            await bridge.sendToolResult(result);
-          };
-          await bridge.connect(new PostMessageTransport(frame.contentWindow, frame.contentWindow));
-          frame.srcdoc = html;
-        };`,
-      resolveDir: process.cwd(),
-    },
-    bundle: true, write: false,
-  });
-  await page.route("https://learner.test/", route => route.fulfill({
-    contentType: "text/html",
-    body: '<iframe title="Supervisor" sandbox="allow-scripts" style="width:100%;height:780px"></iframe>',
-  }));
-  await page.exposeFunction("forward", onCall);
-  await page.goto("https://learner.test/");
-  await page.addScriptTag({ content: host.outputFiles[0].text });
-  await page.evaluate(payload => window.mount(payload), { html, args: toolArgs, result });
-  return page.frameLocator("iframe");
-}
 
 try {
   const ownerToken = credential();

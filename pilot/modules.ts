@@ -1,3 +1,4 @@
+import { BlobPreconditionFailedError } from "@vercel/blob";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
@@ -156,7 +157,7 @@ export function registerModuleTools(
     "create_modules",
     {
       description:
-        "Teach from an uploaded source. Save and display one or more summary and multipleChoice modules in the supplied order. Each module needs its source references. Generate follow-ups from the learner’s actual attempts.",
+        "For a request to teach a topic, start with a source-linked summary. When the learner says they are ready to practise a clear summary, create one comprehension question and one application question using its source references. Save and display one or more summary and multipleChoice modules in the supplied order. Each module needs its source references. Generate follow-ups from the learner’s actual attempts.",
       inputSchema: { modules: z.array(draft).min(1).max(12) },
       _meta: meta,
     },
@@ -241,36 +242,48 @@ export async function answerModule(
     previousAttemptId,
   }: z.infer<typeof moduleAnswer>,
 ) {
-  const { session, etag } = await store.load();
-  const library = session.modules;
-  const module = library?.batches
-    .flatMap((b) => b.modules)
-    .find((m) => m.id === moduleId);
-  if (!library || module?.type !== "multipleChoice")
-    throw Error("Question unavailable.");
-  const existing = library.attempts.find((a) => a.id === attemptId);
-  if (existing) {
-    if (existing.moduleId !== moduleId || existing.choiceIndex !== choiceIndex)
-      throw Error("Attempt ID already used with a different answer.");
-    return result([module], session, access);
+  for (let retries = 0; ; retries++) {
+    const { session, etag } = await store.load();
+    const library = session.modules;
+    const batch = library?.batches.find((b) => b.modules.some((m) => m.id === moduleId));
+    const module = batch?.modules.find((m) => m.id === moduleId);
+    if (!library || !batch || module?.type !== "multipleChoice")
+      throw Error("Question unavailable.");
+    const existing = library.attempts.find((a) => a.id === attemptId);
+    if (existing) {
+      if (existing.moduleId !== moduleId || existing.choiceIndex !== choiceIndex)
+        throw Error("Attempt ID already used with a different answer.");
+      return result([module], session, access);
+    }
+    const previous = library.attempts
+      .filter((a) => a.moduleId === moduleId)
+      .at(-1);
+    if (previous?.id !== previousAttemptId)
+      throw Error("The answer has changed. Reload saved progress.");
+    if (choiceIndex >= module.content.choices.length)
+      throw Error("Select one of the displayed choices.");
+    const attempt = {
+      id: attemptId,
+      moduleId,
+      choiceIndex,
+      attemptedAt: new Date().toISOString(),
+    };
+    const next = {
+      ...session,
+      modules: { ...library, attempts: [...library.attempts, attempt] },
+    };
+    try {
+      await store.save(next, etag);
+    } catch (error) {
+      if (error instanceof BlobPreconditionFailedError && retries < 3) continue;
+      throw error;
+    }
+    const reply = result([module], next, access);
+    const completed = !previous && batch.modules.every((m) =>
+      m.id === moduleId || m.type === "summary" || library.attempts.some((a) => a.moduleId === m.id),
+    );
+    return completed
+      ? { ...reply, _meta: { ...reply._meta, completedBatch: batch.modules.map((m) => m.id) } }
+      : reply;
   }
-  const previous = library.attempts
-    .filter((a) => a.moduleId === moduleId)
-    .at(-1);
-  if (previous?.id !== previousAttemptId)
-    throw Error("The answer has changed. Reload saved progress.");
-  if (choiceIndex >= module.content.choices.length)
-    throw Error("Select one of the displayed choices.");
-  const attempt = {
-    id: attemptId,
-    moduleId,
-    choiceIndex,
-    attemptedAt: new Date().toISOString(),
-  };
-  const next = {
-    ...session,
-    modules: { ...library, attempts: [...library.attempts, attempt] },
-  };
-  await store.save(next, etag);
-  return result([module], next, access);
 }

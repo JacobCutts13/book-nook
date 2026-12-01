@@ -1,3 +1,4 @@
+import { BlobPreconditionFailedError } from "@vercel/blob";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
@@ -8,7 +9,7 @@ import { build } from "esbuild";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 
-async function learner(t, access) {
+async function learner(t, access, html = "") {
   const dir = await mkdtemp(join(process.cwd(), ".pilot-test-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await build({
@@ -26,13 +27,13 @@ async function learner(t, access) {
   const store = {
     load: async () => ({ session, etag: revision ? String(revision) : undefined }),
     save: async (next, etag) => {
-      assert.equal(etag, revision ? String(revision) : undefined);
+      if (etag !== (revision ? String(revision) : undefined)) throw new BlobPreconditionFailedError();
       session = structuredClone(next);
       revision++;
     },
   };
   async function connect() {
-    const server = createServer(store, "", access);
+    const server = createServer(store, html, access);
     const client = new Client({ name: "pilot-test", version: "1" });
     const [local, remote] = InMemoryTransport.createLinkedPair();
     await server.connect(remote);
@@ -43,11 +44,12 @@ async function learner(t, access) {
       assert.ok(!result.isError, JSON.stringify(result.content));
       return result.structuredContent;
     };
+    call.client = client;
     call.listTools = async () => (await client.listTools()).tools.map(tool => tool.name);
     return call;
   }
 
-  return { connect, saved: () => session };
+  return { connect, store, saved: () => session };
 }
 
 test("a learner can retry a missed question and resume from a new client", async (t) => {
@@ -261,4 +263,133 @@ test("search saved passages and modules across retries and learners", { skip: !p
   storage.listIds = listIds;
   const other = await (await learner(t, access(randomUUID()))).connect();
   assert.deepEqual(await other("search_knowledge", {query: "cannulas"}), empty);
+});
+
+test("module actions reach the host and only the first batch completion asks to continue", async t => {
+  const { chromium } = await import("playwright-core");
+  const { mountActivity } = await import("./module-host.mjs");
+  const widget = await build({ entryPoints: ["pilot/widget.ts"], bundle: true, write: false });
+  const html = '<main aria-live="polite"></main><script>' + widget.outputFiles[0].text.replaceAll("</script", "<\\/script") + "</script>";
+  const { connect, store } = await learner(t, { validateRefs: async () => {}, evidenceUrl: () => "https://example.test/file" }, html);
+  const { client } = await connect();
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  const refs = [{ knowledgeSourceId: randomUUID(), anchor: { type: "pdf", page: 3 } }];
+  const summary = { type: "summary", content: { text: "Read this chapter." }, knowledgeSourceRefs: refs };
+  const question = prompt => ({ type: "multipleChoice", content: { prompt, choices: ["A", "B"], correctIndex: 0, rationale: "Saved feedback." }, knowledgeSourceRefs: refs });
+  const args = { modules: [summary, question("First?"), question("Second?")] };
+  const created = await client.callTool({ name: "create_modules", arguments: args });
+  const resource = await client.readResource({ uri: "ui://supervisor/modules.html" });
+  const messages = [];
+  let mode = "refuse";
+  let lastAnswer;
+  const forward = request => {
+    if (request.name === "answer_question") lastAnswer = request;
+    return client.callTool(request);
+  };
+  async function open(result, receive, onCall = forward) {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(30000);
+    return mountActivity(page, resource.contents[0].text, {}, result, onCall, receive);
+  }
+  const unsupported = await open(created);
+  await unsupported.getByText("Ask for practice in chat.").waitFor();
+  assert.equal(await unsupported.getByRole("button", { name: "Practise this" }).count(), 0);
+  const frame = await open(created, async message => {
+    messages.push(message);
+    if (mode === "error") throw Error("Host failed");
+    return { isError: mode === "refuse" };
+  });
+  const practise = frame.getByRole("button", { name: "Practise this" });
+  await practise.click();
+  await frame.getByText(/Could not send/).waitFor();
+  mode = "accept";
+  await practise.click();
+  await frame.getByText(/Practice request sent/).waitFor();
+  const modules = created.structuredContent.modules;
+  assert.equal(messages[1].role, "user");
+  const practice = messages[1].content[0].text;
+  for (const value of [modules[0].id, refs[0].knowledgeSourceId, "comprehension", "application"]) assert.ok(practice.includes(value));
+  const answer = (view, prompt, label) => view.locator("section").filter({ has: view.getByRole("heading", { name: prompt, exact: true }) }).getByRole("button", { name: label, exact: true }).click();
+  await answer(frame, "Second?", "A");
+  await frame.getByText("Correct. Saved feedback.").waitFor();
+  assert.equal(messages.length, 2);
+  mode = "error";
+  await answer(frame, "First?", "B");
+  await frame.getByText(/Your answer is saved/).waitFor();
+  await frame.getByText("Answer: A. Saved feedback.").waitFor();
+  assert.equal(messages.length, 3);
+  for (const module of modules) assert.ok(messages[2].content[0].text.includes(module.id));
+  const repeated = lastAnswer;
+  const receive = message => { messages.push(message); return {}; };
+  const stale = await open(created, receive, request =>
+    client.callTool(request.name === "answer_question" ? repeated : request),
+  );
+  await answer(stale, "First?", "B");
+  await stale.getByText("Answer: A. Saved feedback.").waitFor();
+  const saved = await client.callTool({ name: "show_module", arguments: { moduleId: repeated.arguments.moduleId } });
+  assert.equal(saved.structuredContent.modules[0].attempts.length, 1);
+  const reopened = await open(await client.callTool({ name: "show_module", arguments: {} }), receive);
+  await answer(reopened, "First?", "Try again");
+  await answer(reopened, "First?", "A");
+  await reopened.locator("section").filter({ hasText: "First?" }).getByText("Correct. Saved feedback.").waitFor();
+  assert.equal(messages.length, 3);
+
+  const fresh = await client.callTool({ name: "create_modules", arguments: {
+    modules: [question("Third?"), question("Fourth?")],
+  } });
+  const firstRead = Promise.withResolvers();
+  const bothRead = Promise.withResolvers();
+  const releaseEarlierReply = Promise.withResolvers();
+  const concurrent = await open(fresh, receive, async request => {
+    const reply = await client.callTool(request);
+    if (request.name === "answer_question" && !reply._meta?.completedBatch) {
+      await releaseEarlierReply.promise;
+    }
+    return reply;
+  });
+  await concurrent.getByRole("heading", { name: "Third?" }).waitFor();
+  const load = store.load;
+  let first = true;
+  store.load = async () => {
+    const snapshot = await load();
+    if (first) {
+      first = false;
+      firstRead.resolve();
+      await bothRead.promise;
+    } else {
+      store.load = load;
+      bothRead.resolve();
+    }
+    return snapshot;
+  };
+  await answer(concurrent, "Third?", "A");
+  await firstRead.promise;
+  await answer(concurrent, "Fourth?", "B");
+  await concurrent.getByText("Continuation request sent to chat.").waitFor();
+  releaseEarlierReply.resolve();
+  await concurrent.getByText("Correct. Saved feedback.").waitFor();
+  await concurrent.getByText("Answer: A. Saved feedback.").waitFor();
+  const persisted = await client.callTool({ name: "show_module", arguments: {} });
+  assert.deepEqual(persisted.structuredContent.modules.map(m => m.attempts.map(a => a.choiceIndex)), [[0], [1]]);
+  assert.equal(messages.length, 4);
+
+  const failedReply = Promise.withResolvers();
+  const resolving = await open(fresh, receive, async request => {
+    if (request.name === "answer_question") {
+      if (request.arguments.choiceIndex === 0) return failedReply.promise;
+      return client.callTool({
+        name: "show_module", arguments: { moduleId: request.arguments.moduleId },
+      });
+    }
+    return client.callTool(request);
+  });
+  await answer(resolving, "Third?", "A");
+  await answer(resolving, "Fourth?", "B");
+  await resolving.getByText("Answer: A. Saved feedback.").waitFor();
+  failedReply.resolve({ isError: true, content: [] });
+  await resolving.getByText("Could not confirm the saved answer.").waitFor();
+  await resolving.getByRole("button", { name: "Reload saved progress" }).click();
+  await resolving.getByText("Correct. Saved feedback.").waitFor();
+
 });
