@@ -42,3 +42,27 @@ On the learner’s own phone, time installation through first answer. In another
 On December 1, 2026, the installed Supervisor extension supplied a private upload link in a real Claude conversation. A synthetic calendar PDF uploaded through that link. Claude read page 1 and displayed a summary and a multiple-choice question in one activity. Selecting the January distractor showed feedback. In a fresh chat, Claude recalled that exact choice and displayed a different question about where the leap day falls.
 
 The deployed automated test also verifies byte-for-byte original retrieval, page numbering after a blank page, a lost response after a saved answer, and isolation between two learners. A trial with a learner using their own material is still pending.
+
+## Search saved knowledge
+
+Set `DATABASE_URL` to a private PostgreSQL database reachable from the MCP function. Apply the search schema before enabling search. Use credentials restricted to the pilot database and follow the provider’s TLS configuration. Original PDFs stay in private Blob storage. PostgreSQL holds extracted passages and titles. Upload, module creation and resume continue to use their existing stores.
+
+For local verification, start PostgreSQL, install Chrome (used to make a synthetic two-page PDF), then run:
+
+```sh
+createdb supervisor_search_test
+export SUPERVISOR_SEARCH_TEST_URL=postgresql:///supervisor_search_test
+psql "$SUPERVISOR_SEARCH_TEST_URL" -v ON_ERROR_STOP=1 -f sql/search-knowledge.sql
+npm ci
+npm test
+```
+
+On search, the server lists the authenticated learner’s published manifests and indexes missing PDFs, including those uploaded before deployment. Each immutable source publishes all its chunks in one transaction. A failed source is reported in `unavailableSourceIds` and retried on the next search. To rebuild one source, delete its derived rows by learner_id and source_id and search again. Saved module refs address the original PDF and physical page. Large first searches may require multiple requests within serverless time limits.
+
+English PostgreSQL full-text search groups up to three passages per source with a total limit of 30 passages. Use short topic keywords. Modules match by visible summary, prompt or choices, or by a matching cited passage. The pilot keeps modules in the learner’s session and has no archive operation. Plain’s indexed-document schema likewise retains a knowledge-source ID on derived records. This pilot uses its existing immutable Blob source ID and avoids moving sessions or attempts.
+
+### Local retrieval evidence
+
+The integration test uses synthetic material, Chrome PDF generation, the pilot PDF extractor, an in-memory source store and MCP client, and real PostgreSQL. The source is titled “Week Four”. A title-filter-then-read baseline found two pages for “Week Four” and zero for “cannulas”. Indexed search for “cannulas” found the exact passage “Cannulas appear in the equipment inventory.” on page 2. It returned the module matching both text and citation once, the citation-only module once, and omitted the module citing page 1. “layout” matched the third module by its own text. “astronomy” and the second learner’s “cannulas” query returned no results. The test also repeats indexing after a failed source read and rebuilds indexed rows while preserving saved module IDs and refs.
+
+Production PostgreSQL provisioning, schema application, credentials, live private Blob listing, and hosted end-to-end search remain deployment checks.
