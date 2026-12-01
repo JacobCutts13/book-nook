@@ -39,7 +39,7 @@ export function createSourceAccess(
       return searchKnowledge(
         owner,
         query,
-        await store.listIds(owner),
+        await store.listIds(owner).catch(() => undefined),
         read,
         library,
         (id, page) =>
@@ -138,17 +138,19 @@ export function registerSourceTools(
       structuredContent: data,
     };
   }
-  server.registerTool(
-    "search_knowledge",
-    {
-      description:
-        "Search saved PDF titles, passages and active modules by topic keywords. Open a passage URL at its cited page or call show_module with its ID.",
-      inputSchema: { query: z.string().trim().min(1).max(300) },
-      annotations: { readOnlyHint: true },
-    },
-    async ({ query }) =>
-      result(await access.search(query, (await store.load()).session.modules)),
-  );
+  if (process.env.DATABASE_URL) {
+    server.registerTool(
+      "search_knowledge",
+      {
+        description:
+          "Search saved PDF titles, passages and active modules by topic keywords. Open a passage URL at its cited page or call show_module with its ID.",
+        inputSchema: { query: z.string().trim().min(1).max(300) },
+        annotations: { readOnlyHint: true },
+      },
+      async ({ query }) =>
+        result(await access.search(query, (await store.load()).session.modules)),
+    );
+  }
   server.registerTool(
     "upload_knowledge_source",
     {

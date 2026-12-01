@@ -38,11 +38,13 @@ async function learner(t, access) {
     await server.connect(remote);
     await client.connect(local);
     t.after(() => client.close());
-    return async (name, args = {}) => {
+    const call = async (name, args = {}) => {
       const result = await client.callTool({ name, arguments: args });
       assert.ok(!result.isError, JSON.stringify(result.content));
       return result.structuredContent;
     };
+    call.listTools = async () => (await client.listTools()).tools.map(tool => tool.name);
+    return call;
   }
 
   return { connect, saved: () => session };
@@ -140,7 +142,12 @@ test("a learner can resume a follow-up and their agent can discover the previous
 });
 
 test("search saved passages and modules across retries and learners", { skip: !process.env.SUPERVISOR_SEARCH_TEST_URL }, async t => {
-  process.env.DATABASE_URL = process.env.SUPERVISOR_SEARCH_TEST_URL;
+  const previousUrl = process.env.DATABASE_URL;
+  delete process.env.DATABASE_URL;
+  t.after(() => {
+    if (previousUrl === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = previousUrl;
+  });
   const dir = await mkdtemp(join(process.cwd(), ".pilot-test-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await build({ entryPoints: ["pilot/sources.ts"], bundle: true, packages: "external", platform: "node", format: "esm", outdir: dir });
@@ -160,7 +167,11 @@ test("search saved passages and modules across retries and learners", { skip: !p
     getFile: async (who, key) => who === owner ? files.get(key) : null,
   };
   const access = who => createSourceAccess(who, "local", "https://example.test", storage);
-  const call = await (await learner(t, access(owner))).connect();
+  const client = await learner(t, access(owner));
+  const unconfigured = await client.connect();
+  assert.ok(!(await unconfigured.listTools()).includes("search_knowledge"));
+  process.env.DATABASE_URL = process.env.SUPERVISOR_SEARCH_TEST_URL;
+  const call = await client.connect();
   const search = query => call("search_knowledge", {query});
   const ref = { knowledgeSourceId: id, anchor: { type: "pdf", page: 2 }, snippet: fact };
   const drafts = [
@@ -212,6 +223,42 @@ test("search saved passages and modules across retries and learners", { skip: !p
   assert.deepEqual((await call("show_module", {moduleId: created[0].id})).modules[0].knowledgeSourceRefs, [ref]);
   const empty = {sources: [], modules: [], unavailableSourceIds: []};
   assert.deepEqual(await search("astronomy"), empty);
+  // Eleven identical PDFs exceed both display limits. Physical page five
+  // starts with a quote split between the first two chunks.
+  const quote = "before cannulas";
+  await page.setContent('<style>p {break-after:page}</style>' +
+    '<p>Cannulas</p>'.repeat(4) + '<div>' + 'pad '.repeat(198) +
+    quote + ' filler'.repeat(180) + ' unrelated ending</div>');
+  const longPdf = await page.pdf();
+  const many = Array.from({length: 11}, () => randomUUID()).sort();
+  for (const key of many) files.set(key, {file: {title: "Practice"}, bytes: longPdf});
+  ids.splice(0, ids.length, ...many);
+  const seeded = [
+    [many[0], 5, "before  \n cannulas"],
+    [many.at(-1), 1],
+    [many[0], 5, "unrelated ending"],
+  ].map(([key, number, snippet], i) => ({
+    type: "summary", content: {text: "Practice item " + i},
+    knowledgeSourceRefs: [{knowledgeSourceId: key, anchor: {type: "pdf", page: number}, ...(snippet && {snippet})}],
+  }));
+  const saved = (await call("create_modules", {modules: seeded})).modules;
+  const started = performance.now();
+  const cold = await search("cannulas");
+  const warmed = performance.now();
+  const warm = await search("cannulas");
+  t.diagnostic(`11 five-page local PDFs: cold ${Math.round(warmed - started)} ms, warm ${Math.round(performance.now() - warmed)} ms`);
+  assert.deepEqual(cold.modules, warm.modules);
+  assert.equal(cold.sources.flatMap(s => s.passages).length, 30);
+  assert.ok(!cold.sources.some(s => s.knowledgeSourceId === many[0] && s.passages.some(p => p.anchor.page === 5)));
+  assert.ok(!cold.sources.some(s => s.knowledgeSourceId === many.at(-1)));
+  assert.deepEqual(cold.modules.filter(m => saved.some(item => item.id === m.id)).map(m => m.id), saved.slice(0, 2).map(m => m.id));
+  const listIds = storage.listIds;
+  storage.listIds = async () => { throw Error("Blob listing unavailable"); };
+  const partial = await search("cannulas");
+  assert.equal(partial.sourceListingUnavailable, true);
+  assert.deepEqual(partial.sources.map(s => s.knowledgeSourceId), warm.sources.map(s => s.knowledgeSourceId));
+  assert.deepEqual(partial.modules, warm.modules);
+  storage.listIds = listIds;
   const other = await (await learner(t, access(randomUUID()))).connect();
   assert.deepEqual(await other("search_knowledge", {query: "cannulas"}), empty);
 });
