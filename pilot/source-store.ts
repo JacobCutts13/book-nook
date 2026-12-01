@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
-import { get, put } from "@vercel/blob";
+import { get, list, put } from "@vercel/blob";
 import { extractPages, maxPdfBytes } from "./source-pdf.js";
 
 export type SourceFile = { title: string; pageCount: number; digest: string };
 export type SourceStore = {
+  listIds(owner: string): Promise<string[]>;
   getFile(
     owner: string,
     id: string,
@@ -24,6 +25,22 @@ async function readManifest(path: string): Promise<SourceFile | null> {
 }
 
 export const sourceStore: SourceStore = {
+  async listIds(owner) {
+    const prefix = `sources/${owner}/`;
+    const ids: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await list({ prefix, cursor });
+      for (const blob of page.blobs) {
+        const match = /^([0-9a-f-]{36})\.json$/.exec(
+          blob.pathname.slice(prefix.length),
+        );
+        if (match) ids.push(match[1]);
+      }
+      cursor = page.hasMore ? page.cursor : undefined;
+    } while (cursor);
+    return ids;
+  },
   async getFile(owner, id) {
     const base = `sources/${owner}/${id}`;
     const file = await readManifest(base + ".json");

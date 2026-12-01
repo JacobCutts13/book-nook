@@ -38,11 +38,13 @@ async function learner(t, access) {
     await server.connect(remote);
     await client.connect(local);
     t.after(() => client.close());
-    return async (name, args = {}) => {
+    const call = async (name, args = {}) => {
       const result = await client.callTool({ name, arguments: args });
       assert.ok(!result.isError, JSON.stringify(result.content));
       return result.structuredContent;
     };
+    call.listTools = async () => (await client.listTools()).tools.map(tool => tool.name);
+    return call;
   }
 
   return { connect, saved: () => session };
@@ -137,4 +139,126 @@ test("a learner can resume a follow-up and their agent can discover the previous
   const retry = await fresh("answer_question", { moduleId: questionId, choiceIndex: 1,
     attemptId: randomUUID(), previousAttemptId: wrong.attemptId });
   assert.deepEqual(retry.modules[0].attempts.map(attempt => attempt.correct), [false, true]);
+});
+
+test("search saved passages and modules across retries and learners", { skip: !process.env.SUPERVISOR_SEARCH_TEST_URL }, async t => {
+  const previousUrl = process.env.DATABASE_URL;
+  delete process.env.DATABASE_URL;
+  t.after(() => {
+    if (previousUrl === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = previousUrl;
+  });
+  const dir = await mkdtemp(join(process.cwd(), ".pilot-test-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await build({ entryPoints: ["pilot/sources.ts"], bundle: true, packages: "external", platform: "node", format: "esm", outdir: dir });
+  const { createSourceAccess } = await import(pathToFileURL(join(dir, "sources.js")));
+  const { chromium } = await import("playwright-core");
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  const fact = "Cannulas appear in the equipment inventory.";
+  const page = await browser.newPage();
+  await page.setContent('<p style="break-after:page">Storage rooms</p><p>' + fact + '</p>');
+  const bytes = await page.pdf();
+  const owner = randomUUID(), id = randomUUID(), later = randomUUID();
+  const files = new Map([[id, { file: { title: "Week Four" }, bytes }]]);
+  const ids = [id, later];
+  const storage = {
+    listIds: async who => who === owner ? ids : [],
+    getFile: async (who, key) => who === owner ? files.get(key) : null,
+  };
+  const access = who => createSourceAccess(who, "local", "https://example.test", storage);
+  const client = await learner(t, access(owner));
+  const unconfigured = await client.connect();
+  assert.ok(!(await unconfigured.listTools()).includes("search_knowledge"));
+  process.env.DATABASE_URL = process.env.SUPERVISOR_SEARCH_TEST_URL;
+  const call = await client.connect();
+  const search = query => call("search_knowledge", {query});
+  const ref = { knowledgeSourceId: id, anchor: { type: "pdf", page: 2 }, snippet: fact };
+  const drafts = [
+    ["Cannulas are stocked.", ref],
+    ["Review inventory.", ref],
+    ["Equipment layout.", {knowledgeSourceId: id, anchor: {type: "pdf", page: 1}}],
+  ].map(([text, reference]) => ({type: "summary", content: {text}, knowledgeSourceRefs: [reference]}));
+  const created = (await call("create_modules", {modules: drafts})).modules;
+
+  // Synthetic title-first baseline: inspect pages only for matching titles.
+  async function baseline(query) {
+    const passages = [];
+    for (const [key, source] of files) {
+      if (!source.file.title.toLowerCase().includes(query.toLowerCase())) continue;
+      passages.push(...(await call("read_knowledge_source", {knowledgeSourceId: key})).pages);
+    }
+    return passages;
+  }
+  assert.equal((await baseline("cannulas")).length, 0);
+  assert.equal((await baseline("Week Four")).length, 2);
+  const results = await search("cannulas");
+  assert.deepEqual(results.unavailableSourceIds, [later]);
+  assert.deepEqual(results.sources.map(s => [s.knowledgeSourceId, s.title]), [[id, "Week Four"]]);
+  const [passage] = results.sources[0].passages;
+  assert.deepEqual(passage.anchor, ref.anchor);
+  assert.equal(passage.snippet, fact);
+  assert.equal(new URL(passage.url).hash, "#page=2");
+  assert.deepEqual(results.modules.map(m => m.id), created.slice(0, 2).map(m => m.id));
+  assert.deepEqual(results.modules[0].knowledgeSourceRefs, [ref]);
+  assert.equal((await search("Week Four")).sources.length, 1);
+  assert.deepEqual((await search("layout")).modules.map(m => m.id), [created[2].id]);
+  files.set(later, {file: {title: "Week Five"}, bytes});
+  for (let i = 0; i < 2; i++) {
+    const retry = await search("cannulas");
+    assert.deepEqual(retry.unavailableSourceIds, []);
+    assert.deepEqual(retry.sources.map(s => s.knowledgeSourceId).sort(), [id, later].sort());
+    assert.deepEqual(retry.modules, results.modules);
+  }
+  const { default: postgres } = await import("postgres");
+  const db = postgres(process.env.SUPERVISOR_SEARCH_TEST_URL);
+  t.after(async () => {
+    await db`delete from document_chunk where learner_id = ${owner}`;
+    await db.end();
+  });
+  await db`delete from document_chunk where learner_id = ${owner}`;
+  const rebuilt = await search("cannulas");
+  assert.deepEqual(rebuilt.modules, results.modules);
+  assert.deepEqual(rebuilt.sources.find(s => s.knowledgeSourceId === id).passages[0].anchor, ref.anchor);
+  assert.deepEqual((await call("show_module", {moduleId: created[0].id})).modules[0].knowledgeSourceRefs, [ref]);
+  const empty = {sources: [], modules: [], unavailableSourceIds: []};
+  assert.deepEqual(await search("astronomy"), empty);
+  // Eleven identical PDFs exceed both display limits. Physical page five
+  // starts with a quote split between the first two chunks.
+  const quote = "before cannulas";
+  await page.setContent('<style>p {break-after:page}</style>' +
+    '<p>Cannulas</p>'.repeat(4) + '<div>' + 'pad '.repeat(198) +
+    quote + ' filler'.repeat(180) + ' unrelated ending</div>');
+  const longPdf = await page.pdf();
+  const many = Array.from({length: 11}, () => randomUUID()).sort();
+  for (const key of many) files.set(key, {file: {title: "Practice"}, bytes: longPdf});
+  ids.splice(0, ids.length, ...many);
+  const seeded = [
+    [many[0], 5, "before  \n cannulas"],
+    [many.at(-1), 1],
+    [many[0], 5, "unrelated ending"],
+  ].map(([key, number, snippet], i) => ({
+    type: "summary", content: {text: "Practice item " + i},
+    knowledgeSourceRefs: [{knowledgeSourceId: key, anchor: {type: "pdf", page: number}, ...(snippet && {snippet})}],
+  }));
+  const saved = (await call("create_modules", {modules: seeded})).modules;
+  const started = performance.now();
+  const cold = await search("cannulas");
+  const warmed = performance.now();
+  const warm = await search("cannulas");
+  t.diagnostic(`11 five-page local PDFs: cold ${Math.round(warmed - started)} ms, warm ${Math.round(performance.now() - warmed)} ms`);
+  assert.deepEqual(cold.modules, warm.modules);
+  assert.equal(cold.sources.flatMap(s => s.passages).length, 30);
+  assert.ok(!cold.sources.some(s => s.knowledgeSourceId === many[0] && s.passages.some(p => p.anchor.page === 5)));
+  assert.ok(!cold.sources.some(s => s.knowledgeSourceId === many.at(-1)));
+  assert.deepEqual(cold.modules.filter(m => saved.some(item => item.id === m.id)).map(m => m.id), saved.slice(0, 2).map(m => m.id));
+  const listIds = storage.listIds;
+  storage.listIds = async () => { throw Error("Blob listing unavailable"); };
+  const partial = await search("cannulas");
+  assert.equal(partial.sourceListingUnavailable, true);
+  assert.deepEqual(partial.sources.map(s => s.knowledgeSourceId), warm.sources.map(s => s.knowledgeSourceId));
+  assert.deepEqual(partial.modules, warm.modules);
+  storage.listIds = listIds;
+  const other = await (await learner(t, access(randomUUID()))).connect();
+  assert.deepEqual(await other("search_knowledge", {query: "cannulas"}), empty);
 });
