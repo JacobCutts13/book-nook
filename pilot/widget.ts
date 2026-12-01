@@ -1,4 +1,5 @@
 import { App } from "@modelcontextprotocol/ext-apps";
+import { mountModules } from "./module-widget";
 import type { view } from "./state";
 const app = new App({ name: "Supervisor", version: "0.1.0" });
 const root = document.querySelector("main")!;
@@ -48,5 +49,8 @@ async function refresh() {
     recover();
   }
 }
-app.ontoolresult = () => {};
-app.connect().then(refresh).catch(recover);
+if (root.dataset.modules) mountModules(app, root);
+else {
+  app.ontoolresult = () => {};
+  app.connect().then(refresh).catch(recover);
+}

@@ -1,0 +1,59 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+export type SourceAction = "upload" | "read";
+export type SourceGrant = {
+  owner: string;
+  id: string;
+  action: SourceAction;
+  expires: number;
+};
+
+export function sourceLink(
+  origin: string,
+  key: string,
+  owner: string,
+  id: string,
+  action: SourceAction,
+) {
+  const grant: SourceGrant = {
+    owner,
+    id,
+    action,
+    expires: Date.now() + 30 * 60 * 1000,
+  };
+  const payload = Buffer.from(JSON.stringify(grant)).toString("base64url");
+  const signature = createHmac("sha256", key)
+    .update("source:" + payload)
+    .digest("hex");
+  const url = new URL("/api/source", origin);
+  url.searchParams.set("grant", payload + "." + signature);
+  return url.toString();
+}
+
+export function verifySourceGrant(
+  grant: string | null,
+  key: string,
+): SourceGrant | null {
+  const match = grant?.match(/^([a-zA-Z0-9_-]{1,512})\.([a-f0-9]{64})$/);
+  if (!match || !key) return null;
+  const expected = createHmac("sha256", key)
+    .update("source:" + match[1])
+    .digest();
+  if (!timingSafeEqual(expected, Buffer.from(match[2], "hex"))) return null;
+  try {
+    const data = JSON.parse(
+      Buffer.from(match[1], "base64url").toString(),
+    ) as SourceGrant;
+    if (
+      !/^[a-f0-9]{64}$/.test(data.owner) ||
+      !/^[a-f0-9-]{36}$/.test(data.id) ||
+      !["upload", "read"].includes(data.action) ||
+      !Number.isSafeInteger(data.expires) ||
+      data.expires <= Date.now()
+    )
+      return null;
+    return data;
+  } catch {
+    return null;
+  }
+}

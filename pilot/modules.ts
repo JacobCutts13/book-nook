@@ -1,0 +1,276 @@
+import { createHash, randomUUID } from "node:crypto";
+import { z } from "zod";
+import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { Store } from "./server.js";
+import type { SourceAccess } from "./sources.js";
+import type { Session } from "./state.js";
+
+const text = (max: number) => z.string().trim().min(1).max(max);
+const ref = z.object({
+  knowledgeSourceId: z
+    .string()
+    .uuid()
+    .describe("The ID returned when this learner uploaded the source."),
+  anchor: z
+    .object({
+      type: z.literal("pdf"),
+      page: z
+        .number()
+        .int()
+        .positive()
+        .describe("Physical PDF page, starting at 1."),
+    })
+    .optional(),
+  snippet: text(2000)
+    .describe("Optional exact quote from this source at the anchor.")
+    .optional(),
+});
+const refs = z.array(ref).min(1).max(8);
+const draft = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("summary"),
+    content: z.object({ text: text(6000) }),
+    knowledgeSourceRefs: refs,
+  }),
+  z.object({
+    type: z.literal("multipleChoice"),
+    content: z
+      .object({
+        prompt: text(1500),
+        choices: z.array(text(500)).min(2).max(6),
+        correctIndex: z
+          .number()
+          .int()
+          .nonnegative()
+          .describe("Zero-based index into choices."),
+        rationale: text(2000),
+      })
+      .refine((c) => c.correctIndex < c.choices.length, {
+        path: ["correctIndex"],
+        message: "Choose an index within choices.",
+      }),
+    knowledgeSourceRefs: refs,
+  }),
+]);
+type Module = z.infer<typeof draft> & { id: string };
+type Attempt = {
+  id: string;
+  moduleId: string;
+  choiceIndex: number;
+  attemptedAt: string;
+};
+export type ModuleBatch = { fingerprint: string; modules: Module[] };
+export type ModuleLibrary = { batches: ModuleBatch[]; attempts: Attempt[] };
+export const modulesUri = "ui://supervisor/modules.html";
+
+function present(module: Module, attempts: Attempt[]) {
+  const knowledgeSourceRefs = module.knowledgeSourceRefs;
+  if (module.type === "summary") {
+    return {
+      id: module.id,
+      type: module.type,
+      content: module.content,
+      knowledgeSourceRefs,
+      attempts: [],
+    };
+  }
+  const { prompt, choices, correctIndex, rationale } = module.content;
+  return {
+    id: module.id,
+    type: module.type,
+    content: { prompt, choices },
+    knowledgeSourceRefs,
+    attempts: attempts
+      .filter((a) => a.moduleId === module.id)
+      .map((a) => ({
+        ...a,
+        correct: a.choiceIndex === correctIndex,
+        correctIndex,
+        rationale,
+      })),
+  };
+}
+export type PresentedModule = ReturnType<typeof present>;
+function result(
+  modules: Module[],
+  session: Session,
+  access?: SourceAccess,
+  includeHistory = false,
+) {
+  const library = session.modules;
+  const attempts = library?.attempts ?? [];
+  const snapshot = {
+    modules: modules.map((m) => present(m, attempts)),
+    ...(includeHistory && { recentAttempts: recentAttempts(library) }),
+  };
+  const evidenceUrls = Object.fromEntries(
+    modules.map((m) => [
+      m.id,
+      m.knowledgeSourceRefs.map((ref) =>
+        access?.evidenceUrl(ref.knowledgeSourceId, ref.anchor?.page),
+      ),
+    ]),
+  );
+  return {
+    _meta: { evidenceUrls },
+    structuredContent: snapshot,
+    content: [{ type: "text" as const, text: JSON.stringify(snapshot) }],
+  };
+}
+
+function recentAttempts(library?: ModuleLibrary) {
+  if (!library) return [];
+  const modules = new Map(
+    library.batches.flatMap((b) => b.modules.map((m) => [m.id, m] as const)),
+  );
+  return library.attempts
+    .slice(-12)
+    .reverse()
+    .flatMap((attempt) => {
+      const module = modules.get(attempt.moduleId);
+      if (module?.type !== "multipleChoice") return [];
+      const { prompt, choices, correctIndex, rationale } = module.content;
+      return [
+        {
+          ...attempt,
+          prompt,
+          choices,
+          correctIndex,
+          rationale,
+          correct: attempt.choiceIndex === correctIndex,
+          knowledgeSourceRefs: module.knowledgeSourceRefs,
+        },
+      ];
+    });
+}
+
+export function registerModuleTools(
+  server: McpServer,
+  store: Store,
+  access?: SourceAccess,
+) {
+  const meta = { ui: { resourceUri: modulesUri } };
+  registerAppTool(
+    server,
+    "create_modules",
+    {
+      description:
+        "Teach from an uploaded source. Save and display one or more summary and multipleChoice modules in the supplied order. Each module needs its source references. Generate follow-ups from the learner’s actual attempts.",
+      inputSchema: { modules: z.array(draft).min(1).max(12) },
+      _meta: meta,
+    },
+    async ({ modules }) => {
+      const fingerprint = createHash("sha256")
+        .update(JSON.stringify(modules))
+        .digest("hex");
+      const { session, etag } = await store.load();
+      const library = session.modules ?? { batches: [], attempts: [] };
+      const existing = library.batches.find(
+        (b) => b.fingerprint === fingerprint,
+      );
+      if (existing) return result(existing.modules, session, access);
+      if (!access) throw Error("Knowledge source storage is unavailable.");
+      const refs = modules.flatMap((module, i) =>
+        module.knowledgeSourceRefs.map((ref, j) => ({
+          ref,
+          path: `modules[${i}].knowledgeSourceRefs[${j}]`,
+        })),
+      );
+      try {
+        await access.validateRefs(refs.map((item) => item.ref));
+      } catch (error) {
+        if (
+          error instanceof Error &&
+          "refIndex" in error &&
+          typeof error.refIndex === "number" &&
+          refs[error.refIndex]
+        ) {
+          throw Error(`${refs[error.refIndex].path}: ${error.message}`);
+        }
+        throw error;
+      }
+      const batch = {
+        fingerprint,
+        modules: modules.map((m) => ({ ...m, id: randomUUID() })),
+      };
+      const next = {
+        ...session,
+        modules: { ...library, batches: [...library.batches, batch] },
+      };
+      await store.save(next, etag);
+      return result(batch.modules, next, access);
+    },
+  );
+  registerAppTool(
+    server,
+    "show_module",
+    {
+      description:
+        "Reopen a saved module by ID, or omit moduleId to resume the latest group in order. Includes saved responses to help choose a follow-up.",
+      inputSchema: { moduleId: z.string().uuid().optional() },
+      annotations: { readOnlyHint: true },
+      _meta: meta,
+    },
+    async ({ moduleId }) => {
+      const { session } = await store.load();
+      const batches = session.modules?.batches ?? [];
+      const modules = moduleId
+        ? batches.flatMap((b) => b.modules).filter((m) => m.id === moduleId)
+        : (batches.at(-1)?.modules ?? []);
+      if (moduleId && !modules.length) throw Error("Module unavailable.");
+      return result(modules, session, access, !moduleId);
+    },
+  );
+}
+export const moduleAnswer = z
+  .object({
+    moduleId: z.string().uuid(),
+    attemptId: z.string().uuid(),
+    choiceIndex: z.number().int().nonnegative(),
+    previousAttemptId: z.string().uuid().optional(),
+  })
+  .strict();
+export async function answerModule(
+  store: Store,
+  access: SourceAccess | undefined,
+  {
+    moduleId,
+    attemptId,
+    choiceIndex,
+    previousAttemptId,
+  }: z.infer<typeof moduleAnswer>,
+) {
+  const { session, etag } = await store.load();
+  const library = session.modules;
+  const module = library?.batches
+    .flatMap((b) => b.modules)
+    .find((m) => m.id === moduleId);
+  if (!library || module?.type !== "multipleChoice")
+    throw Error("Question unavailable.");
+  const existing = library.attempts.find((a) => a.id === attemptId);
+  if (existing) {
+    if (existing.moduleId !== moduleId || existing.choiceIndex !== choiceIndex)
+      throw Error("Attempt ID already used with a different answer.");
+    return result([module], session, access);
+  }
+  const previous = library.attempts
+    .filter((a) => a.moduleId === moduleId)
+    .at(-1);
+  if (previous?.id !== previousAttemptId)
+    throw Error("The answer has changed. Reload saved progress.");
+  if (choiceIndex >= module.content.choices.length)
+    throw Error("Select one of the displayed choices.");
+  const attempt = {
+    id: attemptId,
+    moduleId,
+    choiceIndex,
+    attemptedAt: new Date().toISOString(),
+  };
+  const next = {
+    ...session,
+    modules: { ...library, attempts: [...library.attempts, attempt] },
+  };
+  await store.save(next, etag);
+  return result([module], next, access);
+}

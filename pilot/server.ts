@@ -6,14 +6,36 @@ import {
 } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
 import { initial, view, chapterInput, type Session } from "./state.js";
+import {
+  registerModuleTools,
+  modulesUri,
+  answerModule,
+  moduleAnswer,
+} from "./modules.js";
+import { registerSourceTools, type SourceAccess } from "./sources.js";
 export type Store = {
   load: () => Promise<{ session: Session; etag?: string }>;
   save: (s: Session, etag?: string) => Promise<void>;
 };
-export function createServer(store: Store, html: string) {
+export function createServer(
+  store: Store,
+  html: string,
+  access?: SourceAccess,
+) {
   const server = new McpServer({ name: "Supervisor", version: "0.1.0" });
   const uri = "ui://supervisor/study.html";
   const meta = { ui: { resourceUri: uri } };
+  registerModuleTools(server, store, access);
+  if (access) registerSourceTools(server, access);
+  registerAppResource(server, "Modules", modulesUri, {}, async () => ({
+    contents: [
+      {
+        uri: modulesUri,
+        mimeType: RESOURCE_MIME_TYPE,
+        text: html.replace("<main ", '<main data-modules="true" '),
+      },
+    ],
+  }));
   const result = (session: Session) => {
     const snapshot = view(session);
     return {
@@ -26,7 +48,7 @@ export function createServer(store: Store, html: string) {
     "resume_study",
     {
       description:
-        "Open the learner’s saved Supervisor session or the sample. Render the interactive quiz.",
+        "Open a legacy chapter quiz or the sample. To resume modules created from an uploaded file, use show_module.",
       inputSchema: {},
       _meta: meta,
     },
@@ -37,7 +59,7 @@ export function createServer(store: Store, html: string) {
     "save_chapter",
     {
       description:
-        "Start the learner’s first custom session using a chapter supplied in this chat. Generate pairs with fresh retries and exact source quotes. Available only before a session is saved.",
+        "Legacy pilot: save a paired quiz from pasted chapter text. For uploaded material use create_modules. Available only before a session is saved.",
       inputSchema: chapterInput,
       _meta: meta,
     },
@@ -67,6 +89,13 @@ export function createServer(store: Store, html: string) {
       return result(next);
     },
   );
+  const legacyAnswer = z
+    .object({
+      sessionId: z.string().length(64),
+      step: z.number().int().nonnegative(),
+      choice: z.number().int().nonnegative(),
+    })
+    .strict();
   registerAppTool(
     server,
     "answer_question",
@@ -74,13 +103,15 @@ export function createServer(store: Store, html: string) {
       description:
         "Save an answer at the displayed step. On conflict resume to see saved progress.",
       inputSchema: {
-        sessionId: z.string().length(64),
-        step: z.number().int().nonnegative(),
-        choice: z.number().int().nonnegative(),
+        ...legacyAnswer.partial().shape,
+        ...moduleAnswer.partial().shape,
       },
-      _meta: meta,
+      _meta: { ui: { visibility: ["app"] } },
     },
-    async ({ sessionId, step, choice }) => {
+    async (input) => {
+      if (input.moduleId !== undefined)
+        return answerModule(store, access, moduleAnswer.parse(input));
+      const { sessionId, step, choice } = legacyAnswer.parse(input);
       const { session, etag } = await store.load();
       const current = view(session);
       if (sessionId !== current.sessionId)

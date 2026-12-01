@@ -1,6 +1,12 @@
 # Supervisor MCP pilot
 
-## Scope
+## Current release
+
+The PDF and module workflow is described in [MVP.md](MVP.md). In a fresh chat ask Supervisor for a PDF upload. Use a text-based chapter up to 3 MiB and 100 pages. Upload and evidence links expire after 30 minutes and grant access to whoever holds the link. Return to the same chat after uploading. Claude reads the source and creates a summary, questions, or both. In a later chat ask to show your saved modules and recent answers. If an existing desktop installation only lists the old chapter tools, restart Claude Desktop to refresh discovery.
+
+Run `npm test` for credential-free MCP behavior checks. After building, run `npm run test:mvp` for the deployed PDF, module, and browser flow and `npm run test:pilot` for the original chapter flow and packaged relay. The deployed checks require Chrome and the matching signing key and use synthetic learners.
+
+## Original chapter pilot
 
 One private study session per pilot credential. The host can generate a deck from chapter text supplied in the conversation and call `save_chapter` before the first saved answer. The sample is available immediately. A correct answer advances, a miss selects a fresh question on the same skill, and completion survives a restart. The standalone website is still a separate prototype.
 
@@ -27,6 +33,12 @@ Run `npm run test:pilot` against the deployed pilot using the matching local sig
 | Rendering                               | Load the served UI resource in a sandboxed iframe with the SDK host bridge, answer at phone width, destroy the iframe and resume.                                                                                       |
 | Desktop distribution                    | Validate the manifest, open the downloaded package in Claude Desktop, check the install preview, configure a dedicated token, then restart the app and resume. Record actual host results separately from SDK evidence. |
 
-## Release gates
+## Original pilot release gates
 
 On the learner’s own phone, time installation through first answer. In another chat, ask to continue, verify the same follow-up, then try a second chapter. The pilot deliberately supports a single saved session, so the second chapter currently needs a fresh credential. Check the native share/upload path, expired or revoked credentials, host tool consent, text-only fallback and accessible focus/reading order before wider distribution. Test ChatGPT separately after adding account linking compatible with its connector flow. No feedback or study data is shared between the web-room invitation and an MCP token.
+
+## Verified in Claude Desktop
+
+On December 1, 2026, the installed Supervisor extension supplied a private upload link in a real Claude conversation. A synthetic calendar PDF uploaded through that link. Claude read page 1 and displayed a summary and a multiple-choice question in one activity. Selecting the January distractor showed feedback. In a fresh chat, Claude recalled that exact choice and displayed a different question about where the leap day falls.
+
+The deployed automated test also verifies byte-for-byte original retrieval, page numbering after a blank page, a lost response after a saved answer, and isolation between two learners. A trial with a learner using their own material is still pending.

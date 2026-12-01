@@ -4,7 +4,15 @@ Turn your agent into a Cambridge-style supervisor for any subject.
 
 Bring your own material. Your agent asks questions, gives feedback on your answers, and adapts the next session to what you need to practise.
 
-The current pilot supports practice from a text-based PDF, Markdown, or plain-text chapter. Each missed question unlocks a fresh scenario on the same skill.
+## Study in Claude Desktop
+
+Install the [Supervisor desktop extension](https://supervisor-jacobcutts.vercel.app/supervisor.mcpb), enter your personal study token, and enable it. In a new chat, ask **“Use Supervisor to teach me from a PDF.”** Open the private upload link, select your chapter, then tell Claude the upload is ready. Ask for a summary and a multiple-choice question. Answer inside the activity and open a source page to check the explanation.
+
+In a fresh conversation, ask **“Use Supervisor to show my saved modules and teach me based on my last answer.”** Your original and progress are stored privately. The first release and its acceptance criteria are documented in [MVP.md](MVP.md).
+
+## Standalone web prototype
+
+The web prototype supports practice from a text-based PDF, Markdown, or plain-text chapter. Each missed question unlocks a fresh scenario on the same skill.
 
 Chapter parsing, quiz validation and practice happen in the browser. For custom chapters the learner copies a request into their own Claude account and pastes the JSON reply. The app verifies that each cited passage appears in the chapter. Learners can share question feedback using their device share sheet or clipboard. Sessions last until the tab reloads.
 

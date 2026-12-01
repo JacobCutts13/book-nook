@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { get, put } from "@vercel/blob";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { createSourceAccess } from "./sources.js";
 import { createServer } from "./server.js";
 import { initial, type Session } from "./state.js";
 export default async function handler(
@@ -29,12 +30,17 @@ export default async function handler(
     res.writeHead(405, { Allow: "POST" }).end();
     return;
   }
-  const path =
-    "sessions/" + createHash("sha256").update(token[1]).digest("hex") + ".json";
+  const owner = createHash("sha256").update(token[1]).digest("hex");
+  const path = "sessions/" + owner + ".json";
   const server = createServer(
     {
       async load() {
-        const blob = await get(path, { access: "private", useCache: false });
+        // Compressed JSON has a weak ETag, which Blob rejects for conditional writes.
+        const blob = await get(path, {
+          access: "private",
+          useCache: false,
+          headers: { "accept-encoding": "identity" },
+        });
         if (!blob) return { session: initial() };
         if (blob.statusCode !== 200) throw Error("Could not load session");
         return {
@@ -55,6 +61,10 @@ export default async function handler(
       },
     },
     readFileSync(process.cwd() + "/study-widget.html", "utf8"),
+    createSourceAccess(owner, key, process.env.SUPERVISOR_ORIGIN ??
+      (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
+        ? "https://" + process.env.VERCEL_URL
+        : "https://supervisor-jacobcutts.vercel.app")),
   );
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,

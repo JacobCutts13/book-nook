@@ -1,0 +1,199 @@
+import assert from "node:assert/strict";
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { build } from "esbuild";
+import { chromium } from "playwright-core";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+
+const origin = process.env.SUPERVISOR_TEST_ORIGIN ?? "https://supervisor-jacobcutts.vercel.app";
+const endpoint = new URL("/api/mcp", origin);
+const signingKey = process.env.PILOT_KEY ?? readFileSync(".invite-signing-key");
+const clients = [];
+const browser = await chromium.launch({ channel: "chrome" });
+const fact = "A leap year has 366 days because it includes February 29.";
+const summaryText = "Leap years include one extra day.";
+const prompt = "How many days are in a leap year?";
+const rationale = "A leap year includes February 29, bringing the total to 366.";
+
+function credential() {
+  const id = randomBytes(16).toString("hex");
+  return id + "." + createHmac("sha256", signingKey).update(id).digest("hex");
+}
+
+async function connect(token) {
+  const client = new Client({ name: "supervisor-learner-test", version: "1" });
+  await client.connect(new StreamableHTTPClientTransport(endpoint, {
+    requestInit: { headers: { Authorization: "Bearer " + token } },
+  }));
+  clients.push(client);
+  return client;
+}
+
+async function call(client, name, args = {}) {
+  const result = await client.callTool({ name, arguments: args });
+  assert.ok(!result.isError, name + ": " + result.content?.[0]?.text);
+  return result;
+}
+
+async function rejected(client, name, args = {}) {
+  const result = await client.callTool({ name, arguments: args });
+  assert.equal(result.isError, true, name + " should reject this operation");
+}
+
+async function makePdf() {
+  const page = await browser.newPage();
+  try {
+    await page.setContent('<main style="break-after:page">Calendars</main><main style="break-after:page">&nbsp;</main><main>' + fact + '</main>');
+    return await page.pdf();
+  } finally {
+    await page.close();
+  }
+}
+
+async function upload(client, bytes) {
+  const started = (await call(client, "upload_knowledge_source")).structuredContent;
+  const page = await browser.newPage();
+  try {
+    await page.goto(started.uploadUrl);
+    await page.locator('input[type=file]').setInputFiles({
+      name: "Calendars.pdf", mimeType: "application/pdf", buffer: bytes,
+    });
+    const [response] = await Promise.all([
+      page.waitForResponse(r => r.request().method() === "POST"),
+      page.getByRole("button", { name: "Upload PDF" }).click(),
+    ]);
+    assert.ok(response.ok(), "browser upload failed: HTTP " + response.status());
+    assert.equal((await response.json()).knowledgeSourceId, started.knowledgeSourceId);
+  } finally {
+    await page.close();
+  }
+  return started.knowledgeSourceId;
+}
+
+// A host delivers the tool invocation/result to the sandbox and forwards app calls to the real endpoint.
+async function mountActivity(page, html, toolArgs, result, onCall) {
+  const host = await build({
+    stdin: {
+      contents: `import { AppBridge, PostMessageTransport } from "@modelcontextprotocol/ext-apps/app-bridge";
+        window.mount = async ({ html, args, result }) => {
+          const frame = document.querySelector("iframe");
+          const bridge = new AppBridge(null, { name: "Supervisor test host", version: "1" }, { serverTools: {}, openLinks: {} });
+          bridge.oncalltool = params => window.forward(params);
+          bridge.onopenlink = ({ url }) => { window.openedSource = url; return {}; };
+          bridge.oninitialized = async () => {
+            await bridge.sendToolInput({ arguments: args });
+            await bridge.sendToolResult(result);
+          };
+          await bridge.connect(new PostMessageTransport(frame.contentWindow, frame.contentWindow));
+          frame.srcdoc = html;
+        };`,
+      resolveDir: process.cwd(),
+    },
+    bundle: true, write: false,
+  });
+  await page.route("https://learner.test/", route => route.fulfill({
+    contentType: "text/html",
+    body: '<iframe title="Supervisor" sandbox="allow-scripts" style="width:100%;height:780px"></iframe>',
+  }));
+  await page.exposeFunction("forward", onCall);
+  await page.goto("https://learner.test/");
+  await page.addScriptTag({ content: host.outputFiles[0].text });
+  await page.evaluate(payload => window.mount(payload), { html, args: toolArgs, result });
+  return page.frameLocator("iframe");
+}
+
+try {
+  const ownerToken = credential();
+  const owner = await connect(ownerToken);
+  const other = await connect(credential());
+  const tools = (await owner.listTools()).tools;
+  const create = tools.find(tool => tool.name === "create_modules");
+  assert.ok(create?._meta?.ui?.resourceUri, "create_modules should display an MCP App");
+  const app = await owner.readResource({ uri: create._meta.ui.resourceUri });
+
+  const pdf = await makePdf();
+  const knowledgeSourceId = await upload(owner, pdf);
+  const source = (await call(owner, "read_knowledge_source", { knowledgeSourceId, startPage: 3 })).structuredContent;
+  assert.equal(source.pageCount, 3);
+  assert.equal(source.pages[0].page, 3);
+  assert.ok(source.pages[0].text.includes(fact));
+  await rejected(other, "read_knowledge_source", { knowledgeSourceId });
+
+  const ref = { knowledgeSourceId, anchor: { type: "pdf", page: 3 }, snippet: fact };
+  const summary = { type: "summary", content: { text: summaryText }, knowledgeSourceRefs: [ref] };
+  const question = {
+    type: "multipleChoice",
+    content: { prompt, choices: ["365", "366"], correctIndex: 1, rationale },
+    knowledgeSourceRefs: [ref],
+  };
+  await rejected(owner, "create_modules", { modules: [summary, {
+    ...question, knowledgeSourceRefs: [{ ...ref, anchor: { type: "pdf", page: 2 } }],
+  }] });
+  const args = { modules: [summary, question] };
+  const created = await call(owner, "create_modules", args);
+  const [savedSummary, savedQuestion] = created.structuredContent.modules;
+  assert.equal(savedSummary.type, "summary");
+  assert.equal(savedQuestion.type, "multipleChoice");
+  assert.ok(!("rationale" in savedQuestion.content));
+  assert.ok(!("correctIndex" in savedQuestion.content));
+  await rejected(other, "show_module", { moduleId: savedQuestion.id });
+  await rejected(other, "answer_question", { moduleId: savedQuestion.id, attemptId: randomUUID(), choiceIndex: 1 });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  let lostAttempt;
+  let answerError;
+  const frame = await mountActivity(page, app.contents[0].text, args, created, async request => {
+    const reply = await owner.callTool(request);
+    if (reply.isError && request.name === "answer_question") answerError = reply.content?.[0]?.text;
+    if (!lostAttempt && request.name === "answer_question" && !reply.isError) {
+      lostAttempt = request.arguments;
+      throw Error("Simulated a lost response after the answer was saved");
+    }
+    return reply;
+  });
+  await frame.getByText(summaryText, { exact: true }).waitFor();
+  await frame.getByText(prompt, { exact: true }).waitFor();
+  assert.deepEqual(await frame.getByRole("heading").allTextContents(), ["Summary", prompt]);
+  assert.equal(await frame.getByText(rationale, { exact: false }).count(), 0);
+  await frame.getByRole("button", { name: "365", exact: true }).click();
+  const reload = frame.getByRole("button", { name: "Reload saved progress" });
+  await reload.waitFor();
+  assert.ok(lostAttempt, answerError ?? "The selected answer must be saved before simulating a lost response");
+  await reload.click();
+  await frame.getByText(rationale, { exact: false }).first().waitFor().catch(async error => {
+    throw Error("Answer recovery failed. Visible activity: " + await frame.locator("main").innerText(), { cause: error });
+  });
+  await call(owner, "answer_question", lostAttempt);
+  await rejected(owner, "answer_question", { ...lostAttempt, choiceIndex: 1 });
+  await frame.getByRole("button", { name: "Open page 3" }).first().click();
+  await page.waitForFunction(() => Boolean(window.openedSource));
+  const evidence = new URL(await page.evaluate(() => window.openedSource));
+  await page.close();
+
+  const fresh = await connect(ownerToken);
+  const resumed = (await call(fresh, "show_module")).structuredContent.modules;
+  assert.deepEqual(resumed.map(m => m.id), [savedSummary.id, savedQuestion.id]);
+  assert.equal(resumed[1].attempts.length, 1);
+  assert.equal(resumed[1].attempts[0].choiceIndex, 0);
+  assert.equal(resumed[1].attempts[0].correct, false);
+  assert.equal(resumed[1].attempts[0].rationale, rationale);
+  assert.equal(evidence.hash, "#page=3");
+  const download = await fetch(evidence);
+  assert.equal(download.status, 200);
+  assert.deepEqual(Buffer.from(await download.arrayBuffer()), pdf);
+  const followup = {
+    ...question,
+    content: { prompt: "Which date accounts for the extra day?", choices: ["January 31", "February 29"], correctIndex: 1, rationale },
+  };
+  const next = await call(fresh, "create_modules", { modules: [followup] });
+  const nextChat = await connect(ownerToken);
+  const state = (await call(nextChat, "show_module")).structuredContent;
+  assert.equal(state.modules[0].id, next.structuredContent.modules[0].id);
+  assert.equal(state.recentAttempts.length, 1);
+  assert.equal(state.recentAttempts[0].prompt, prompt);
+  assert.equal(state.recentAttempts[0].choiceIndex, 0);
+  console.log("PASS private PDF upload/read, original bytes and page anchors, mixed modules, lost answer response, retry, fresh-chat resume after a follow-up, learner isolation");
+} finally {
+  await Promise.allSettled(clients.map(client => client.close()));
+  await browser.close();
+}

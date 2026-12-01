@@ -1,0 +1,40 @@
+# Supervisor MVP requirements
+
+Turn your agent into a Cambridge-style supervisor for any subject. The first release should answer one question: after practising with their own material, will a learner come back to Claude and ask Supervisor to teach them again?
+
+## First learner journey
+
+In Claude Desktop, a learner asks, “Teach me this chapter.” Claude offers a private Supervisor upload link. The learner chooses the chapter PDF once, returns to the same chat, and tells Claude it is ready. Claude reads the saved source in page order and calls `create_modules` once with an ordered array. They read a short summary, then answer a multiple-choice question, see why their answer was right or wrong, and can open the passage behind the explanation. If they miss, the next question asks them to apply the same idea in a different example. Tomorrow they can open a fresh chat and say, “Continue where I left off.”
+
+## Requirements and acceptance criteria
+
+| Learner need | What must work |
+|---|---|
+| Start with my own Claude subscription | An invited learner installs the extension and connects once. Claude generates the teaching content. The learner needs no developer account, API key, terminal commands, or copying JSON. A sample is available before importing. |
+| Bring material on any subject | Start with one text-based PDF chapter per upload. Retain its original privately and show its title before practice. If text cannot be extracted, explain how to retry with a text-based PDF and preserve existing progress. |
+| Practise and check the evidence | Support summary and multiple-choice modules. A single create_modules call can display either type alone or both in the order Claude supplies. Display each module in order and reveal each question’s feedback after its own submission. Include a reference that opens the saved PDF at its supporting page. Validate quoted snippets against that page before showing the question. If the material is insufficient, ask for more. |
+| Get a useful follow-up | Record each deliberate answer as an attempt. After a miss, show the saved rationale. On the learner’s next request, Claude uses the chosen answer and the cited material to generate a fresh question. After a correct answer, advance. The learner can tell what changed and why. |
+| Return to my work | With the same credential, resume the exact pending question after restarting Claude. Resume the saved practice from a fresh chat without uploading the file again. |
+| Trust saved progress | Retrying a submission after a lost response counts once. A stale window cannot answer a different question. Another learner cannot open the file, module, or attempts through a direct reference. |
+
+## Attempts
+
+The app records an attempt when the learner submits a response to an interactive module. For multiple choice, the attempt references the immutable module ID and records the selected choice. The server derives correctness from that module and saves the attempt before confirming feedback. Opening a module, reading a summary, following a source reference, or resuming practice does not create an attempt.
+
+One deliberate submission creates one attempt. The app reuses the attempt ID for a double-click or network retry. A deliberate new try gets a new ID. Claude can use the saved question and selected response when the learner asks for a follow-up in a fresh chat.
+
+## Delivery order
+
+1. **Ship private file hosting and module generation.** Start with one text-based PDF chapter. Generate summaries and multiple-choice questions through the learner’s Claude subscription. During generation, extract the selected chapter’s text by page, check each quoted snippet against its page, and save the module with its source reference. Keep the original in private Blob storage and reuse the pilot’s durable practice and resume flow. Extracted page text can be discarded after validation.
+2. **Try it with a learner.** Observe upload through first answer without coaching. Have the learner open a reference, try a follow-up after a miss, and return from a fresh chat the next day. Record where help was needed and whether the learner chose to practise again.
+3. **Investigate indexing immediately after first ship.** Collect real requests to find material across files and saved modules. Compare a title listing and reading a selected file with indexed retrieval on those requests before choosing an implementation for search_knowledge.
+
+## Scope decisions to review
+
+Claude Desktop and text-based PDF are proposed first-release boundaries. Confirm the first learner has a Mac or PC they actually study on before prioritising desktop over phone access. Markdown and plain text already work in the standalone prototype. URL capture, OCR, editable notes and highlights, flashcards, ChatGPT distribution, and public self-service signup can follow learner feedback. Knowledge source deletion is deferred as agreed.
+
+## Host integration
+
+Claude’s native file-transfer feature excludes custom connectors and MCP servers. Use the private upload link as the primary entry point and retain the knowledge source ID in the tool result so the learner never copies an ID. A chat attachment alone does not give Supervisor access to the original. [Claude file-transfer support](https://support.claude.com/en/articles/18534325-send-files-to-connected-apps-and-save-files-from-them)
+
+The learner’s Claude subscription authors the modules. Supervisor stores the original PDF, the immutable questions, and the attempts in private Blob storage. The first release needs no background model call or persistent search index. `show_module` reopens existing content and makes saved attempts available to Claude for follow-up. The original chapter-and-retry pilot remains available for existing sessions.

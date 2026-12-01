@@ -57,7 +57,9 @@ try {
     b = await connect(primary),
     other = await connect(token());
   const discovery = await a.listTools();
-  assert.equal(discovery.tools.length, 3);
+  for (const name of ["resume_study", "save_chapter", "answer_question"]) {
+    assert.ok(discovery.tools.some((tool) => tool.name === name), name);
+  }
   const resource = await a.readResource({
     uri: discovery.tools.find((t) => t.name === "resume_study")._meta.ui
       .resourceUri,

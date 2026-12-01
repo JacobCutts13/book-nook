@@ -19,7 +19,7 @@ export const chapterInput = {
     .min(1)
     .max(10),
 };
-export type Session = { title: string; deck: Pair[]; answers: number[] };
+export type Session = { title: string; deck: Pair[]; answers: number[]; modules?: import("./modules.js").ModuleLibrary };
 export function initial(): Session {
   return { title: "A clear nursing handoff", deck: sample, answers: [] };
 }
