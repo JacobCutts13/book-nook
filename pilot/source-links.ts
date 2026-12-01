@@ -1,11 +1,12 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-export type SourceAction = "upload" | "read";
+export type SourceAction = "upload" | "read" | "stage";
 export type SourceGrant = {
   owner: string;
   id: string;
   action: SourceAction;
   expires: number;
+  expected?: { size: number; digest: string };
 };
 
 export function sourceLink(
@@ -14,11 +15,13 @@ export function sourceLink(
   owner: string,
   id: string,
   action: SourceAction,
+  expected?: SourceGrant["expected"],
 ) {
   const grant: SourceGrant = {
     owner,
     id,
     action,
+    expected,
     expires: Date.now() + 30 * 60 * 1000,
   };
   const payload = Buffer.from(JSON.stringify(grant)).toString("base64url");
@@ -47,7 +50,7 @@ export function verifySourceGrant(
     if (
       !/^[a-f0-9]{64}$/.test(data.owner) ||
       !/^[a-f0-9-]{36}$/.test(data.id) ||
-      !["upload", "read"].includes(data.action) ||
+      !["upload", "read", "stage"].includes(data.action) ||
       !Number.isSafeInteger(data.expires) ||
       data.expires <= Date.now()
     )
