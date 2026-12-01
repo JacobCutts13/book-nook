@@ -21,3 +21,7 @@ MIT licensed.
 ## MCP pilot
 
 The [MCP pilot](PILOT.md) adds durable study sessions and a Claude Desktop extension.
+
+## Local verification
+
+Run `npm ci` and `npm test` with Node 22.12 or newer. The command type-checks the checkout and drives the pilot MCP tools with isolated in-memory storage. It needs no credentials. To run the same check before pushing, enable the checked-in hook with `git config --local core.hooksPath .githooks` in a checkout without an existing hook configuration. GitHub Actions runs the command on pushes and pull requests. The deployed storage, HTTP authentication, and widget checks use `npm run test:pilot` as described in PILOT.md.

@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "tsc --noEmit && node --test scripts/pilot-local.test.mjs",
     "build": "tsc --noEmit && node scripts/build-pilot.mjs && vite build && mv dist/index.html shell.html",
     "dev": "vite",
     "test:pilot": "node scripts/pilot-e2e.mjs && node scripts/pilot-ui.mjs"
