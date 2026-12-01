@@ -1,7 +1,12 @@
 import type { App } from "@modelcontextprotocol/ext-apps";
 import type { PresentedModule } from "./modules";
 
+import { moduleMessaging } from "./module-messaging";
+
 export function mountModules(app: App, root: HTMLElement) {
+  const messaging = moduleMessaging(app);
+  const notices = new Map<string, string>();
+  const requestedPractice = new Set<string>();
   let modules: PresentedModule[] = [];
   let receivedResult = false;
   const evidenceUrls = new Map<string, (string | null)[]>();
@@ -71,6 +76,28 @@ export function mountModules(app: App, root: HTMLElement) {
         const text = document.createElement("p");
         text.textContent = module.content.text;
         card.append(text);
+        if (messaging.supported()) {
+          const practise = button("Practise this", card, async () => {
+            if (requestedPractice.has(module.id)) return;
+            requestedPractice.add(module.id);
+            practise.disabled = true;
+            const sent = await messaging.sendMessage(
+              "Create two multiple-choice modules about summary " + module.id +
+              ", one comprehension question and one application question. Use its source references: " +
+              JSON.stringify(module.knowledgeSourceRefs),
+            );
+            if (!sent) {
+              requestedPractice.delete(module.id);
+              notices.set(module.id, "Could not send. Try again or ask for practice in chat.");
+            } else {
+              notices.set(module.id, "Practice request sent to chat.");
+            }
+            render(module.id);
+          });
+          practise.disabled = requestedPractice.has(module.id);
+        } else {
+          card.append("Ask for practice in chat.");
+        }
       } else {
         const previous = module.attempts.at(-1);
         if (previous && !retrying.has(module.id)) {
@@ -87,6 +114,9 @@ export function mountModules(app: App, root: HTMLElement) {
           });
         } else {
           const choices = document.createElement("div");
+          if (!previous) card.append(messaging.supported()
+            ? "Answering the last unanswered question will ask Claude to continue."
+            : "After the last question, say “continue” in chat.");
           card.append(choices, status);
           const attemptId = crypto.randomUUID();
           module.content.choices.forEach((label, choiceIndex) => {
@@ -105,6 +135,18 @@ export function mountModules(app: App, root: HTMLElement) {
                   },
                 });
                 applyAnswer(response, module.id);
+                const batch = response._meta?.completedBatch;
+                if (Array.isArray(batch)) {
+                  const sent = await messaging.sendMessage(
+                    "Read the saved attempts and source references for these modules: " +
+                    batch.join(", ") +
+                    ". Based on my answers, explain what I missed, create fresh modules, or suggest a stopping point.",
+                  );
+                  notices.set(module.id, sent
+                    ? "Continuation request sent to chat."
+                    : "Your answer is saved. Say “continue” in chat.");
+                  render(module.id);
+                }
               } catch {
                 status.textContent = "Could not confirm the saved answer.";
                 button("Reload saved progress", status, async () => {
@@ -122,6 +164,13 @@ export function mountModules(app: App, root: HTMLElement) {
             });
           });
         }
+      }
+      const notice = notices.get(module.id);
+      if (notice) {
+        const message = document.createElement("p");
+        message.setAttribute("role", "status");
+        message.textContent = notice;
+        card.append(message);
       }
       for (const [index, ref] of module.knowledgeSourceRefs.entries()) {
         const url = evidenceUrls.get(module.id)?.[index];

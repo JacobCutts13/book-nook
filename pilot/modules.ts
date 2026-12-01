@@ -156,7 +156,7 @@ export function registerModuleTools(
     "create_modules",
     {
       description:
-        "Teach from an uploaded source. Save and display one or more summary and multipleChoice modules in the supplied order. Each module needs its source references. Generate follow-ups from the learner’s actual attempts.",
+        "For a request to teach a topic, start with a source-linked summary. When the learner says they are ready to practise a clear summary, create one comprehension question and one application question using its source references. Save and display one or more summary and multipleChoice modules in the supplied order. Each module needs its source references. Generate follow-ups from the learner’s actual attempts.",
       inputSchema: { modules: z.array(draft).min(1).max(12) },
       _meta: meta,
     },
@@ -243,10 +243,9 @@ export async function answerModule(
 ) {
   const { session, etag } = await store.load();
   const library = session.modules;
-  const module = library?.batches
-    .flatMap((b) => b.modules)
-    .find((m) => m.id === moduleId);
-  if (!library || module?.type !== "multipleChoice")
+  const batch = library?.batches.find((b) => b.modules.some((m) => m.id === moduleId));
+  const module = batch?.modules.find((m) => m.id === moduleId);
+  if (!library || !batch || module?.type !== "multipleChoice")
     throw Error("Question unavailable.");
   const existing = library.attempts.find((a) => a.id === attemptId);
   if (existing) {
@@ -272,5 +271,11 @@ export async function answerModule(
     modules: { ...library, attempts: [...library.attempts, attempt] },
   };
   await store.save(next, etag);
-  return result([module], next, access);
+  const reply = result([module], next, access);
+  const completed = !previous && batch.modules.every((m) =>
+    m.id === moduleId || m.type === "summary" || library.attempts.some((a) => a.moduleId === m.id),
+  );
+  return completed
+    ? { ...reply, _meta: { ...reply._meta, completedBatch: batch.modules.map((m) => m.id) } }
+    : reply;
 }
