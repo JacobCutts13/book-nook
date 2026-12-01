@@ -23,15 +23,22 @@ The app records an attempt when the learner submits a response to an interactive
 
 One deliberate submission creates one attempt. The app reuses the attempt ID for a double-click or network retry. A deliberate new try gets a new ID. Claude can use the saved question and selected response when the learner asks for a follow-up in a fresh chat.
 
-## Delivery order
+## Roadmap
 
-1. **Ship private file hosting and module generation.** Start with one text-based PDF chapter. Generate summaries and multiple-choice questions through the learner’s Claude subscription. During generation, extract the selected chapter’s text by page, check each quoted snippet against its page, and save the module with its source reference. Keep the original in private Blob storage and reuse the pilot’s durable practice and resume flow. Extracted page text can be discarded after validation.
-2. **Try it with a learner.** Observe upload through first answer without coaching. Have the learner open a reference, try a follow-up after a miss, and return from a fresh chat the next day. Record where help was needed and whether the learner chose to practise again.
-3. **Investigate indexing immediately after first ship.** Collect real requests to find material across files and saved modules. Compare a title listing and reading a selected file with indexed retrieval on those requests before choosing an implementation for search_knowledge.
+Private PDF hosting, summary and multiple-choice modules, saved attempts, resume, and `search_knowledge` are live. [Hosted search verification](https://github.com/JacobCutts13/supervisor/issues/5#issuecomment-7323682300)
+
+1. **Move from reading to practice.** Teach one idea in a summary. Let the learner ask a side question, then say “I’m ready” or choose **Practise this** on that summary. Verify that both routes generate a small batch of questions grounded in the intended reading, even after a detour. Use existing modules and attempts. Observe a first learner trying this without coaching.
+2. **Adapt the next batch.** When the learner asks to continue, use the questions, chosen answers and source refs from relevant attempts. Test two different wrong choices on the same question and inspect whether each follow-up addresses the actual misunderstanding. Verify this across a fresh chat.
+3. **Save notes while reading or practising.** Start on modules. Selecting text reveals **Add note**. A visible, keyboard-accessible action also supports a whole-module note. Show the quote in the editor and save on explicit confirmation. Reopen an editable note in a fresh chat at the same occurrence, including repeated text. Keep the note’s ref on the module or knowledge source the learner annotated. Extend selection to PDFs when the reader can restore the anchor reliably. Treat asking about a selection as a separate action.
+4. **Trial another module type.** Try free response if pilot learners can recognise answers but struggle to explain them. Check whether the agent gives useful feedback on partially correct answers before adding a permanent module type.
+
+Continue native file transfer and design review in parallel. [File transfer](https://github.com/JacobCutts13/supervisor/issues/3) · [Module designs](https://github.com/JacobCutts13/supervisor/issues/8)
+
+**Lower priority — feature usage.** Once learners are using the pilot, measure first answers, requests for another batch and returns to practise. Start with observed sessions and existing attempt records. Add instrumentation where those leave a specific product question unanswered.
 
 ## Scope decisions to review
 
-Claude Desktop and text-based PDF are proposed first-release boundaries. Confirm the first learner has a Mac or PC they actually study on before prioritising desktop over phone access. Markdown and plain text already work in the standalone prototype. URL capture, OCR, editable notes and highlights, flashcards, ChatGPT distribution, and public self-service signup can follow learner feedback. Knowledge source deletion is deferred as agreed.
+Claude Desktop and text-based PDF are proposed first-release boundaries. Confirm the first learner has a Mac or PC they actually study on before prioritising desktop over phone access. Markdown and plain text already work in the standalone prototype. URL capture, OCR, flashcards, ChatGPT distribution, and public self-service signup can follow learner feedback. Knowledge source deletion is deferred as agreed.
 
 ## Host integration
 
