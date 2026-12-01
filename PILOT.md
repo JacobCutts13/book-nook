@@ -66,3 +66,18 @@ English PostgreSQL full-text search groups up to three passages per source with 
 The integration test uses synthetic material, Chrome PDF generation, the pilot PDF extractor, an in-memory source store and MCP client, and real PostgreSQL. The source is titled “Week Four”. A title-filter-then-read baseline found two pages for “Week Four” and zero for “cannulas”. Indexed search for “cannulas” found the exact passage “Cannulas appear in the equipment inventory.” on page 2. It returned the module matching both text and citation once, the citation-only module once, and omitted the module citing page 1. “layout” matched the third module by its own text. “astronomy” and the second learner’s “cannulas” query returned no results. The test also repeats indexing after a failed source read and rebuilds indexed rows while preserving saved module IDs and refs.
 
 Production PostgreSQL provisioning, schema application, credentials, live private Blob listing, and hosted end-to-end search remain deployment checks.
+
+### Learner OAuth for the hosted connector
+
+Supervisor acts as the OAuth protected resource. Configure an HTTPS authorization server that manages learner accounts, sign-in, consent, authorization codes with S256 PKCE, and refresh tokens. The directory supports a pre-registered confidential Claude client (the `oauth_anthropic_creds` option). Register its exact redirect URI `https://claude.ai/api/mcp/auth_callback` and supply its credentials through the directory developer portal when submitting. Claude Code requires separate client registration and loopback redirect support. Provider setup and a live Claude connection are deployment prerequisites. See [Anthropic's authentication requirements](https://claude.com/docs/connectors/building/authentication.md).
+
+Set these Vercel variables together, alongside the existing private Blob credentials and `PILOT_KEY`:
+
+- `SUPERVISOR_ORIGIN` is the public HTTPS origin. The OAuth resource and required audience are that origin plus `/api/mcp`.
+- `OAUTH_ISSUER` is the exact authorization server issuer, including its trailing slash if present. The provider must publish OAuth or OpenID discovery metadata and accept the MCP resource indicator during authorization and token exchange.
+- `OAUTH_JWKS_URL` is the provider's trusted HTTPS public signing key endpoint.
+- `OAUTH_SCOPE` is one provider-defined delegated permission for this resource. Grant it only to signed-in learners. Disable machine grants for this audience. Configure RS256 signed JWT access tokens with type `at+jwt`, the exact audience, stable non-reassigned learner `sub`, `client_id`, `iat`, `exp`, and a space-delimited `scope` claim. Advertise `offline_access` for refresh if your provider requires it.
+
+An unauthenticated MCP request returns a 401 pointing Claude to the protected resource metadata. Supervisor uses the verified issuer and subject to select private sessions and files. Keep the issuer and subject mapping stable across deployments. Pilot invite holders retain access to their original data with the same bearer. Signing in with OAuth creates a separate learner identity, including for someone who already has a pilot invite. No migration or account linking runs.
+
+Run `npm test` for the local SDK authorization-code and refresh test. Before directory submission, connect the deployed URL as a custom connector with the registered credentials. Sign in as two distinct test learners, save a private source under one, check the other learner's library, and reconnect the first to confirm persistence.
