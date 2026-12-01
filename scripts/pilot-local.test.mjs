@@ -48,6 +48,9 @@ test("a learner can retry a missed question and resume from a new client", async
   const pair = session.deck[0];
   const source = [pair.first.quote, pair.retry.quote].join("\n");
   const chapter = await call("save_chapter", { title: "Pilot", source, pairs: [pair] });
+  const secondTab = await connect();
+  const displayed = await secondTab("resume_study");
+  assert.deepEqual(displayed, chapter);
   const wrong = {
     sessionId: chapter.sessionId,
     step: 0,
@@ -57,6 +60,18 @@ test("a learner can retry a missed question and resume from a new client", async
   assert.equal(retry.stem, pair.retry.stem, "a miss should open the follow-up question");
   assert.deepEqual(await call("answer_question", wrong), retry);
   assert.deepEqual(session.answers, [wrong.choice], "a replay should persist one answer");
+  await assert.rejects(
+    secondTab("answer_question", {
+      sessionId: displayed.sessionId,
+      step: displayed.step,
+      choice: pair.first.correct,
+    }),
+    /Answer no longer applies/,
+    "a stale tab must reject a different answer for the same step",
+  );
+  assert.deepEqual(await secondTab("resume_study"), retry);
+  assert.deepEqual(await call("resume_study"), retry);
+  assert.deepEqual(session.answers, [wrong.choice]);
   const resume = await connect();
   assert.deepEqual(await resume("resume_study"), retry);
   const done = await resume("answer_question", { ...wrong, step: 1, choice: pair.retry.correct });
