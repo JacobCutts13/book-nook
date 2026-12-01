@@ -118,6 +118,7 @@ export async function transfer(
       throw invalid();
     }
   }
+  if (!f.size) return failure("Choose a non-empty PDF.");
   if (
     !z
       .object({
@@ -131,7 +132,6 @@ export async function transfer(
     });
   if (
     !["application/pdf", "application/octet-stream"].includes(f.mimeType) ||
-    !f.size ||
     f.size > maxPdfBytes ||
     !/^[\w-]{43}$/.test(f.digest.value)
   )
