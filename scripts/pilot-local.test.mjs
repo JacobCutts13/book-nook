@@ -1,3 +1,4 @@
+import { BlobPreconditionFailedError } from "@vercel/blob";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
@@ -26,7 +27,7 @@ async function learner(t, access, html = "") {
   const store = {
     load: async () => ({ session, etag: revision ? String(revision) : undefined }),
     save: async (next, etag) => {
-      assert.equal(etag, revision ? String(revision) : undefined);
+      if (etag !== (revision ? String(revision) : undefined)) throw new BlobPreconditionFailedError();
       session = structuredClone(next);
       revision++;
     },
@@ -48,7 +49,7 @@ async function learner(t, access, html = "") {
     return call;
   }
 
-  return { connect, saved: () => session };
+  return { connect, store, saved: () => session };
 }
 
 test("a learner can retry a missed question and resume from a new client", async (t) => {
@@ -269,7 +270,7 @@ test("module actions reach the host and only the first batch completion asks to 
   const { mountActivity } = await import("./module-host.mjs");
   const widget = await build({ entryPoints: ["pilot/widget.ts"], bundle: true, write: false });
   const html = '<main aria-live="polite"></main><script>' + widget.outputFiles[0].text.replaceAll("</script", "<\\/script") + "</script>";
-  const { connect } = await learner(t, { validateRefs: async () => {}, evidenceUrl: () => "https://example.test/file" }, html);
+  const { connect, store } = await learner(t, { validateRefs: async () => {}, evidenceUrl: () => "https://example.test/file" }, html);
   const { client } = await connect();
   const browser = await chromium.launch({ channel: "chrome" });
   t.after(() => browser.close());
@@ -333,4 +334,62 @@ test("module actions reach the host and only the first batch completion asks to 
   await answer(reopened, "First?", "A");
   await reopened.locator("section").filter({ hasText: "First?" }).getByText("Correct. Saved feedback.").waitFor();
   assert.equal(messages.length, 3);
+
+  const fresh = await client.callTool({ name: "create_modules", arguments: {
+    modules: [question("Third?"), question("Fourth?")],
+  } });
+  const firstRead = Promise.withResolvers();
+  const bothRead = Promise.withResolvers();
+  const releaseEarlierReply = Promise.withResolvers();
+  const concurrent = await open(fresh, receive, async request => {
+    const reply = await client.callTool(request);
+    if (request.name === "answer_question" && !reply._meta?.completedBatch) {
+      await releaseEarlierReply.promise;
+    }
+    return reply;
+  });
+  await concurrent.getByRole("heading", { name: "Third?" }).waitFor();
+  const load = store.load;
+  let first = true;
+  store.load = async () => {
+    const snapshot = await load();
+    if (first) {
+      first = false;
+      firstRead.resolve();
+      await bothRead.promise;
+    } else {
+      store.load = load;
+      bothRead.resolve();
+    }
+    return snapshot;
+  };
+  await answer(concurrent, "Third?", "A");
+  await firstRead.promise;
+  await answer(concurrent, "Fourth?", "B");
+  await concurrent.getByText("Continuation request sent to chat.").waitFor();
+  releaseEarlierReply.resolve();
+  await concurrent.getByText("Correct. Saved feedback.").waitFor();
+  await concurrent.getByText("Answer: A. Saved feedback.").waitFor();
+  const persisted = await client.callTool({ name: "show_module", arguments: {} });
+  assert.deepEqual(persisted.structuredContent.modules.map(m => m.attempts.map(a => a.choiceIndex)), [[0], [1]]);
+  assert.equal(messages.length, 4);
+
+  const failedReply = Promise.withResolvers();
+  const resolving = await open(fresh, receive, async request => {
+    if (request.name === "answer_question") {
+      if (request.arguments.choiceIndex === 0) return failedReply.promise;
+      return client.callTool({
+        name: "show_module", arguments: { moduleId: request.arguments.moduleId },
+      });
+    }
+    return client.callTool(request);
+  });
+  await answer(resolving, "Third?", "A");
+  await answer(resolving, "Fourth?", "B");
+  await resolving.getByText("Answer: A. Saved feedback.").waitFor();
+  failedReply.resolve({ isError: true, content: [] });
+  await resolving.getByText("Could not confirm the saved answer.").waitFor();
+  await resolving.getByRole("button", { name: "Reload saved progress" }).click();
+  await resolving.getByText("Correct. Saved feedback.").waitFor();
+
 });

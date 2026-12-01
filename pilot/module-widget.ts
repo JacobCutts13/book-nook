@@ -17,10 +17,15 @@ export function mountModules(app: App, root: HTMLElement) {
       if (Array.isArray(links)) evidenceUrls.set(id, links);
     }
   }
+  const pending = new Set<string>();
+  const failures = new Map<string, string>();
   const retrying = new Set<string>();
   function apply(snapshot: Record<string, unknown> | undefined) {
     if (!Array.isArray(snapshot?.modules)) return false;
-    modules = snapshot.modules as PresentedModule[];
+    modules = (snapshot.modules as PresentedModule[]).map(incoming => {
+      const current = modules.find(m => m.id === incoming.id);
+      return current && current.attempts.length > incoming.attempts.length ? current : incoming;
+    });
     render();
     return true;
   }
@@ -51,7 +56,7 @@ export function mountModules(app: App, root: HTMLElement) {
       PresentedModule | undefined;
     if (updated?.id !== moduleId) throw Error();
     rememberLinks(response._meta);
-    modules = modules.map((m) => (m.id === moduleId ? updated : m));
+    modules = modules.map((m) => (m.id === moduleId && updated.attempts.length >= m.attempts.length ? updated : m));
     retrying.delete(moduleId);
     render(moduleId);
   }
@@ -121,6 +126,7 @@ export function mountModules(app: App, root: HTMLElement) {
           const attemptId = crypto.randomUUID();
           module.content.choices.forEach((label, choiceIndex) => {
             button(label, choices, async () => {
+              pending.add(module.id);
               choices
                 .querySelectorAll("button")
                 .forEach((b) => (b.disabled = true));
@@ -134,6 +140,7 @@ export function mountModules(app: App, root: HTMLElement) {
                     ...(previous && { previousAttemptId: previous.id }),
                   },
                 });
+                pending.delete(module.id);
                 applyAnswer(response, module.id);
                 const batch = response._meta?.completedBatch;
                 if (Array.isArray(batch)) {
@@ -148,20 +155,31 @@ export function mountModules(app: App, root: HTMLElement) {
                   render(module.id);
                 }
               } catch {
-                status.textContent = "Could not confirm the saved answer.";
-                button("Reload saved progress", status, async () => {
-                  try {
-                    const response = await app.callServerTool({
-                      name: "show_module",
-                      arguments: { moduleId: module.id },
-                    });
-                    applyAnswer(response, module.id);
-                  } catch {
-                    status.prepend("Still unable to load progress. ");
-                  }
-                });
+                pending.delete(module.id);
+                failures.set(module.id, "Could not confirm the saved answer.");
+                render(module.id);
               }
-            });
+            }).disabled = pending.has(module.id) || failures.has(module.id);
+          });
+        }
+        const failure = failures.get(module.id);
+        if (failure) {
+          const message = document.createElement("p");
+          message.setAttribute("role", "status");
+          message.textContent = failure;
+          card.append(message);
+          button("Reload saved progress", card, async () => {
+            try {
+              const response = await app.callServerTool({
+                name: "show_module",
+                arguments: { moduleId: module.id },
+              });
+              failures.delete(module.id);
+              applyAnswer(response, module.id);
+            } catch {
+              failures.set(module.id, "Still unable to load progress.");
+              render(module.id);
+            }
           });
         }
       }
