@@ -28,6 +28,7 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@modelcontextprotocol/server": "^2.4.0",
     "@vercel/blob": "^2.9.0",
+    "jose": "^6.2.19",
     "pdfjs-dist": "^6.5.438",
     "zod": "^4.6.7"
   },

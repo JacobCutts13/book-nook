@@ -1,7 +1,7 @@
 import { isLegacyRequest } from "@modelcontextprotocol/server";
 import { toNodeHandler, toWebRequest } from "@modelcontextprotocol/node";
 import { modernHandler } from "./modern-http.js";
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { challenge, learnerOwner, origin } from "./auth.js";
 import { readFileSync } from "node:fs";
 import { get, put } from "@vercel/blob";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -14,26 +14,16 @@ export default async function handler(
   res: ServerResponse,
 ) {
   res.setHeader("Cache-Control", "private, no-store");
-  const token = req.headers.authorization?.match(
-    /^Bearer ([a-f0-9]{32})\.([a-f0-9]{64})$/i,
-  );
   const key = process.env.PILOT_KEY;
-  if (
-    !key ||
-    !token ||
-    !timingSafeEqual(
-      createHmac("sha256", key).update(token[1]).digest(),
-      Buffer.from(token[2], "hex"),
-    )
-  ) {
-    res.writeHead(401).end();
+  const owner = key && await learnerOwner(req.headers.authorization, key);
+  if (!key || !owner) {
+    res.writeHead(401, { "WWW-Authenticate": challenge }).end();
     return;
   }
   if (req.method !== "POST") {
     res.writeHead(405, { Allow: "POST" }).end();
     return;
   }
-  const owner = createHash("sha256").update(token[1]).digest("hex");
   const path = "sessions/" + owner + ".json";
   const origin =
     process.env.SUPERVISOR_ORIGIN ??
