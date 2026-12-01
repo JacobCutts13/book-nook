@@ -4,6 +4,9 @@ import { readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 
 const endpoint = new URL(process.env.SUPERVISOR_URL);
+assert.ok(endpoint.protocol === "https:" ||
+  (endpoint.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname)),
+  "Use HTTPS or a loopback HTTP endpoint");
 const owner = process.env.SUPERVISOR_TOKEN;
 const other = process.env.SUPERVISOR_OTHER_TOKEN;
 assert.ok(owner && other && owner !== other, "Provide two distinct synthetic learner tokens");
@@ -74,11 +77,18 @@ async function upload(target, body) {
   return fetch(url, { method: target.method ?? "PUT", redirect: "manual", headers, body });
 }
 
-const bad = { ...file, id: randomUUID(), digest: { ...digest, value: sha("different bytes") } };
-const invalid = await begin(bad);
-const badUpload = await upload(invalid.uploads[0], bytes);
-if (badUpload.ok) assert.equal((await transfer(bad, invalid.requestState)).result?.isError, true);
-else assert.ok(badUpload.status >= 400 && badUpload.status < 500);
+for (const metadata of [{ digest: { ...digest, value: sha("different bytes") } }, { size: bytes.length + 1 }]) {
+  const invalidFile = { ...file, id: randomUUID(), ...metadata };
+  const invalid = await begin(invalidFile);
+  const rejected = await upload(invalid.uploads[0], bytes);
+  assert.equal(rejected.status, 400);
+  assert.match((await rejected.json()).error, /differs from the declared file/i);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const retry = await transfer(invalidFile, invalid.requestState);
+    assert.equal(retry.result?.isError, true);
+    assert.equal(retry.result.structuredContent?.knowledgeSourceId, undefined);
+  }
+}
 
 const pending = await begin(file);
 assert.equal((await upload(pending.uploads[0], bytes)).ok, true);
