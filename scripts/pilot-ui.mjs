@@ -12,7 +12,7 @@ const secret = createHmac("sha256", readFileSync(".invite-signing-key"))
 const client = new Client({ name: "browser-test", version: "1" });
 await client.connect(
   new StreamableHTTPClientTransport(
-    new URL("https://book-nook-pied.vercel.app/api/mcp"),
+    new URL("https://supervisor-jacobcutts.vercel.app/api/mcp"),
     {
       requestInit: {
         headers: { Authorization: "Bearer " + id + "." + secret },
@@ -21,7 +21,7 @@ await client.connect(
   ),
 );
 const resource = await client.readResource({
-  uri: "ui://book-nook/study.html",
+  uri: "ui://supervisor/study.html",
 });
 const host = await build({
   stdin: {

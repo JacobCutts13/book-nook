@@ -27,6 +27,6 @@ copyFileSync("desktop/manifest.json", ".desktop-build/manifest.json");
 mkdirSync("public", { recursive: true });
 execFileSync(
   "zip",
-  ["-q", "-X", "../public/book-nook.mcpb", "manifest.json", "relay.cjs"],
+  ["-q", "-X", "../public/supervisor.mcpb", "manifest.json", "relay.cjs"],
   { cwd: ".desktop-build" },
 );

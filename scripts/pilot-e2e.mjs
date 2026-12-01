@@ -7,7 +7,7 @@ import { mkdtempSync, writeFileSync, rmSync, readFileSync } from "node:fs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-const url = new URL("https://book-nook-pied.vercel.app/api/mcp");
+const url = new URL("https://supervisor-jacobcutts.vercel.app/api/mcp");
 const key = readFileSync(".invite-signing-key");
 function token() {
   const id = randomBytes(16).toString("hex");
@@ -21,7 +21,7 @@ async function connect(token, desktop = false) {
       ? new StdioClientTransport({
           command: process.execPath,
           args: [".desktop-build/relay.cjs"],
-          env: { BOOK_NOOK_TOKEN: token },
+          env: { SUPERVISOR_TOKEN: token },
         })
       : new StreamableHTTPClientTransport(url, {
           requestInit: { headers: { Authorization: "Bearer " + token } },
@@ -37,12 +37,12 @@ async function value(c, name, args) {
   return r.structuredContent;
 }
 try {
-  const bundle = await fetch(new URL("/book-nook.mcpb", url));
+  const bundle = await fetch(new URL("/supervisor.mcpb", url));
   assert.equal(bundle.status, 200);
   // ZIP timestamps may differ between builds. Verify the executable itself.
-  const temp = mkdtempSync(join(tmpdir(), "book-nook-bundle-"));
+  const temp = mkdtempSync(join(tmpdir(), "supervisor-bundle-"));
   try {
-    const file = join(temp, "book-nook.mcpb");
+    const file = join(temp, "supervisor.mcpb");
     writeFileSync(file, Buffer.from(await bundle.arrayBuffer()));
     assert.deepEqual(
       execFileSync("unzip", ["-p", file, "relay.cjs"]),

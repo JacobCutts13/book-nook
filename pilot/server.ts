@@ -12,7 +12,7 @@ export type Store = {
 };
 export function createServer(store: Store, html: string) {
   const server = new McpServer({ name: "Supervisor", version: "0.1.0" });
-  const uri = "ui://book-nook/study.html";
+  const uri = "ui://supervisor/study.html";
   const meta = { ui: { resourceUri: uri } };
   const result = (session: Session) => {
     const snapshot = view(session);

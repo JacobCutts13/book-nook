@@ -9,13 +9,13 @@ import {
   ReadResourceRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 async function main() {
-  const remote = new Client({ name: "book-nook-desktop", version: "0.1.0" });
+  const remote = new Client({ name: "supervisor-desktop", version: "0.1.0" });
   await remote.connect(
     new StreamableHTTPClientTransport(
-      new URL("https://book-nook-pied.vercel.app/api/mcp"),
+      new URL("https://supervisor-jacobcutts.vercel.app/api/mcp"),
       {
         requestInit: {
-          headers: { Authorization: "Bearer " + process.env.BOOK_NOOK_TOKEN },
+          headers: { Authorization: "Bearer " + process.env.SUPERVISOR_TOKEN },
         },
       },
     ),

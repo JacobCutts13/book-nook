@@ -4,11 +4,11 @@
 
 One private study session per pilot credential. The host can generate a deck from chapter text supplied in the conversation and call `save_chapter` before the first saved answer. The sample is available immediately. A correct answer advances, a miss selects a fresh question on the same skill, and completion survives a restart. The standalone website is still a separate prototype.
 
-The remote endpoint is `https://book-nook-pied.vercel.app/api/mcp`. Its bearer credential identifies the learner. The server stores the deck, evidence quotes and selected answers in a private Vercel Blob. It discards the full input chapter after validation. Writes use conditional creation or ETag comparison. The widget reloads authoritative state after an ambiguous write. A revision and deck fingerprint keep stale tabs from answering a different question. The pilot has no background model calls.
+The remote endpoint is `https://supervisor-jacobcutts.vercel.app/api/mcp`. Its bearer credential identifies the learner. The server stores the deck, evidence quotes and selected answers in a private Vercel Blob. It discards the full input chapter after validation. Writes use conditional creation or ETag comparison. The widget reloads authoritative state after an ambiguous write. A revision and deck fingerprint keep stale tabs from answering a different question. The pilot has no background model calls.
 
 ## Installation and test credentials
 
-Build with `npm ci && npm run build` (Node 22.12+ and zip). Download [the Claude Desktop extension](https://book-nook-pied.vercel.app/book-nook.mcpb), open it in Claude Desktop, and enter a personal pilot token in its sensitive setting. The online relay targets the production Supervisor endpoint. Keep tokens out of conversations and issues.
+Build with `npm ci && npm run build` (Node 22.12+ and zip). Download [the Claude Desktop extension](https://supervisor-jacobcutts.vercel.app/supervisor.mcpb), open it in Claude Desktop, and enter a personal pilot token in its sensitive setting. The online relay targets the production Supervisor endpoint. Keep tokens out of conversations and issues.
 
 For a separate deployment, connect a private Blob store to Vercel, set PILOT_KEY to a random signing key and change the relay endpoint. On the organizer's machine, keep that key in a private ignored file named .invite-signing-key and run `node scripts/issue-token.mjs .invite-learner-name`. A token grants access to one session. Rotating the signing key revokes all tokens. Per-user revocation and OAuth are future requirements for public distribution.
 

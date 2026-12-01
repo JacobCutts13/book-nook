@@ -1,7 +1,7 @@
 {
-  "name": "book-nook",
+  "name": "supervisor",
   "version": "1.0.0",
-  "description": "",
+  "description": "Turn your agent into a Cambridge-style supervisor for any subject.",
   "main": "index.js",
   "scripts": {
     "test": "tsc --noEmit && node --test scripts/pilot-local.test.mjs",
@@ -11,15 +11,15 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/JacobCutts13/book-nook.git"
+    "url": "git+https://github.com/JacobCutts13/supervisor.git"
   },
   "keywords": [],
   "author": "",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/JacobCutts13/book-nook/issues"
+    "url": "https://github.com/JacobCutts13/supervisor/issues"
   },
-  "homepage": "https://github.com/JacobCutts13/book-nook#readme",
+  "homepage": "https://github.com/JacobCutts13/supervisor#readme",
   "type": "module",
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "^1.7.5",

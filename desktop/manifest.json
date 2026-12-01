@@ -1,6 +1,6 @@
 {
   "manifest_version": "0.3",
-  "name": "book-nook",
+  "name": "supervisor",
   "display_name": "Supervisor",
   "version": "0.1.0",
   "description": "Turn your agent into a Cambridge-style supervisor for any subject. Practise with your own material and resume your private study session in Claude Desktop.",
@@ -11,7 +11,7 @@
     "mcp_config": {
       "command": "node",
       "args": ["${__dirname}/relay.cjs"],
-      "env": { "BOOK_NOOK_TOKEN": "${user_config.token}" }
+      "env": { "SUPERVISOR_TOKEN": "${user_config.token}" }
     }
   },
   "user_config": {
