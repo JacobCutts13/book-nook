@@ -11,7 +11,7 @@ export type Store = {
   save: (s: Session, etag?: string) => Promise<void>;
 };
 export function createServer(store: Store, html: string) {
-  const server = new McpServer({ name: "Book Nook", version: "0.1.0" });
+  const server = new McpServer({ name: "Supervisor", version: "0.1.0" });
   const uri = "ui://book-nook/study.html";
   const meta = { ui: { resourceUri: uri } };
   const result = (session: Session) => {
@@ -26,7 +26,7 @@ export function createServer(store: Store, html: string) {
     "resume_study",
     {
       description:
-        "Open the learner’s saved Book Nook session or the sample. Render the interactive quiz.",
+        "Open the learner’s saved Supervisor session or the sample. Render the interactive quiz.",
       inputSchema: {},
       _meta: meta,
     },

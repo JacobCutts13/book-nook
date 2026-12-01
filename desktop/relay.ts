@@ -21,7 +21,7 @@ async function main() {
     ),
   );
   const server = new Server(
-    { name: "Book Nook", version: "0.1.0" },
+    { name: "Supervisor", version: "0.1.0" },
     { capabilities: { tools: {}, resources: {} } },
   );
   server.setRequestHandler(ListToolsRequestSchema, () => remote.listTools());
@@ -38,7 +38,7 @@ async function main() {
 }
 main().catch(() => {
   console.error(
-    "Book Nook could not connect. Check the pilot token and internet connection.",
+    "Supervisor could not connect. Check the pilot token and internet connection.",
   );
   process.exitCode = 1;
 });

@@ -1,6 +1,6 @@
 import { App } from "@modelcontextprotocol/ext-apps";
 import type { view } from "./state";
-const app = new App({ name: "Book Nook", version: "0.1.0" });
+const app = new App({ name: "Supervisor", version: "0.1.0" });
 const root = document.querySelector("main")!;
 function render(s: ReturnType<typeof view>) {
   root.replaceChildren();

@@ -1,9 +1,9 @@
 {
   "manifest_version": "0.3",
   "name": "book-nook",
-  "display_name": "Book Nook",
+  "display_name": "Supervisor",
   "version": "0.1.0",
-  "description": "Resume your private study session in Claude Desktop.",
+  "description": "Turn your agent into a Cambridge-style supervisor for any subject. Practise with your own material and resume your private study session in Claude Desktop.",
   "author": { "name": "JacobCutts13" },
   "server": {
     "type": "node",

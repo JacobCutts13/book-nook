@@ -1,6 +1,10 @@
-# Book Nook
+# Supervisor
 
-A small personal study room. Try a five-minute nursing handoff session or bring a text-based PDF, Markdown or text chapter. Each missed question unlocks a fresh scenario on the same skill.
+Turn your agent into a Cambridge-style supervisor for any subject.
+
+Bring your own material. Your agent asks questions, gives feedback on your answers, and adapts the next session to what you need to practise.
+
+The current pilot supports practice from a text-based PDF, Markdown, or plain-text chapter. Each missed question unlocks a fresh scenario on the same skill.
 
 Chapter parsing, quiz validation and practice happen in the browser. For custom chapters the learner copies a request into their own Claude account and pastes the JSON reply. The app verifies that each cited passage appears in the chapter. Learners can share question feedback using their device share sheet or clipboard. Sessions last until the tab reloads.
 

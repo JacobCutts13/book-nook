@@ -1,0 +1,45 @@
+# Supervisor MVP schema proposal
+
+The framework lets a learner’s agent teach from material on any subject. Knowledge sources, modules, and attempts are shared across subjects.
+
+One learner owns each source and module. One source identifies one immutable uploaded file or captured URL. The reader opens that saved copy. The current pilot stores its session in Blob. This proposal describes the library model for review.
+
+| PostgreSQL table | Columns | Purpose |
+|---|---|---|
+| knowledge_source | id UUID PK, learner_id TEXT, title TEXT, object_key TEXT, origin_url TEXT nullable | List a learner’s library, open its private original, and retain the URL for a web import. |
+| document_chunk | source_id UUID FK, position INT, text TEXT, anchor JSONB | Search extracted text and open the result in the reader. Primary key (source_id, position) also supports reading adjacent chunks in order. |
+| module | id UUID PK, learner_id TEXT, type TEXT, content JSONB, knowledge_source_refs JSONB, archived_at TIMESTAMPTZ nullable | Store each piece of content and select the learner’s active modules. |
+| attempt | id UUID PK, module_id UUID FK, response JSONB, attempted_at TIMESTAMPTZ | Record each deliberate try and retrieve recent attempts for adaptation. The client reuses the ID on network retries. |
+
+Fields are required unless marked nullable. Private object storage holds original bytes and their media type. The authenticated learner identity supplies learner_id. Scope every read and write to that identity, check both owners when attaching a source, and reject attempts against another learner’s module. Attempt ownership follows the module for this private-library MVP.
+
+## Content contracts
+
+| module.type | content | accepted response |
+|---|---|---|
+| note | { text?: string } | none |
+| summary | { text: string } | none |
+| multipleChoice | { prompt: string, choices: string[], correctIndex: number, rationale: string } | { choiceIndex: number } |
+| flashcard | { front: string, back: string } | { recalled: boolean } |
+
+Notes need text or at least one reference. Generated source-based modules need at least one reference. The write operation validates type-specific payloads, at least two choices, and zero-based indices within bounds. The flashcard response is a proposed binary self-rating. Implement module types as their UIs ship.
+
+An anchor is a typed value owned by the reader. A PDF anchor has type pdf, a one-based page, and optional page-relative rectangles normalized to the unrotated page. An article anchor has type article, a stable block ID in the saved copy, and an optional text range in that block. A snippet is quoted text. A diagram needs only its anchor. A whole-source reference needs only its source ID. Chunks carry reader anchors too, so rechunking cannot invalidate module refs. Use a PostgreSQL full-text index over chunk text for the first search implementation.
+
+## Rules that keep the schema small
+
+- Knowledge source deletion is outside the MVP. Decide what happens to related chunks, modules, and attempts when deletion is introduced.
+
+- Create a new source for a revised upload or fresh web capture. Reindexing keeps the source ID. One document per source makes a separate indexed-document table redundant for now.
+- Edit a note’s text in place. Freeze practice content and refs before showing it. Regeneration creates a new module. Archiving excludes a module from future practice and preserves its attempts.
+- Validate and record attempts against the immutable module. Identical retries return the saved attempt. Reusing its ID with different input is a conflict. Derive correctness from the fixed choices and key. Order attempts by time for review and generation.
+- Generate follow-ups from attempts, their modules and source refs. Defer concept IDs, mastery scores, and generation lineage until a feature needs them.
+- Keep the existing session persistence for exact deck order and resume while introducing the library. These four tables alone do not encode an unanswered, already-issued next question. If replacing the session store becomes a requirement, persist that assignment before presenting it.
+
+## Library queries
+
+Store module refs as an ordered JSON array of { knowledgeSourceId, anchor?, snippet? }. Use an empty array for a standalone note. For modules from one source, filter by learner and JSONB containment on knowledge_source_refs with an array containing just that source ID. A GIN index using jsonb_path_ops supports this query. Include archived modules only when requested. Validate source existence and ownership on write. A dedicated ref table with a foreign key and an index on (source_id, module_id) becomes useful if refs need database-enforced integrity or independent queries at scale.
+
+The proposed `search_knowledge` tool searches source titles, chunk text and the learner-facing text of active modules. Group chunk hits by source and return the best snippets and anchors. Also retrieve modules whose refs overlap a matching passage. A shared textbook alone is weak evidence of relevance. Return modules by ID once, alongside their refs. The agent can expand a sparse keyword query with related terms and use recent attempts to choose among relevant practice modules.
+
+For URL imports, save the fetched PDF or a sanitized article snapshot and reader assets in private storage. Index the saved copy and keep origin_url for reopening the live original.

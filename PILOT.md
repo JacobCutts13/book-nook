@@ -1,4 +1,4 @@
-# Book Nook MCP pilot
+# Supervisor MCP pilot
 
 ## Scope
 
@@ -8,7 +8,7 @@ The remote endpoint is `https://book-nook-pied.vercel.app/api/mcp`. Its bearer c
 
 ## Installation and test credentials
 
-Build with `npm ci && npm run build` (Node 22.12+ and zip). Download [the Claude Desktop extension](https://book-nook-pied.vercel.app/book-nook.mcpb), open it in Claude Desktop, and enter a personal pilot token in its sensitive setting. The online relay targets the production Book Nook endpoint. Keep tokens out of conversations and issues.
+Build with `npm ci && npm run build` (Node 22.12+ and zip). Download [the Claude Desktop extension](https://book-nook-pied.vercel.app/book-nook.mcpb), open it in Claude Desktop, and enter a personal pilot token in its sensitive setting. The online relay targets the production Supervisor endpoint. Keep tokens out of conversations and issues.
 
 For a separate deployment, connect a private Blob store to Vercel, set PILOT_KEY to a random signing key and change the relay endpoint. On the organizer's machine, keep that key in a private ignored file named .invite-signing-key and run `node scripts/issue-token.mjs .invite-learner-name`. A token grants access to one session. Rotating the signing key revokes all tokens. Per-user revocation and OAuth are future requirements for public distribution.
 

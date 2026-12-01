@@ -8,7 +8,7 @@ const widget = await build({
 });
 writeFileSync(
   "study-widget.html",
-  '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:16px Georgia;color:#20392e;background:#fffcf3}main{max-width:40em;margin:auto;padding:12px}button{display:block;padding:12px;margin:6px 0;width:100%;text-align:left;color:inherit;background:transparent;border:1px solid}</style><main aria-live="polite">Opening Book Nook…</main><script>' +
+  '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:16px Georgia;color:#20392e;background:#fffcf3}main{max-width:40em;margin:auto;padding:12px}button{display:block;padding:12px;margin:6px 0;width:100%;text-align:left;color:inherit;background:transparent;border:1px solid}</style><main aria-live="polite">Opening Supervisor…</main><script>' +
     widget.outputFiles[0].text.replaceAll("</script", "<\\/script") +
     "</script>",
 );

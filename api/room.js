@@ -11,7 +11,7 @@ export default function handler(req,res) {
     res.setHeader('Set-Cookie','room='+invite+'; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000');
     return res.redirect(303,'/');
   }
-  if(!valid(req.headers.cookie?.match(/(?:^|; *)room=([^;]+)/)?.[1])) return res.status(403).send('Book Nook is a private study room. Open your invitation link to enter.');
+  if(!valid(req.headers.cookie?.match(/(?:^|; *)room=([^;]+)/)?.[1])) return res.status(403).send('Supervisor is a private study room. Open your invitation link to enter.');
   res.setHeader('Content-Type','text/html; charset=utf-8');
   return res.send(readFileSync(process.cwd()+'/shell.html','utf8'));
 }
