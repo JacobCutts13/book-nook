@@ -1,3 +1,4 @@
+import { accountDeleted } from "./account.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { stageFile } from "./transfer.js";
 import { verifySourceGrant } from "./source-links.js";
@@ -42,7 +43,7 @@ export default async function handler(
       .writeHead(status, { "Content-Type": "application/json" })
       .end(JSON.stringify(data));
   };
-  if (!grant)
+  if (!grant || await accountDeleted(grant.owner))
     return json(403, {
       error: "This link is invalid or expired. Ask Claude to reopen it.",
     });

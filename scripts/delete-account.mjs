@@ -1,0 +1,47 @@
+import { learnerId } from "../pilot/owner.ts";
+import { pathToFileURL } from "node:url";
+import { del, list, put } from "@vercel/blob";
+import postgres from "postgres";
+import { accountDeleted, deletionMarker } from "../pilot/account.ts";
+
+export async function eraseStudyData(owner, storage, eraseSearch) {
+  deletionMarker(owner); // Validate before constructing storage paths.
+  if (!await storage.blocked(owner)) throw Error("Block the account first.");
+  for (const prefix of [`sources/${owner}/`, `staging/${owner}/`, `sessions/${owner}.json`]) {
+    for (;;) {
+      const page = await storage.list({ prefix, limit: 100 });
+      const paths = page.blobs.map(blob => blob.pathname).filter(path =>
+        prefix.endsWith("/") ? path.startsWith(prefix) : path === prefix);
+      if (!paths.length) break;
+      await storage.del(paths);
+    }
+  }
+  await eraseSearch(owner);
+}
+
+export async function eraseSearchData(sql, id) {
+  await sql`delete from document_chunk where learner_id = ${id}`;
+  const rows = await sql`select 1 from document_chunk where learner_id = ${id} limit 1`;
+  if (rows.length) throw Error("Search data remains.");
+}
+
+async function main() {
+  const [action, kind, subject] = process.argv.slice(2);
+  if (!subject || !["block", "erase"].includes(action) ||
+      !(kind === "oauth" && process.env.OAUTH_ISSUER || kind === "pilot" && /^[a-f0-9]{32}$/.test(subject)))
+    throw Error("Expected block|erase oauth|pilot verified-subject (OAuth needs OAUTH_ISSUER).");
+  const owner = learnerId(subject, kind === "oauth" ? process.env.OAUTH_ISSUER : undefined);
+  if (action === "block") {
+    await put(deletionMarker(owner), "1", { access: "private", addRandomSuffix: false, allowOverwrite: true });
+    if (!await accountDeleted(owner)) throw Error("Block not yet visible. Retry.");
+    return;
+  }
+  if (!process.env.DATABASE_URL) throw Error("Set DATABASE_URL for the learner search index.");
+  const sql = postgres(process.env.DATABASE_URL, { max: 1 });
+  try {
+    await eraseStudyData(owner, { list, del, blocked: accountDeleted }, id => eraseSearchData(sql, id));
+  } finally {
+    await sql.end();
+  }
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
