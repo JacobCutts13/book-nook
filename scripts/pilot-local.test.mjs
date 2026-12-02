@@ -494,20 +494,28 @@ test("select the second passage, save a note, then reopen the agent reply in a f
   const resource = await client.readResource({uri:"ui://supervisor/modules.html"});
   async function open(client, result, theme) {
     const page = await browser.newPage({viewport:{width:360,height:800}});
-    return mountActivity(page, resource.contents[0].text, {}, result, params => client.callTool(params),
+    const frame = await mountActivity(page, resource.contents[0].text, {}, result, params => client.callTool(params),
       () => { assert.fail("Saving a note requested a chat turn"); }, {theme});
+    return {frame,page};
   }
-  const frame = await open(client,created,"light");
+  const {frame,page} = await open(client,created,"light");
   const passage = frame.getByText("Study it. Study it.",{exact:true});
-  await passage.focus();
-  await passage.evaluate(el => {
+  await passage.waitFor();
+  const origin = await page.locator("iframe").evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return {x:rect.left+el.clientLeft,y:rect.top+el.clientTop};
+  });
+  const offsets = await passage.evaluate(el => {
     const range = document.createRange();
     range.setStart(el.firstChild,10);
     range.setEnd(el.firstChild,19);
-    window.getSelection().removeAllRanges();
-    window.getSelection().addRange(range);
+    const rect = range.getBoundingClientRect();
+    return {start:rect.left,end:rect.right,y:rect.top+rect.height/2};
   });
-  await passage.press("Enter");
+  await page.mouse.move(origin.x+offsets.start+.1,origin.y+offsets.y);
+  await page.mouse.down();
+  await page.mouse.move(origin.x+offsets.end-.1,origin.y+offsets.y,{steps:12});
+  await page.mouse.up();
   const box = frame.getByRole("textbox");
   assert.ok(await box.evaluate(el => document.activeElement === el));
   assert.equal(await box.evaluate(el => {
@@ -540,7 +548,7 @@ test("select the second passage, save a note, then reopen the agent reply in a f
   const fresh = await connect();
   const result = await fresh.client.callTool({name:"show_module",arguments:{moduleId}});
   assert.equal(result.structuredContent.notes[0].unread,true);
-  const reopened = await open(fresh.client,result,"dark");
+  const {frame: reopened} = await open(fresh.client,result,"dark");
   const mark = reopened.getByRole("button",{name:"Study it."});
   await mark.focus();
   await reopened.getByRole("tooltip").waitFor();

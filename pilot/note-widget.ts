@@ -251,10 +251,10 @@ export function noteWidget(
       };
       el.append(mark);
     }
-    function capture() {
+    function capture(range?: Range) {
       const selection = window.getSelection();
-      if (!selection?.rangeCount || selection.isCollapsed) return;
-      const range = selection.getRangeAt(0);
+      if (!range && selection?.rangeCount) range = selection.getRangeAt(0);
+      if (!range || range.collapsed) return;
       if (
         !el.contains(range.startContainer) ||
         !el.contains(range.endContainer)
@@ -274,13 +274,36 @@ export function noteWidget(
       open(anchor, existing);
     }
     let touch: AbortController | undefined;
-    el.onpointerdown = () => {
+    let down: { range: Range; x: number; y: number } | undefined;
+    el.onpointerdown = (e) => {
+      down = undefined;
+      if (e.pointerType === "mouse" && e.button === 0) {
+        const range = document.caretRangeFromPoint?.(e.clientX, e.clientY);
+        if (range && el.contains(range.startContainer))
+          down = { range, x: e.clientX, y: e.clientY };
+      }
       clearTimeout(timer);
       touch?.abort();
     };
     el.onpointerup = (e) => {
       if (e.pointerType !== "touch") {
-        capture();
+        if (
+          down &&
+          window.getSelection()?.isCollapsed &&
+          Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4
+        ) {
+          const end = document.caretRangeFromPoint?.(e.clientX, e.clientY);
+          if (end && el.contains(end.startContainer)) {
+            const [first, last] =
+              down.range.compareBoundaryPoints(Range.START_TO_START, end) <= 0
+                ? [down.range, end]
+                : [end, down.range];
+            const range = first.cloneRange();
+            range.setEnd(last.startContainer, last.startOffset);
+            capture(range);
+          }
+        } else capture();
+        down = undefined;
         return;
       }
       touch = new AbortController();
