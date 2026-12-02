@@ -1,5 +1,11 @@
 # Supervisor MCP pilot
 
+## Connect from Claude
+
+The remote connector is for learners with a Supervisor account on the configured authorization provider. Hosted OAuth setup is pending. Once available, add a custom connector in Claude using `https://supervisor-jacobcutts.vercel.app/api/mcp`, select Connect, and sign in to your learner account. Enable Supervisor in your conversation.
+
+Ask “Teach me from a PDF.” Follow the private upload link with a text-based PDF of up to 3 MiB and 100 pages. Then ask “Summarize the chapter and cite the pages.” Ask for a practice question, answer in the activity, and open its source reference. In a fresh conversation with the same account, ask “Show my saved modules and my last answer.”
+
 ## Current release
 
 The PDF and module workflow is described in [MVP.md](MVP.md). In a fresh chat ask Supervisor for a PDF upload. Use a text-based chapter up to 3 MiB and 100 pages. Upload and evidence links expire after 30 minutes and grant access to whoever holds the link. Return to the same chat after uploading. Claude reads the source and creates a summary, questions, or both. In a later chat ask to show your saved modules and recent answers. If an existing desktop installation only lists the old chapter tools, restart Claude Desktop to refresh discovery.
@@ -16,7 +22,7 @@ The remote endpoint is `https://supervisor-jacobcutts.vercel.app/api/mcp`. Its b
 
 Build with `npm ci && npm run build` (Node 22.12+ and zip). Download [the Claude Desktop extension](https://supervisor-jacobcutts.vercel.app/supervisor.mcpb), open it in Claude Desktop, and enter a personal pilot token in its sensitive setting. The online relay targets the production Supervisor endpoint. Keep tokens out of conversations and issues.
 
-For a separate deployment, connect a private Blob store to Vercel, set PILOT_KEY to a random signing key and change the relay endpoint. On the organizer's machine, keep that key in a private ignored file named .invite-signing-key and run `node scripts/issue-token.mjs .invite-learner-name`. A token grants access to one session. Rotating the signing key revokes all tokens. Per-user revocation and OAuth are future requirements for public distribution.
+For a separate deployment, connect a private Blob store to Vercel, set PILOT_KEY to a random signing key and change the relay endpoint. On the organizer's machine, keep that key in a private ignored file named .invite-signing-key and run `node scripts/issue-token.mjs .invite-learner-name`. A token grants access to one session. Rotating the signing key revokes all tokens. These instructions apply to manually issued pilot tokens.
 
 ## End-to-end tests
 
