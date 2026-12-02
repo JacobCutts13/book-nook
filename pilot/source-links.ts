@@ -17,8 +17,9 @@ export function sourceLink(
   action: SourceAction,
   expected?: SourceGrant["expected"],
 ) {
-  const grant: SourceGrant = {
-    userId,
+  // Older deployments verify this signed wire key.
+  const grant = {
+    owner: userId,
     id,
     action,
     expected,

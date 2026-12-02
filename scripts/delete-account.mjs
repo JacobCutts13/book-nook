@@ -1,3 +1,4 @@
+import { documentChunks } from "../pilot/document-chunks.ts";
 import { deriveUserId } from "../pilot/user-id.ts";
 import { pathToFileURL } from "node:url";
 import { del, list, put } from "@vercel/blob";
@@ -7,6 +8,7 @@ import { accountDeleted, deletionMarker } from "../pilot/account.ts";
 export async function eraseStudyData(userId, storage, eraseSearch) {
   deletionMarker(userId); // Validate before constructing storage paths.
   if (!await storage.blocked(userId)) throw Error("Block the account first.");
+  await eraseSearch(userId);
   for (const prefix of [`sources/${userId}/`, `staging/${userId}/`, `sessions/${userId}.json`]) {
     for (;;) {
       const page = await storage.list({ prefix, limit: 100 });
@@ -16,12 +18,12 @@ export async function eraseStudyData(userId, storage, eraseSearch) {
       await storage.del(paths);
     }
   }
-  await eraseSearch(userId);
 }
 
 export async function eraseSearchData(sql, userId) {
-  await sql`delete from document_chunk where user_id = ${userId}`;
-  const rows = await sql`select 1 from document_chunk where user_id = ${userId} limit 1`;
+  const { table, column } = await documentChunks(sql);
+  await sql`delete from ${sql(table)} where ${sql(column)} = ${userId}`;
+  const rows = await sql`select 1 from ${sql(table)} where ${sql(column)} = ${userId} limit 1`;
   if (rows.length) throw Error("Search data remains.");
 }
 

@@ -275,6 +275,10 @@ test("native PDF transfer through discovery, private staging, retry and readback
   const blockedUserId = createHash("sha256").update("a".repeat(32)).digest("hex");
   const { sourceLink } = await import(join(dir, "source-links.js"));
   const readUrl = sourceLink(origin, process.env.PILOT_KEY, blockedUserId, saved.knowledgeSourceId, "read");
+  // Older verifiers authenticate the same payload and require this wire key.
+  const [wire, mac] = new URL(readUrl).searchParams.get("grant").split(".");
+  assert.equal(mac, createHmac("sha256", process.env.PILOT_KEY).update("source:" + wire).digest("hex"));
+  assert.equal(JSON.parse(Buffer.from(wire, "base64url")).owner, blockedUserId);
   assert.equal((await fetch(readUrl)).status, 200);
   // A link already issued by the previous deployment still opens the original.
   const payload = Buffer.from(JSON.stringify({ owner: blockedUserId, id: saved.knowledgeSourceId,

@@ -216,10 +216,10 @@ test("search saved passages and modules across retries and learners", { skip: !p
   const { default: postgres } = await import("postgres");
   const db = postgres(process.env.SUPERVISOR_SEARCH_TEST_URL);
   t.after(async () => {
-    await db`delete from document_chunk where user_id = ${userId}`;
+    await db`delete from document_chunk_by_user where user_id = ${userId}`;
     await db.end();
   });
-  await db`delete from document_chunk where user_id = ${userId}`;
+  await db`delete from document_chunk_by_user where user_id = ${userId}`;
   const rebuilt = await search("cannulas");
   assert.deepEqual(rebuilt.modules, results.modules);
   assert.deepEqual(rebuilt.sources.find(s => s.knowledgeSourceId === id).passages[0].anchor, ref.anchor);
