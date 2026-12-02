@@ -46,6 +46,10 @@ export function modernHandler(
         };
       });
       server.setRequestHandler("tools/call", async ({ params }, ctx) => {
+        if (params.name === uploadName && params.arguments?.file === null) {
+          const { file: _file, ...otherArguments } = params.arguments;
+          params = { ...params, arguments: otherArguments };
+        }
         if (params.name === uploadName && Object.keys(params.arguments ?? {}).length > 0) {
           const caps = z
             .object({ extensions: z.record(z.string(), z.unknown()) })

@@ -38,7 +38,7 @@ export const uploadTool = {
     readOnlyHint: false,
     destructiveHint: true,
   },
-  inputSchema: z.toJSONSchema(args.partial()),
+  inputSchema: z.toJSONSchema(z.strictObject({ file: file.nullish() })),
 };
 function digest(bytes: Uint8Array | string) {
   return createHash("sha256").update(bytes).digest("base64url");
