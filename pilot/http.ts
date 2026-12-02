@@ -2,7 +2,7 @@ import { accountDeleted } from "./account.js";
 import { isLegacyRequest } from "@modelcontextprotocol/server";
 import { toNodeHandler, toWebRequest } from "@modelcontextprotocol/node";
 import { modernHandler } from "./modern-http.js";
-import { challenge, learnerOwner, origin } from "./auth.js";
+import { challenge, authenticateUser, origin } from "./auth.js";
 import { readFileSync } from "node:fs";
 import { get, put } from "@vercel/blob";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -16,8 +16,8 @@ export default async function handler(
 ) {
   res.setHeader("Cache-Control", "private, no-store");
   const key = process.env.PILOT_KEY;
-  const owner = key && await learnerOwner(req.headers.authorization, key);
-  if (!key || !owner) {
+  const userId = key && await authenticateUser(req.headers.authorization, key);
+  if (!key || !userId) {
     res.writeHead(401, { "WWW-Authenticate": challenge }).end();
     return;
   }
@@ -25,11 +25,11 @@ export default async function handler(
     res.writeHead(405, { Allow: "POST" }).end();
     return;
   }
-  if (await accountDeleted(owner)) {
+  if (await accountDeleted(userId)) {
     res.writeHead(401, { "WWW-Authenticate": challenge }).end();
     return;
   }
-  const path = "sessions/" + owner + ".json";
+  const path = "sessions/" + userId + ".json";
   const origin =
     process.env.SUPERVISOR_ORIGIN ??
     (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
@@ -64,7 +64,7 @@ export default async function handler(
       },
     },
     readFileSync(process.cwd() + "/study-widget.html", "utf8"),
-    createSourceAccess(owner, key, origin),
+    createSourceAccess(userId, key, origin),
   );
   const probe = await toWebRequest(req, req.body);
   let body: unknown;
@@ -75,7 +75,7 @@ export default async function handler(
     return;
   }
   if (!(await isLegacyRequest(probe, body))) {
-    const modern = modernHandler(server, owner, key, origin);
+    const modern = modernHandler(server, userId, key, origin);
     try {
       await toNodeHandler(modern)(req, res, body);
     } finally {

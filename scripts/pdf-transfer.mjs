@@ -7,9 +7,9 @@ const endpoint = new URL(process.env.SUPERVISOR_URL);
 assert.ok(endpoint.protocol === "https:" ||
   (endpoint.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname)),
   "Use HTTPS or a loopback HTTP endpoint");
-const owner = process.env.SUPERVISOR_TOKEN;
+const tokenA = process.env.SUPERVISOR_TOKEN;
 const other = process.env.SUPERVISOR_OTHER_TOKEN;
-assert.ok(owner && other && owner !== other, "Provide two distinct synthetic learner tokens");
+assert.ok(tokenA && other && tokenA !== other, "Provide two distinct synthetic learner tokens");
 const revision = "2026-07-28";
 const files = "io.modelcontextprotocol/files";
 const capabilities = { extensions: { [files]: { upload: {} } } };
@@ -18,7 +18,7 @@ const sha = data => createHash("sha256").update(data).digest("base64url");
 const digest = { algorithm: "sha-256", value: sha(bytes) };
 const file = { id: randomUUID(), name: "Library.pdf", size: bytes.length, mimeType: "application/pdf", digest };
 
-async function rpc(method, params = {}, token = owner, caps = {}) {
+async function rpc(method, params = {}, token = tokenA, caps = {}) {
   const response = await fetch(endpoint, {
     method: "POST", redirect: "error",
     headers: {
@@ -50,10 +50,10 @@ const matches = tools.flatMap(tool => Object.entries(tool.inputSchema.properties
   .map(([arg]) => ({ name: tool.name, arg })));
 assert.equal(matches.length, 1, "Exactly one PDF transfer tool in unqualified discovery");
 const [{ name, arg }] = matches;
-const transfer = (input, requestState, token = owner, caps = capabilities) =>
+const transfer = (input, requestState, token = tokenA, caps = capabilities) =>
   rpc("tools/call", { name, arguments: { [arg]: input }, requestState }, token, caps);
 const call = (name, args, token) => rpc("tools/call", { name, arguments: args }, token);
-const missing = await transfer(file, undefined, owner, {});
+const missing = await transfer(file, undefined, tokenA, {});
 assert.equal(missing.status, 400);
 assert.equal(missing.error.code, -32021);
 assert.deepEqual(missing.error.data.requiredCapabilities.extensions[files].upload, {});
@@ -73,7 +73,7 @@ async function upload(target, body) {
   assert.ok(["omit", "include"].includes(target.credentials));
   const headers = new Headers(target.headers);
   assert.ok(!headers.has("authorization") && !headers.has("cookie"));
-  if (target.credentials === "include") headers.set("Authorization", "Bearer " + owner);
+  if (target.credentials === "include") headers.set("Authorization", "Bearer " + tokenA);
   return fetch(url, { method: target.method ?? "PUT", redirect: "manual", headers, body });
 }
 

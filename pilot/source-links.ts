@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 export type SourceAction = "upload" | "read" | "stage";
 export type SourceGrant = {
-  owner: string;
+  userId: string;
   id: string;
   action: SourceAction;
   expires: number;
@@ -12,13 +12,13 @@ export type SourceGrant = {
 export function sourceLink(
   origin: string,
   key: string,
-  owner: string,
+  userId: string,
   id: string,
   action: SourceAction,
   expected?: SourceGrant["expected"],
 ) {
   const grant: SourceGrant = {
-    owner,
+    userId,
     id,
     action,
     expected,
@@ -46,16 +46,19 @@ export function verifySourceGrant(
   try {
     const data = JSON.parse(
       Buffer.from(match[1], "base64url").toString(),
-    ) as SourceGrant;
+    ) as Omit<SourceGrant, "userId"> & { userId?: string; owner?: string };
+    // Links issued before the rename are valid until their signed expiry.
+    const userId = data.userId ?? data.owner;
     if (
-      !/^[a-f0-9]{64}$/.test(data.owner) ||
+      typeof userId !== "string" ||
+      !/^[a-f0-9]{64}$/.test(userId) ||
       !/^[a-f0-9-]{36}$/.test(data.id) ||
       !["upload", "read", "stage"].includes(data.action) ||
       !Number.isSafeInteger(data.expires) ||
       data.expires <= Date.now()
     )
       return null;
-    return data;
+    return { userId, id: data.id, action: data.action, expires: data.expires, expected: data.expected };
   } catch {
     return null;
   }

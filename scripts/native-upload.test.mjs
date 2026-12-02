@@ -68,10 +68,10 @@ test("native PDF transfer through discovery, private staging, retry and readback
     method,
     params = {},
     settings = { upload: {} },
-    owner = "a",
+    subjectPrefix = "a",
     modern = true,
   ) {
-    const user = owner.repeat(32);
+    const user = subjectPrefix.repeat(32);
     const token =
       user +
       "." +
@@ -272,28 +272,35 @@ test("native PDF transfer through discovery, private staging, retry and readback
   } finally {
     Date.now = now;
   }
-  const blockedOwner = createHash("sha256").update("a".repeat(32)).digest("hex");
+  const blockedUserId = createHash("sha256").update("a".repeat(32)).digest("hex");
   const { sourceLink } = await import(join(dir, "source-links.js"));
-  const readUrl = sourceLink(origin, process.env.PILOT_KEY, blockedOwner, saved.knowledgeSourceId, "read");
+  const readUrl = sourceLink(origin, process.env.PILOT_KEY, blockedUserId, saved.knowledgeSourceId, "read");
   assert.equal((await fetch(readUrl)).status, 200);
+  // A link already issued by the previous deployment still opens the original.
+  const payload = Buffer.from(JSON.stringify({ owner: blockedUserId, id: saved.knowledgeSourceId,
+    action: "read", expires: Date.now() + 60000 })).toString("base64url");
+  const signature = createHmac("sha256", process.env.PILOT_KEY).update("source:" + payload).digest("hex");
+  const previousLink = origin + "/api/source?grant=" + payload + "." + signature;
+  assert.deepEqual(Buffer.from(await (await fetch(previousLink)).arrayBuffer()), bytes);
   const other = (await rpc("tools/call", { name, arguments: {} }, {}, "b")).result.structuredContent;
   assert.equal((await fetch(other.uploadUrl, { method: "POST", headers: {"content-type":"application/pdf"}, body: bytes })).status, 200);
-  globalThis.__supervisorTestBlobs.set("deleted/" + blockedOwner, Buffer.from("1"));
+  globalThis.__supervisorTestBlobs.set("deleted/" + blockedUserId, Buffer.from("1"));
   assert.equal(await put(bytes), 403);
   assert.equal((await fetch(legacy.result.structuredContent.uploadUrl, { method: "POST", body: bytes })).status, 403);
   assert.equal((await rpc("tools/call", retry)).status, 401);
   assert.equal((await rpc("tools/list", {}, {}, "a", false)).status, 401);
   assert.equal((await fetch(readUrl)).status, 403);
+  assert.equal((await fetch(previousLink)).status, 403);
   const blobs = globalThis.__supervisorTestBlobs;
   const { eraseStudyData } = await import("./delete-account.mjs");
-  await eraseStudyData(blockedOwner, {
+  await eraseStudyData(blockedUserId, {
     blocked: async id => blobs.has("deleted/" + id),
     list: async ({prefix}) => ({blobs: [...blobs.keys()].filter(p => p.startsWith(prefix)).map(pathname => ({pathname}))}),
     del: async paths => paths.forEach(p => blobs.delete(p)),
   }, async () => {});
   assert.equal(await put(bytes), 403);
   assert.equal((await rpc("tools/call", retry)).status, 401);
-  assert.deepEqual([...blobs.keys()].filter(p => p.includes(blockedOwner)), ["deleted/" + blockedOwner]);
+  assert.deepEqual([...blobs.keys()].filter(p => p.includes(blockedUserId)), ["deleted/" + blockedUserId]);
   const otherRead = { ...read, arguments: { knowledgeSourceId: other.knowledgeSourceId } };
   assert.equal((await rpc("tools/call", otherRead, {}, "b")).result.structuredContent.pages[0].text, "Chapter");
   assert.ok((await rpc("server/discover", {}, {}, "b")).result);

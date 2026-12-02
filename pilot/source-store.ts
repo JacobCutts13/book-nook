@@ -4,13 +4,13 @@ import { extractPages, maxPdfBytes } from "./source-pdf.js";
 
 export type SourceFile = { title: string; pageCount: number; digest: string };
 export type SourceStore = {
-  listIds(owner: string): Promise<string[]>;
+  listIds(userId: string): Promise<string[]>;
   getFile(
-    owner: string,
+    userId: string,
     id: string,
   ): Promise<{ file: SourceFile; bytes: Uint8Array } | null>;
   saveFile(
-    owner: string,
+    userId: string,
     id: string,
     title: string,
     bytes: Uint8Array,
@@ -25,8 +25,8 @@ async function readManifest(path: string): Promise<SourceFile | null> {
 }
 
 export const sourceStore: SourceStore = {
-  async listIds(owner) {
-    const prefix = `sources/${owner}/`;
+  async listIds(userId) {
+    const prefix = `sources/${userId}/`;
     const ids: string[] = [];
     let cursor: string | undefined;
     do {
@@ -41,8 +41,8 @@ export const sourceStore: SourceStore = {
     } while (cursor);
     return ids;
   },
-  async getFile(owner, id) {
-    const base = `sources/${owner}/${id}`;
+  async getFile(userId, id) {
+    const base = `sources/${userId}/${id}`;
     const file = await readManifest(base + ".json");
     if (!file) return null;
     const blob = await get(`${base}/${file.digest}.pdf`, {
@@ -56,9 +56,9 @@ export const sourceStore: SourceStore = {
       bytes: new Uint8Array(await new Response(blob.stream).arrayBuffer()),
     };
   },
-  async saveFile(owner, id, title, bytes) {
+  async saveFile(userId, id, title, bytes) {
     if (bytes.length > maxPdfBytes) throw Error("Choose a PDF under 3 MiB.");
-    const base = `sources/${owner}/${id}`;
+    const base = `sources/${userId}/${id}`;
     const digest = createHash("sha256").update(bytes).digest("hex");
     const existing = await readManifest(base + ".json");
     if (existing) {

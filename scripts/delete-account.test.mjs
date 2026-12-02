@@ -31,9 +31,9 @@ test("PostgreSQL erasure preserves the second learner's indexed passages", {
   const { eraseSearchData } = await import("./delete-account.mjs");
   const sql = postgres(process.env.SUPERVISOR_SEARCH_TEST_URL, { max: 1 });
   t.after(() => sql.end());
-  await sql`create temporary table document_chunk (learner_id text, passage text)`;
+  await sql`create temporary table document_chunk (user_id text, passage text)`;
   await sql`insert into document_chunk values ('a','one'),('a','two'),('b','three')`;
   await eraseSearchData(sql, "a");
   await eraseSearchData(sql, "a");
-  assert.deepEqual(Array.from(await sql`select * from document_chunk`), [{learner_id:"b", passage:"three"}]);
+  assert.deepEqual(Array.from(await sql`select * from document_chunk`), [{user_id:"b", passage:"three"}]);
 });

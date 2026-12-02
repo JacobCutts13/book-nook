@@ -16,7 +16,7 @@ type Ref = {
 };
 
 export function createSourceAccess(
-  owner: string,
+  userId: string,
   key: string,
   origin: string,
   store: SourceStore = sourceStore,
@@ -24,7 +24,7 @@ export function createSourceAccess(
   async function read(id: string) {
     if (!z.uuid().safeParse(id).success)
       throw Error("Invalid knowledgeSourceId.");
-    const source = await store.getFile(owner, id);
+    const source = await store.getFile(userId, id);
     if (!source)
       throw Error(
         "Source unavailable. Complete the upload or choose a source you own.",
@@ -37,20 +37,20 @@ export function createSourceAccess(
   return {
     async search(query: string, library?: ModuleLibrary) {
       return searchKnowledge(
-        owner,
+        userId,
         query,
-        await store.listIds(owner).catch(() => undefined),
+        await store.listIds(userId).catch(() => undefined),
         read,
         library,
         (id, page) =>
-          sourceLink(origin, key, owner, id, "read") + "#page=" + page,
+          sourceLink(origin, key, userId, id, "read") + "#page=" + page,
       );
     },
     beginUpload() {
       const knowledgeSourceId = randomUUID();
       return {
         knowledgeSourceId,
-        uploadUrl: sourceLink(origin, key, owner, knowledgeSourceId, "upload"),
+        uploadUrl: sourceLink(origin, key, userId, knowledgeSourceId, "upload"),
       };
     },
     async readPages(id: string, startPage = 1) {
@@ -79,7 +79,7 @@ export function createSourceAccess(
       };
     },
     evidenceUrl(id: string, page = 1) {
-      return sourceLink(origin, key, owner, id, "read") + "#page=" + page;
+      return sourceLink(origin, key, userId, id, "read") + "#page=" + page;
     },
     async validateRefs(refs: readonly Ref[]) {
       const sources = new Map<string, Awaited<ReturnType<typeof read>>>();

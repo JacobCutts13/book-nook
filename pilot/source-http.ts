@@ -43,14 +43,14 @@ export default async function handler(
       .writeHead(status, { "Content-Type": "application/json" })
       .end(JSON.stringify(data));
   };
-  if (!grant || await accountDeleted(grant.owner))
+  if (!grant || await accountDeleted(grant.userId))
     return json(403, {
       error: "This link is invalid or expired. Ask Claude to reopen it.",
     });
   if (grant.action === "read") {
     if (req.method !== "GET")
       return json(405, { error: "Use GET to open the source." });
-    const source = await sourceStore.getFile(grant.owner, grant.id);
+    const source = await sourceStore.getFile(grant.userId, grant.id);
     if (!source) return json(404, { error: "This source is unavailable." });
     res
       .writeHead(200, {
@@ -99,7 +99,7 @@ export default async function handler(
     if (!bytes.subarray(0, 1024).includes("%PDF-"))
       return json(400, { error: "Choose a valid PDF file." });
     const file = await sourceStore.saveFile(
-      grant.owner,
+      grant.userId,
       grant.id,
       title?.slice(0, 160) || "Chapter.pdf",
       bytes,
