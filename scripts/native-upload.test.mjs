@@ -113,11 +113,24 @@ test("native PDF transfer through discovery, private staging, retry and readback
     JSON.stringify(discover),
   );
   const list = await rpc("tools/list");
-  assert.ok(
-    list.result?.tools.find((t) => t.name === name)?.inputSchema.properties
-      .file["x-mcp-file"],
-    JSON.stringify(list),
-  );
+  const legacyList = await rpc("tools/list", {}, {}, "a", false);
+  for (const tool of [...list.result.tools, ...legacyList.result.tools]) {
+    assert.ok(tool.annotations?.title, tool.name);
+    assert.equal(tool.annotations.openWorldHint, false, tool.name);
+    if (!tool.annotations.readOnlyHint) {
+      assert.equal(tool.annotations.idempotentHint ?? false, tool.name !== "upload_knowledge_source", tool.name);
+    }
+    if (["upload_knowledge_source", "save_chapter", "answer_question", "create_modules"].includes(tool.name)) {
+      assert.equal(tool.annotations.destructiveHint, true, tool.name);
+      assert.equal(tool.annotations.readOnlyHint, false, tool.name);
+    } else {
+      assert.equal(tool.annotations.readOnlyHint, true, tool.name);
+    }
+  }
+  const options = list.result.tools.find(t => t.name === name).inputSchema.properties.file.anyOf;
+  assert.ok(options.some(option => option.type === "null"));
+  assert.ok(options.some(option => option["x-mcp-file"]?.accept.includes("application/pdf")));
+  const nullableFallback = await rpc("tools/call", { name, arguments: { file: null } }, {});
   const legacy = await rpc(
     "tools/call",
     { name, arguments: {} },
@@ -131,7 +144,7 @@ test("native PDF transfer through discovery, private staging, retry and readback
   const bytes = Buffer.from(
     "%PDF-1.4\n1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj\n2 0 obj <</Type/Pages/Kids[3 0 R]/Count 1>> endobj\n3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>> endobj\n4 0 obj <</Length 40>> stream\nBT /F1 12 Tf 20 50 Td (Chapter) Tj ET\nendstream endobj\n5 0 obj <</Type/Font/Subtype/Type1/BaseFont/Helvetica>> endobj\ntrailer <</Root 1 0 R>>\n%%EOF",
   );
-  for (const fallback of [legacy, modernFallback]) {
+  for (const fallback of [legacy, modernFallback, nullableFallback]) {
     const { uploadUrl, knowledgeSourceId } = fallback.result.structuredContent;
     assert.equal((await fetch(uploadUrl)).status, 200);
     const send = body => fetch(uploadUrl, {

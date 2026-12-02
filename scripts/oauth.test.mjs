@@ -74,6 +74,7 @@ test("MCP OAuth discovery, PKCE exchange, refresh and learner ownership", async 
   const options = { serverUrl: resource, resourceMetadataUrl: new URL(metadataUrl) };
   assert.equal(await auth(provider, options), "REDIRECT");
   assert.equal(redirect.searchParams.get("resource"), resource);
+  assert.equal(redirect.searchParams.get("scope"), "study offline_access");
   assert.equal(await auth(provider, { ...options, authorizationCode: "approved-code" }), "AUTHORIZED");
   const owner = token => learnerOwner("Bearer " + token, key);
   const first = await owner(tokens.access_token);
@@ -87,7 +88,7 @@ test("MCP OAuth discovery, PKCE exchange, refresh and learner ownership", async 
   assert.ok(second);
   assert.notEqual(second, first);
   assert.equal(await owner(await sign("learner-a", origin)), undefined);
-  assert.equal(await owner(await sign("learner-a", resource, "other")), undefined);
+  assert.equal(await owner(await sign("learner-a", resource, "offline_access")), undefined);
   assert.equal(await owner(await sign("learner-a", resource, "study", "JWT")), undefined);
   const id = "a".repeat(32);
   const pilot = await owner(id + "." + createHmac("sha256", key).update(id).digest("hex"));

@@ -46,7 +46,7 @@ assert.ok(discovery.supportedVersions.includes(revision));
 assert.deepEqual(discovery.capabilities.extensions[files].upload, {});
 const tools = result(await rpc("tools/list"), "tools/list").tools;
 const matches = tools.flatMap(tool => Object.entries(tool.inputSchema.properties ?? {})
-  .filter(([, schema]) => schema["x-mcp-file"]?.accept?.includes("application/pdf"))
+  .filter(([, schema]) => (schema.anyOf ?? [schema]).some(option => option["x-mcp-file"]?.accept?.includes("application/pdf")))
   .map(([arg]) => ({ name: tool.name, arg })));
 assert.equal(matches.length, 1, "Exactly one PDF transfer tool in unqualified discovery");
 const [{ name, arg }] = matches;
