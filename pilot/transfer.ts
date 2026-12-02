@@ -53,7 +53,8 @@ export async function stageFile(grant: SourceGrant, bytes: Buffer) {
   await put(stagingPath(grant.owner, grant.id), bytes, {
     access: "private",
     addRandomSuffix: false,
-    allowOverwrite: false,
+    // The signed grant pins the bytes, so repeating this PUT is safe.
+    allowOverwrite: true,
     ttlDays: 1,
     contentType: "application/pdf",
   });

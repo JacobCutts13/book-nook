@@ -182,6 +182,8 @@ test("native PDF transfer through discovery, private staging, retry and readback
   changed[30] ^= 1;
   assert.equal(await put(changed), 400);
   assert.equal(await put(bytes), 204);
+  assert.equal(await put(bytes), 204, "retry after a lost PUT response");
+  assert.equal(await put(changed), 400);
   for (const invalid of [
     { ...retry, arguments: { file: { ...args.file, name: "other.pdf" } } },
     { ...retry, requestState: "broken" },
