@@ -45,14 +45,14 @@ export const uploadTool = {
 function digest(bytes: Uint8Array | string) {
   return createHash("sha256").update(bytes).digest("base64url");
 }
-const stagingPath = (owner: string, id: string) => `staging/${owner}/${id}.pdf`;
+const stagingPath = (userId: string, id: string) => `staging/${userId}/${id}.pdf`;
 export async function stageFile(grant: SourceGrant, bytes: Buffer) {
   if (
     grant.expected?.size !== bytes.length ||
     grant.expected.digest !== digest(bytes)
   )
     return false;
-  await put(stagingPath(grant.owner, grant.id), bytes, {
+  await put(stagingPath(grant.userId, grant.id), bytes, {
     access: "private",
     addRandomSuffix: false,
     // The signed grant pins the bytes, so repeating this PUT is safe.
@@ -70,7 +70,7 @@ const failure = (text: string) => ({
   content: [{ type: "text" as const, text }],
 });
 export async function transfer(
-  owner: string,
+  userId: string,
   key: string,
   origin: string,
   input: unknown,
@@ -83,7 +83,7 @@ export async function transfer(
   const binding = digest(
     JSON.stringify([
       uploadName,
-      owner,
+      userId,
       f.id,
       f.name,
       f.mimeType,
@@ -142,7 +142,7 @@ export async function transfer(
       "Choose a text-based PDF under 3 MiB with a SHA-256 digest.",
     );
   if (state === undefined) {
-    const url = sourceLink(origin, key, owner, id, "stage", {
+    const url = sourceLink(origin, key, userId, id, "stage", {
       size: f.size,
       digest: f.digest.value,
     });
@@ -171,7 +171,7 @@ export async function transfer(
     };
   }
   try {
-    const staged = await get(stagingPath(owner, id), {
+    const staged = await get(stagingPath(userId, id), {
       access: "private",
       useCache: false,
     });
@@ -186,7 +186,7 @@ export async function transfer(
       return failure("The uploaded bytes differ from the declared PDF.");
     const title =
       f.name?.split(/[\\/]/).pop()?.trim().slice(0, 160) || "Chapter.pdf";
-    const saved = await sourceStore.saveFile(owner, id, title, bytes);
+    const saved = await sourceStore.saveFile(userId, id, title, bytes);
     const data = {
       knowledgeSourceId: id,
       title: saved.title,

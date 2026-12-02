@@ -6,12 +6,12 @@ One learner owns each source and module. One source identifies one immutable upl
 
 | PostgreSQL table | Columns | Purpose |
 |---|---|---|
-| knowledge_source | id UUID PK, learner_id TEXT, title TEXT, object_key TEXT, origin_url TEXT nullable | List a learner’s library, open its private original, and retain the URL for a web import. |
+| knowledge_source | id UUID PK, user_id TEXT, title TEXT, object_key TEXT, origin_url TEXT nullable | List a learner’s library, open its private original, and retain the URL for a web import. |
 | document_chunk | source_id UUID FK, position INT, text TEXT, anchor JSONB | Search extracted text and open the result in the reader. Primary key (source_id, position) also supports reading adjacent chunks in order. |
-| module | id UUID PK, learner_id TEXT, type TEXT, content JSONB, knowledge_source_refs JSONB nullable, archived_at TIMESTAMPTZ nullable | Store each piece of content and select the learner’s active modules. |
+| module | id UUID PK, user_id TEXT, type TEXT, content JSONB, knowledge_source_refs JSONB nullable, archived_at TIMESTAMPTZ nullable | Store each piece of content and select the learner’s active modules. |
 | attempt | id UUID PK, module_id UUID FK, response JSONB, attempted_at TIMESTAMPTZ | Record each deliberate try and retrieve recent attempts for adaptation. The client reuses the ID on network retries. |
 
-Fields are required unless marked nullable. Private object storage holds original bytes and their media type. The authenticated learner identity supplies learner_id. Scope every read and write to that identity, check both owners when attaching a source, and reject attempts against another learner’s module. Attempt ownership follows the module for this private-library MVP.
+Fields are required unless marked nullable. Private object storage holds original bytes and their media type. The authenticated learner identity supplies user_id. Scope every read and write to that identity, check both owners when attaching a source, and reject attempts against another learner’s module. Attempt ownership follows the module for this private-library MVP.
 
 ## Content contracts
 

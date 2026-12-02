@@ -1,3 +1,4 @@
+import { documentChunks } from "./document-chunks.js";
 import postgres from "postgres";
 import { normalizeQuote } from "./source-pdf.js";
 import type { ModuleLibrary } from "./modules.js";
@@ -13,7 +14,7 @@ export function database() {
 }
 
 export async function searchKnowledge(
-  owner: string,
+  userId: string,
   query: string,
   ids: string[] | undefined,
   read: (id: string) => Promise<{ title: string; pages: string[] }>,
@@ -21,8 +22,9 @@ export async function searchKnowledge(
   evidenceUrl: (id: string, page: number) => string,
 ) {
   const sql = database();
+  const { table, column } = await documentChunks(sql);
   const indexed = await sql<{ source_id: string }[]>`
-    select source_id from document_chunk where learner_id = ${owner} and position = 0 and page_start is not null`;
+    select source_id from ${sql(table)} where ${sql(column)} = ${userId} and position = 0 and page_start is not null`;
   const ready = new Set(indexed.map((row) => row.source_id));
   const unavailableSourceIds: string[] = [];
   for (const id of ids ?? []) {
@@ -33,7 +35,7 @@ export async function searchKnowledge(
         .flatMap((text, i) =>
           Array.from(text.matchAll(/.{1,800}(?:\s|$)|.{1,800}/gu), (part) => ({
             page_start: part.index,
-            learner_id: owner,
+            [column]: userId,
             source_id: id,
             page: i + 1,
             title,
@@ -42,9 +44,9 @@ export async function searchKnowledge(
         )
         .map((chunk, position) => ({ ...chunk, position }));
       await sql.begin(async (tx) => {
-        await tx`delete from document_chunk where learner_id = ${owner} and source_id = ${id} and page_start is null`;
+        await tx`delete from ${tx(table)} where ${tx(column)} = ${userId} and source_id = ${id} and page_start is null`;
         for (let i = 0; i < chunks.length; i += 500)
-          await tx`insert into document_chunk ${tx(chunks.slice(i, i + 500))} on conflict do nothing`;
+          await tx`insert into ${tx(table)} ${tx(chunks.slice(i, i + 500))} on conflict do nothing`;
       });
     } catch {
       unavailableSourceIds.push(id);
@@ -62,8 +64,8 @@ export async function searchKnowledge(
     with hits as (
       select *,
         ts_rank(to_tsvector('english', text), q) as rank
-      from document_chunk, plainto_tsquery('english', ${query}) q
-      where learner_id = ${owner} and (to_tsvector('english', text) @@ q
+      from ${sql(table)}, plainto_tsquery('english', ${query}) q
+      where ${sql(column)} = ${userId} and (to_tsvector('english', text) @@ q
         or (position = 0 and to_tsvector('english', title) @@ q))
     ), numbered as (
       select *, row_number() over (partition by source_id order by rank desc, position) as n
@@ -136,14 +138,14 @@ export async function searchKnowledge(
       select * from jsonb_to_recordset(${JSON.stringify(refs)}::text::jsonb)
         as r(source_id uuid, page integer)
     ), pages as (
-      select distinct d.source_id, d.page from document_chunk d
+      select distinct d.source_id, d.page from ${sql(table)} d
       join refs r on r.source_id = d.source_id and (r.page is null or r.page = d.page)
-      where d.learner_id = ${owner} and to_tsvector('english', d.text) @@ plainto_tsquery('english', ${query})
+      where d.${sql(column)} = ${userId} and to_tsvector('english', d.text) @@ plainto_tsquery('english', ${query})
     )
     select d.source_id, d.page, d.page_start, d.text,
       to_tsvector('english', d.text) @@ plainto_tsquery('english', ${query}) as hit
-    from document_chunk d join pages using (source_id, page)
-    where d.learner_id = ${owner} and d.page_start is not null order by d.position`
+    from ${sql(table)} d join pages using (source_id, page)
+    where d.${sql(column)} = ${userId} and d.page_start is not null order by d.position`
     : [];
   const pages = new Map<
     string,
@@ -203,7 +205,7 @@ export async function searchKnowledge(
   return {
     notes: Array.from(await sql`
       select n.id, n.module_id as "moduleId", n.quote from notes n
-      where n.user_id = ${owner} and (
+      where n.user_id = ${userId} and (
         to_tsvector('english', n.quote) @@ plainto_tsquery('english', ${query})
         or exists (select 1 from note_messages m where m.user_id = n.user_id and m.note_id = n.id
           and to_tsvector('english', m.body) @@ plainto_tsquery('english', ${query})))

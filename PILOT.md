@@ -55,6 +55,10 @@ The deployed automated test also verifies byte-for-byte original retrieval, page
 
 Set `DATABASE_URL` to a private PostgreSQL database reachable from the MCP function. Apply the search schema before enabling search. Use credentials restricted to the pilot database and follow the provider’s TLS configuration. Original PDFs stay in private Blob storage. PostgreSQL holds extracted passages and titles. Upload, module creation and resume continue to use their existing stores.
 
+For a rolling upgrade on PostgreSQL 15+, apply `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/search-knowledge.sql` using the schema owner. This adds an automatically updatable, security-invoker view over the existing table. If runtime and erasure roles differ from the schema owner, grant each its required view privileges (SELECT/INSERT/DELETE for search, SELECT/DELETE for erasure) in the same transaction as view creation. Retain each role’s existing underlying table privileges. Roll application and operator scripts normally. Older revisions keep using the physical column. New revisions resolve the view once per operation and use the existing table when the view has yet to be created. On a fresh database, install the schema before enabling search.
+
+To roll back, redeploy the previous application and scripts. Leave the view in place while requests finish and for future redeployments. If removing it, wait until all callers using it have retired. Both versions issue the same signed source-link wire format and use the same digest and storage paths. No record rewrite or maintenance window is required.
+
 For local verification, start PostgreSQL, install Chrome (used to make a synthetic two-page PDF), then run:
 
 ```sh
@@ -65,7 +69,7 @@ npm ci
 npm test
 ```
 
-On search, the server lists the authenticated learner’s published manifests and indexes missing PDFs, including those uploaded before deployment. Each immutable source publishes all its chunks in one transaction. A failed source is reported in `unavailableSourceIds` and retried on the next search. To rebuild one source, delete its derived rows by learner_id and source_id and search again. Saved module refs address the original PDF and physical page. The server advertises search only when DATABASE_URL is configured. If Blob listing fails, search returns previously indexed results with `sourceListingUnavailable: true`. Reapply the schema when upgrading an older chunk index. The next successful source read replaces its legacy chunks with normalized page offsets.
+On search, the server lists the authenticated learner’s published manifests and indexes missing PDFs, including those uploaded before deployment. Each immutable source publishes all its chunks in one transaction. A failed source is reported in `unavailableSourceIds` and retried on the next search. To rebuild one source, delete its derived rows through document_chunk_by_user by user_id and source_id and search again. Saved module refs address the original PDF and physical page. The server advertises search only when DATABASE_URL is configured. If Blob listing fails, search returns previously indexed results with `sourceListingUnavailable: true`. Reapply the schema when upgrading an older chunk index. The next successful source read replaces its legacy chunks with normalized page offsets.
 
 English PostgreSQL full-text search groups up to three passages per source with a total limit of 30 passages. Use short topic keywords. Modules match by visible summary, prompt or choices, or by a matching cited passage. The pilot keeps modules in the learner’s session and has no archive operation. Plain’s indexed-document schema likewise retains a knowledge-source ID on derived records. This pilot uses its existing immutable Blob source ID and avoids moving sessions or attempts.
 

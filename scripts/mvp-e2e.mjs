@@ -73,17 +73,17 @@ async function upload(client, bytes) {
 
 
 try {
-  const ownerToken = credential();
-  const owner = await connect(ownerToken);
+  const userToken = credential();
+  const client = await connect(userToken);
   const other = await connect(credential());
-  const tools = (await owner.listTools()).tools;
+  const tools = (await client.listTools()).tools;
   const create = tools.find(tool => tool.name === "create_modules");
   assert.ok(create?._meta?.ui?.resourceUri, "create_modules should display an MCP App");
-  const app = await owner.readResource({ uri: create._meta.ui.resourceUri });
+  const app = await client.readResource({ uri: create._meta.ui.resourceUri });
 
   const pdf = await makePdf();
-  const knowledgeSourceId = await upload(owner, pdf);
-  const source = (await call(owner, "read_knowledge_source", { knowledgeSourceId, startPage: 3 })).structuredContent;
+  const knowledgeSourceId = await upload(client, pdf);
+  const source = (await call(client, "read_knowledge_source", { knowledgeSourceId, startPage: 3 })).structuredContent;
   assert.equal(source.pageCount, 3);
   assert.equal(source.pages[0].page, 3);
   assert.ok(source.pages[0].text.includes(fact));
@@ -96,11 +96,11 @@ try {
     content: { prompt, choices: ["365", "366"], correctIndex: 1, rationale },
     knowledgeSourceRefs: [ref],
   };
-  await rejected(owner, "create_modules", { modules: [summary, {
+  await rejected(client, "create_modules", { modules: [summary, {
     ...question, knowledgeSourceRefs: [{ ...ref, anchor: { type: "pdf", page: 2 } }],
   }] });
   const args = { modules: [summary, question] };
-  const created = await call(owner, "create_modules", args);
+  const created = await call(client, "create_modules", args);
   const [savedSummary, savedQuestion] = created.structuredContent.modules;
   assert.equal(savedSummary.type, "summary");
   assert.equal(savedQuestion.type, "multipleChoice");
@@ -112,7 +112,7 @@ try {
   let lostAttempt;
   let answerError;
   const frame = await mountActivity(page, app.contents[0].text, args, created, async request => {
-    const reply = await owner.callTool(request);
+    const reply = await client.callTool(request);
     if (reply.isError && request.name === "answer_question") answerError = reply.content?.[0]?.text;
     if (!lostAttempt && request.name === "answer_question" && !reply.isError) {
       lostAttempt = request.arguments;
@@ -133,14 +133,14 @@ try {
   await frame.getByText(rationale, { exact: false }).first().waitFor().catch(async error => {
     throw Error("Answer recovery failed. Visible activity: " + await frame.locator("main").innerText(), { cause: error });
   });
-  await call(owner, "answer_question", lostAttempt);
-  await rejected(owner, "answer_question", { ...lostAttempt, choiceIndex: 1 });
+  await call(client, "answer_question", lostAttempt);
+  await rejected(client, "answer_question", { ...lostAttempt, choiceIndex: 1 });
   await frame.getByRole("button", { name: "Open page 3" }).first().click();
   await page.waitForFunction(() => Boolean(window.openedSource));
   const evidence = new URL(await page.evaluate(() => window.openedSource));
   await page.close();
 
-  const fresh = await connect(ownerToken);
+  const fresh = await connect(userToken);
   const resumed = (await call(fresh, "show_module")).structuredContent.modules;
   assert.deepEqual(resumed.map(m => m.id), [savedSummary.id, savedQuestion.id]);
   assert.equal(resumed[1].attempts.length, 1);
@@ -156,7 +156,7 @@ try {
     content: { prompt: "Which date accounts for the extra day?", choices: ["January 31", "February 29"], correctIndex: 1, rationale },
   };
   const next = await call(fresh, "create_modules", { modules: [followup] });
-  const nextChat = await connect(ownerToken);
+  const nextChat = await connect(userToken);
   const state = (await call(nextChat, "show_module")).structuredContent;
   assert.equal(state.modules[0].id, next.structuredContent.modules[0].id);
   assert.equal(state.recentAttempts.length, 1);

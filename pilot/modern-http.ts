@@ -12,7 +12,7 @@ import { files, transfer, uploadName, uploadTool } from "./transfer.js";
 
 export function modernHandler(
   legacy: McpServer,
-  owner: string,
+  userId: string,
   key: string,
   origin: string,
 ) {
@@ -59,7 +59,7 @@ export function modernHandler(
               ],
             );
           return transfer(
-            owner,
+            userId,
             key,
             origin,
             params.arguments,

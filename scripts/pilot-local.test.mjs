@@ -162,15 +162,15 @@ test("search saved passages and modules across retries and learners", { skip: !p
   const page = await browser.newPage();
   await page.setContent('<p style="break-after:page">Storage rooms</p><p>' + fact + '</p>');
   const bytes = await page.pdf();
-  const owner = randomUUID(), id = randomUUID(), later = randomUUID();
+  const userId = randomUUID(), id = randomUUID(), later = randomUUID();
   const files = new Map([[id, { file: { title: "Week Four" }, bytes }]]);
   const ids = [id, later];
   const storage = {
-    listIds: async who => who === owner ? ids : [],
-    getFile: async (who, key) => who === owner ? files.get(key) : null,
+    listIds: async who => who === userId ? ids : [],
+    getFile: async (who, key) => who === userId ? files.get(key) : null,
   };
   const access = who => createSourceAccess(who, "local", "https://example.test", storage);
-  const client = await learner(t, access(owner));
+  const client = await learner(t, access(userId));
   const unconfigured = await client.connect();
   assert.ok(!(await unconfigured.listTools()).includes("search_knowledge"));
   process.env.DATABASE_URL = process.env.SUPERVISOR_SEARCH_TEST_URL;
@@ -216,10 +216,10 @@ test("search saved passages and modules across retries and learners", { skip: !p
   const { default: postgres } = await import("postgres");
   const db = postgres(process.env.SUPERVISOR_SEARCH_TEST_URL);
   t.after(async () => {
-    await db`delete from document_chunk where learner_id = ${owner}`;
+    await db`delete from document_chunk_by_user where user_id = ${userId}`;
     await db.end();
   });
-  await db`delete from document_chunk where learner_id = ${owner}`;
+  await db`delete from document_chunk_by_user where user_id = ${userId}`;
   const rebuilt = await search("cannulas");
   assert.deepEqual(rebuilt.modules, results.modules);
   assert.deepEqual(rebuilt.sources.find(s => s.knowledgeSourceId === id).passages[0].anchor, ref.anchor);
