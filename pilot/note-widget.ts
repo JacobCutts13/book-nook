@@ -13,6 +13,7 @@ export function noteWidget(
 ) {
   const drafts = new Map<string, string>();
   const ids = new Map<string, string>();
+  let saving = false;
   let active: HTMLElement | undefined;
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   function control(
@@ -48,6 +49,7 @@ export function noteWidget(
     const records = notes.filter(
       (n) => n.moduleId === moduleId && n.field === field,
     );
+    const marks = new Map<HTMLElement, Note[]>();
     const editor = document.createElement("aside");
     editor.className = "note-editor";
     editor.hidden = true;
@@ -60,6 +62,7 @@ export function noteWidget(
     el.tabIndex = 0;
     let timer: ReturnType<typeof setTimeout>;
     function open(anchor: Passage, note?: Note, edit?: NoteMessage) {
+      if (saving) return;
       preview.hidden = true;
       active?.setAttribute("hidden", "");
       active = editor;
@@ -102,6 +105,9 @@ export function noteWidget(
         "✓",
         async () => {
           if (submit.disabled) return;
+          saving = true;
+          box.readOnly = true;
+          cancel.disabled = true;
           submit.disabled = true;
           try {
             const body = box.value.trim();
@@ -132,7 +138,11 @@ export function noteWidget(
               error instanceof Error
                 ? error.message
                 : "Could not save. Try again.";
+            box.readOnly = false;
+            cancel.disabled = false;
             submit.disabled = false;
+          } finally {
+            saving = false;
           }
         },
         mac ? "⌘ ↵" : "Ctrl ↵",
@@ -185,10 +195,9 @@ export function noteWidget(
         void save({ noteId: id, observedReplyId: observed.id })
           .then((updated) => {
             Object.assign(note, updated);
-            el.querySelectorAll<HTMLElement>("[data-note]").forEach((mark) => {
-              if (mark.dataset.note === id)
-                mark.classList.toggle("unread", updated.unread);
-            });
+            for (const [mark, covering] of marks) {
+              mark.classList.toggle("unread", covering.some((n) => n.unread));
+            }
           })
           .catch(() => {
             status.textContent = "Could not mark the reply as read.";
@@ -219,6 +228,7 @@ export function noteWidget(
       mark.className =
         "note-highlight" + (covering.some((n) => n.unread) ? " unread" : "");
       mark.dataset.note = covering[0].id;
+      marks.set(mark, covering);
       mark.title = covering
         .map((n) => n.messages.at(-1)?.body ?? n.quote)
         .join("\n");

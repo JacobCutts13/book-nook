@@ -492,13 +492,18 @@ test("select the second passage, save a note, then reopen the agent reply in a f
   const browser = await chromium.launch({channel:"chrome"});
   t.after(() => browser.close());
   const resource = await client.readResource({uri:"ui://supervisor/modules.html"});
-  async function open(client, result, theme) {
+  async function open(client, result, theme, call = params => client.callTool(params)) {
     const page = await browser.newPage({viewport:{width:360,height:800}});
-    const frame = await mountActivity(page, resource.contents[0].text, {}, result, params => client.callTool(params),
+    const frame = await mountActivity(page, resource.contents[0].text, {}, result, call,
       () => { assert.fail("Saving a note requested a chat turn"); }, {theme});
     return {frame,page};
   }
-  const {frame,page} = await open(client,created,"light");
+  let releaseSave;
+  const pendingSave = new Promise(resolve => { releaseSave = resolve; });
+  const {frame,page} = await open(client,created,"light", async params => {
+    if (params.name === names.save) await pendingSave;
+    return client.callTool(params);
+  });
   const passage = frame.getByText("Study it. Study it.",{exact:true});
   await passage.waitFor();
   const origin = await page.locator("iframe").evaluate(el => {
@@ -528,6 +533,11 @@ test("select the second passage, save a note, then reopen the agent reply in a f
   await frame.getByRole("button",{name:/Undo/}).click();
   assert.equal(await box.inputValue(),"Explain this example.");
   await frame.getByRole("button",{name:/Save/}).click();
+  assert.equal(await box.isEditable(),false);
+  assert.equal(await frame.getByRole("button",{name:/Cancel/}).isDisabled(),true);
+  await box.press("Escape");
+  assert.equal(await box.inputValue(),"Explain this example.");
+  releaseSave();
   await frame.locator("mark").waitFor();
   const next = await connect();
   const snapshot = await next("show_module",{moduleId});
@@ -580,5 +590,20 @@ test("select the second passage, save a note, then reopen the agent reply in a f
   await reopened.locator("mark").nth(1).waitFor();
   const bare = (await fresh("show_module",{moduleId})).notes.find(n => n.start === 0);
   assert.deepEqual([bare.messages.length,bare.unread],[0,false]);
+  const overlapId = randomUUID();
+  await fresh(saveTool,{widgetKey:created._meta.noteWidgetKey,noteId:overlapId,
+    passage:{moduleId,field:note.field,start:6,end:14,quote:"it. Stud"}});
+  for (const noteId of [overlapId,note.id]) {
+    await fresh(replyTool.name,{noteId,message:{id:randomUUID(),body:"Another reply."}});
+  }
+  const overlapping = await fresh.client.callTool({name:"show_module",arguments:{moduleId}});
+  const {frame: overlapFrame} = await open(fresh.client,overlapping,"light");
+  const shared = overlapFrame.locator("mark").filter({hasText:/^Stud$/});
+  await shared.press("Enter");
+  const firstId = await shared.getAttribute("data-note");
+  const afterRead = async () => (await fresh("show_module",{moduleId})).notes.find(n => n.id === firstId);
+  for (let i=0; i<100 && (await afterRead()).unread; i++) await new Promise(resolve => setTimeout(resolve,20));
+  assert.equal((await afterRead()).unread,false);
+  assert.ok(await shared.evaluate(mark => mark.classList.contains("unread")));
   assert.ok(await text.evaluate(el => el.ownerDocument.documentElement.scrollWidth <= innerWidth));
 });
