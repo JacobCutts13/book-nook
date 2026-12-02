@@ -5,6 +5,10 @@ import { extractPages, normalizeQuote } from "./source-pdf.js";
 import { sourceLink } from "./source-links.js";
 import { sourceStore, type SourceStore } from "./source-store.js";
 
+import { searchKnowledge } from "./search.js";
+import type { ModuleLibrary } from "./modules.js";
+import type { Store } from "./server.js";
+
 type Ref = {
   knowledgeSourceId: string;
   anchor?: { type: "pdf"; page: number };
@@ -31,6 +35,17 @@ export function createSourceAccess(
     };
   }
   return {
+    async search(query: string, library?: ModuleLibrary) {
+      return searchKnowledge(
+        owner,
+        query,
+        await store.listIds(owner).catch(() => undefined),
+        read,
+        library,
+        (id, page) =>
+          sourceLink(origin, key, owner, id, "read") + "#page=" + page,
+      );
+    },
     beginUpload() {
       const knowledgeSourceId = randomUUID();
       return {
@@ -112,12 +127,29 @@ export function createSourceAccess(
 
 export type SourceAccess = ReturnType<typeof createSourceAccess>;
 
-export function registerSourceTools(server: McpServer, access: SourceAccess) {
+export function registerSourceTools(
+  server: McpServer,
+  access: SourceAccess,
+  store: Store,
+) {
   function result(data: Record<string, unknown>) {
     return {
       content: [{ type: "text" as const, text: JSON.stringify(data) }],
       structuredContent: data,
     };
+  }
+  if (process.env.DATABASE_URL) {
+    server.registerTool(
+      "search_knowledge",
+      {
+        description:
+          "Search saved PDF titles, passages and active modules by topic keywords. Open a passage URL at its cited page or call show_module with its ID.",
+        inputSchema: { query: z.string().trim().min(1).max(300) },
+        annotations: { readOnlyHint: true },
+      },
+      async ({ query }) =>
+        result(await access.search(query, (await store.load()).session.modules)),
+    );
   }
   server.registerTool(
     "upload_knowledge_source",

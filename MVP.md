@@ -23,15 +23,24 @@ The app records an attempt when the learner submits a response to an interactive
 
 One deliberate submission creates one attempt. The app reuses the attempt ID for a double-click or network retry. A deliberate new try gets a new ID. Claude can use the saved question and selected response when the learner asks for a follow-up in a fresh chat.
 
-## Delivery order
+## Roadmap
 
-1. **Ship private file hosting and module generation.** Start with one text-based PDF chapter. Generate summaries and multiple-choice questions through the learner’s Claude subscription. During generation, extract the selected chapter’s text by page, check each quoted snippet against its page, and save the module with its source reference. Keep the original in private Blob storage and reuse the pilot’s durable practice and resume flow. Extracted page text can be discarded after validation.
-2. **Try it with a learner.** Observe upload through first answer without coaching. Have the learner open a reference, try a follow-up after a miss, and return from a fresh chat the next day. Record where help was needed and whether the learner chose to practise again.
-3. **Investigate indexing immediately after first ship.** Collect real requests to find material across files and saved modules. Compare a title listing and reading a selected file with indexed retrieval on those requests before choosing an implementation for search_knowledge.
+Private PDF hosting, summary and multiple-choice modules, saved attempts, resume, and `search_knowledge` are live. [Hosted search verification](https://github.com/JacobCutts13/supervisor/issues/5#issuecomment-7323682300)
+
+Each numbered item is a separately releasable product change.
+
+1. **Add “Practise this” to a summary.** For “teach me this topic”, show a source-linked summary first. Its button asks the agent to create two multiple-choice modules about that summary: one comprehension question and one application question. Use the summary ID and its source refs. In chat, “I’m ready” has the same effect when the reading is clear. Acceptance: open summary A, discuss topic B, then click the button on A. Both questions must be about A, open its supporting source, and record an attempt only when answered.
+2. **Continue after the last unanswered question.** Save every attempt. When a deliberate answer first completes the current batch of questions, let the learner see their feedback and request a Claude turn from the app. Claude reads the batch’s attempts and source refs and chooses a targeted explanation, fresh modules, or a stopping point. Make the handoff apparent before submission. Test out-of-order answers, duplicate submissions and reopening a completed batch. None should start a second continuation. Verify the actual Claude consent/composer flow. If the host declines or cannot send, keep progress and allow “continue” in chat. A per-card regenerate action is optional and deferred. [Claude app messages](https://claude.com/docs/connectors/building/mcp-apps/send-messages.md)
+3. **Save an editable note on a module.** Select text and choose **Add note**, or use a keyboard-accessible action to annotate the whole module. Show the quote in the editor and persist the note on Save. Acceptance: annotate the second occurrence of a repeated phrase, reopen it in a fresh chat at that occurrence, edit the note, and follow the module’s source ref. Ship notes on original PDFs separately, with the same actions and a source-page anchor.
+4. **Add free-response questions.** Show a prompt and a text field. Submitting saves the learner’s written answer as an attempt. Ask the agent to explain what the answer got right and identify a specific gap using the cited material. Acceptance: submit a partially correct answer, receive feedback addressing both parts, then reopen the question in a fresh chat and retrieve the original answer. Trial with a learner before expanding to further module types.
+
+Continue native file transfer and design review in parallel. [File transfer](https://github.com/JacobCutts13/supervisor/issues/3) · [Module designs](https://github.com/JacobCutts13/supervisor/issues/8)
+
+**Lower priority — feature usage.** Once learners are using the pilot, measure first answers, requests for another batch and returns to practise. Start with observed sessions and existing attempt records. Add instrumentation where those leave a specific product question unanswered.
 
 ## Scope decisions to review
 
-Claude Desktop and text-based PDF are proposed first-release boundaries. Confirm the first learner has a Mac or PC they actually study on before prioritising desktop over phone access. Markdown and plain text already work in the standalone prototype. URL capture, OCR, editable notes and highlights, flashcards, ChatGPT distribution, and public self-service signup can follow learner feedback. Knowledge source deletion is deferred as agreed.
+Claude Desktop and text-based PDF are proposed first-release boundaries. Confirm the first learner has a Mac or PC they actually study on before prioritising desktop over phone access. Markdown and plain text already work in the standalone prototype. URL capture, OCR, flashcards, ChatGPT distribution, and public self-service signup can follow learner feedback. Knowledge source deletion is deferred as agreed.
 
 ## Host integration
 

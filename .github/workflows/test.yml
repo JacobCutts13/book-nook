@@ -5,6 +5,16 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: supervisor
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SUPERVISOR_SEARCH_TEST_URL: postgresql://postgres:supervisor@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -12,5 +22,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: psql "$SUPERVISOR_SEARCH_TEST_URL" -v ON_ERROR_STOP=1 -f sql/search-knowledge.sql
       - run: npm test
       - run: npm run build

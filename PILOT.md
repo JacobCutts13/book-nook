@@ -43,6 +43,32 @@ On December 1, 2026, the installed Supervisor extension supplied a private uploa
 
 The deployed automated test also verifies byte-for-byte original retrieval, page numbering after a blank page, a lost response after a saved answer, and isolation between two learners. A trial with a learner using their own material is still pending.
 
+## Search saved knowledge
+
+Set `DATABASE_URL` to a private PostgreSQL database reachable from the MCP function. Apply the search schema before enabling search. Use credentials restricted to the pilot database and follow the provider’s TLS configuration. Original PDFs stay in private Blob storage. PostgreSQL holds extracted passages and titles. Upload, module creation and resume continue to use their existing stores.
+
+For local verification, start PostgreSQL, install Chrome (used to make a synthetic two-page PDF), then run:
+
+```sh
+createdb supervisor_search_test
+export SUPERVISOR_SEARCH_TEST_URL=postgresql:///supervisor_search_test
+psql "$SUPERVISOR_SEARCH_TEST_URL" -v ON_ERROR_STOP=1 -f sql/search-knowledge.sql
+npm ci
+npm test
+```
+
+On search, the server lists the authenticated learner’s published manifests and indexes missing PDFs, including those uploaded before deployment. Each immutable source publishes all its chunks in one transaction. A failed source is reported in `unavailableSourceIds` and retried on the next search. To rebuild one source, delete its derived rows by learner_id and source_id and search again. Saved module refs address the original PDF and physical page. The server advertises search only when DATABASE_URL is configured. If Blob listing fails, search returns previously indexed results with `sourceListingUnavailable: true`. Reapply the schema when upgrading an older chunk index. The next successful source read replaces its legacy chunks with normalized page offsets.
+
+English PostgreSQL full-text search groups up to three passages per source with a total limit of 30 passages. Use short topic keywords. Modules match by visible summary, prompt or choices, or by a matching cited passage. The pilot keeps modules in the learner’s session and has no archive operation. Plain’s indexed-document schema likewise retains a knowledge-source ID on derived records. This pilot uses its existing immutable Blob source ID and avoids moving sessions or attempts.
+
+### Local retrieval evidence
+
+The integration test uses synthetic material, Chrome PDF generation, the pilot PDF extractor, an in-memory source store and MCP client, and real PostgreSQL. The source is titled “Week Four”. A title-filter-then-read baseline found two pages for “Week Four” and zero for “cannulas”. Indexed search for “cannulas” found the exact passage “Cannulas appear in the equipment inventory.” on page 2. It returned the module matching both text and citation once, the citation-only module once, and omitted the module citing page 1. “layout” matched the third module by its own text. “astronomy” and the second learner’s “cannulas” query returned no results. The test also repeats indexing after a failed source read and rebuilds indexed rows while preserving saved module IDs and refs.
+
+The local PostgreSQL integration also searches 11 newly indexed five-page synthetic PDFs. One local run took 83 ms cold and 9 ms warm, with in-memory PDF storage and the extractor already loaded. Cold requests list manifests, then fetch, extract and commit missing files sequentially. Remote Blob and database latency, larger chapters and runtime startup add to that cost. A request can exceed its serverless deadline before returning results. Completed source transactions survive a retry. The three-per-source and 30-total caps apply to displayed passages. Module lookup considers matching chunks on all cited pages, so its memory use grows with the matching cited material.
+
+Production PostgreSQL provisioning, schema application, credentials, live private Blob listing, and hosted end-to-end search remain deployment checks.
+
 ### Learner OAuth for the hosted connector
 
 Supervisor acts as the OAuth protected resource. Configure an HTTPS authorization server that manages learner accounts, sign-in, consent, authorization codes with S256 PKCE, and refresh tokens. The directory supports a pre-registered confidential Claude client (the `oauth_anthropic_creds` option). Register its exact redirect URI `https://claude.ai/api/mcp/auth_callback` and supply its credentials through the directory developer portal when submitting. Claude Code requires separate client registration and loopback redirect support. Provider setup and a live Claude connection are deployment prerequisites. See [Anthropic's authentication requirements](https://claude.com/docs/connectors/building/authentication.md).

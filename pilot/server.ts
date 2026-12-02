@@ -26,7 +26,7 @@ export function createServer(
   const uri = "ui://supervisor/study.html";
   const meta = { ui: { resourceUri: uri } };
   registerModuleTools(server, store, access);
-  if (access) registerSourceTools(server, access);
+  if (access) registerSourceTools(server, access, store);
   registerAppResource(server, "Modules", modulesUri, {}, async () => ({
     contents: [
       {
