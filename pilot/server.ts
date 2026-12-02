@@ -61,7 +61,7 @@ export function createServer(
     "save_chapter",
     {
       title: "Save a chapter",
-      annotations: { readOnlyHint: false, destructiveHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: true },
       description:
         "Legacy pilot: save a paired quiz from pasted chapter text. For uploaded material use create_modules. Available only before a session is saved.",
       inputSchema: chapterInput,
@@ -105,7 +105,7 @@ export function createServer(
     "answer_question",
     {
       title: "Save an answer",
-      annotations: { readOnlyHint: false, destructiveHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: true },
       description:
         "Save an answer at the displayed step. On conflict resume to see saved progress.",
       inputSchema: {

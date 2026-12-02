@@ -156,7 +156,7 @@ export function registerSourceTools(
     "upload_knowledge_source",
     {
       title: "Upload a knowledge source",
-      annotations: { readOnlyHint: false, destructiveHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: true },
       description:
         "Start a private PDF upload for this learner. Give the learner the upload link unless the host can transfer the original attachment directly. Once uploaded, call read_knowledge_source with the returned ID.",
       inputSchema: {},

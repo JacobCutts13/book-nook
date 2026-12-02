@@ -157,7 +157,7 @@ export function registerModuleTools(
     "create_modules",
     {
       title: "Create study modules",
-      annotations: { readOnlyHint: false, destructiveHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: true },
       description:
         "For a request to teach a topic, start with a source-linked summary. When the learner says they are ready to practise a clear summary, create one comprehension question and one application question using its source references. Save and display one or more summary and multipleChoice modules in the supplied order. Each module needs its source references. Generate follow-ups from the learner’s actual attempts.",
       inputSchema: { modules: z.array(draft).min(1).max(12) },
