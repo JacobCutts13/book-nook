@@ -1,0 +1,22 @@
+import { build } from "esbuild";
+import { readFileSync } from "node:fs";
+
+export async function buildWidget() {
+  const widget = await build({
+    entryPoints: ["pilot/widget.ts"],
+    bundle: true,
+    write: false,
+    minify: true,
+  });
+  const css = readFileSync(new URL("../pilot/module-widget.css", import.meta.url), "utf8");
+  const font = new URL(import.meta.resolve("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"));
+  const license = readFileSync(new URL("../LICENSE", font), "utf8");
+  const source = widget.outputFiles[0].text.replaceAll("</script", "<\\/script");
+  return `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+/* ${license} */
+@font-face { font-family: Inter; src: url(data:font/woff2;base64,${readFileSync(font, "base64")}); font-weight: 100 900; }
+body{font:16px Georgia;color:light-dark(#20392e,#eff5ef);background:light-dark(#fffcf3,#1a191b)}
+html{color-scheme:light dark}main{max-width:40em;margin:auto;padding:12px}
+button{display:block;padding:12px;margin:6px 0;width:100%;text-align:left;color:inherit;background:transparent;border:1px solid}
+${css}</style><main aria-live="polite">Opening Supervisor…</main><script>${source}</script>`;
+}

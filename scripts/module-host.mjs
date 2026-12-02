@@ -1,13 +1,14 @@
 import { build } from "esbuild";
 
 // A host delivers the tool invocation/result to the sandbox and forwards app calls to the real endpoint.
-export async function mountActivity(page, html, toolArgs, result, onCall, onMessage) {
+export async function mountActivity(page, html, toolArgs, result, onCall, onMessage, hostContext) {
   const host = await build({
     stdin: {
       contents: `import { AppBridge, PostMessageTransport } from "@modelcontextprotocol/ext-apps/app-bridge";
-        window.mount = async ({ html, args, result, messages }) => {
+        window.mount = async ({ html, args, result, messages, hostContext }) => {
           const frame = document.querySelector("iframe");
-          const bridge = new AppBridge(null, { name: "Supervisor test host", version: "1" }, { serverTools: {}, openLinks: {}, ...(messages && { message: { text: {} } }) });
+          const bridge = new AppBridge(null, { name: "Supervisor test host", version: "1" }, { serverTools: {}, openLinks: {}, ...(messages && { message: { text: {} } }) }, { hostContext });
+          window.changeTheme = theme => bridge.setHostContext({ ...hostContext, theme });
           if (messages) bridge.onmessage = params => window.receiveMessage(params);
           bridge.oncalltool = params => window.forward(params);
           bridge.onopenlink = ({ url }) => { window.openedSource = url; return {}; };
@@ -30,6 +31,6 @@ export async function mountActivity(page, html, toolArgs, result, onCall, onMess
   await page.exposeFunction("forward", onCall);
   await page.goto("https://learner.test/");
   await page.addScriptTag({ content: host.outputFiles[0].text });
-  await page.evaluate(payload => window.mount(payload), { html, args: toolArgs, result, messages: Boolean(onMessage) });
+  await page.evaluate(payload => window.mount(payload), { html, args: toolArgs, result, messages: Boolean(onMessage), hostContext });
   return page.frameLocator("iframe");
 }

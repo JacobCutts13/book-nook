@@ -1,4 +1,4 @@
-import { App } from "@modelcontextprotocol/ext-apps";
+import { App, applyDocumentTheme, applyHostFonts, applyHostStyleVariables } from "@modelcontextprotocol/ext-apps";
 import { mountModules } from "./module-widget";
 import type { view } from "./state";
 const app = new App({ name: "Supervisor", version: "0.1.0" });
@@ -49,8 +49,16 @@ async function refresh() {
     recover();
   }
 }
-if (root.dataset.modules) mountModules(app, root);
+function applyHostContext() {
+  const context = app.getHostContext();
+  if (context?.theme) applyDocumentTheme(context.theme);
+  if (context?.styles?.variables) applyHostStyleVariables(context.styles.variables);
+  if (context?.styles?.css?.fonts) applyHostFonts(context.styles.css.fonts);
+}
+app.onhostcontextchanged = applyHostContext;
+const connected = () => app.connect().then(applyHostContext);
+if (root.dataset.modules) mountModules(app, root, connected);
 else {
   app.ontoolresult = () => {};
-  app.connect().then(refresh).catch(recover);
+  connected().then(refresh).catch(recover);
 }

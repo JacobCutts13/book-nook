@@ -3,7 +3,7 @@ import type { PresentedModule } from "./modules";
 
 import { moduleMessaging } from "./module-messaging";
 
-export function mountModules(app: App, root: HTMLElement) {
+export function mountModules(app: App, root: HTMLElement, connect: () => Promise<void>) {
   const messaging = moduleMessaging(app);
   const notices = new Map<string, string>();
   const requestedPractice = new Set<string>();
@@ -17,6 +17,7 @@ export function mountModules(app: App, root: HTMLElement) {
       if (Array.isArray(links)) evidenceUrls.set(id, links);
     }
   }
+  const selections = new Map<string, number>();
   const pending = new Set<string>();
   const failures = new Map<string, string>();
   const retrying = new Set<string>();
@@ -57,6 +58,7 @@ export function mountModules(app: App, root: HTMLElement) {
     if (updated?.id !== moduleId) throw Error();
     rememberLinks(response._meta);
     modules = modules.map((m) => (m.id === moduleId && updated.attempts.length >= m.attempts.length ? updated : m));
+    selections.delete(moduleId);
     retrying.delete(moduleId);
     render(moduleId);
   }
@@ -64,13 +66,38 @@ export function mountModules(app: App, root: HTMLElement) {
     root.replaceChildren();
     if (!modules.length)
       root.textContent = "Ask Claude to create a module from your material.";
+    let practice: HTMLElement | undefined;
+    let questionIndex = 0;
+    const questions = modules.filter(module => module.type === "multipleChoice");
     for (const module of modules) {
       const card = document.createElement("section");
       const heading = document.createElement("h2");
       heading.textContent =
         module.type === "summary" ? "Summary" : module.content.prompt;
-      root.append(card);
-      card.append(heading);
+      if (module.type === "summary" || !practice) {
+        const panel = document.createElement("article");
+        const header = document.createElement("header");
+        const mark = document.createElement("b");
+        mark.textContent = "S";
+        mark.setAttribute("aria-hidden", "true");
+        header.append(mark, module.type === "summary" ? heading : "Practice");
+        panel.append(header, card);
+        root.append(panel);
+        practice = module.type === "summary" ? undefined : panel;
+        if (practice) {
+          const progress = document.createElement("small");
+          const answered = questions.filter(question => question.attempts.length > 0).length;
+          progress.textContent = answered + " of " + questions.length + " answered";
+          header.append(progress);
+        }
+      } else {
+        practice.append(card);
+      }
+      if (module.type === "multipleChoice") {
+        const position = document.createElement("small");
+        position.textContent = ++questionIndex + " of " + questions.length;
+        card.append(position, heading);
+      }
       if (module.id === focusModuleId) {
         heading.tabIndex = -1;
         heading.focus();
@@ -81,8 +108,11 @@ export function mountModules(app: App, root: HTMLElement) {
         const text = document.createElement("p");
         text.textContent = module.content.text;
         card.append(text);
+        const footer = document.createElement("footer");
+        card.append(footer);
         if (messaging.supported()) {
-          const practise = button("Practise this", card, async () => {
+          footer.append("Ask Claude for two questions about this summary.");
+          const practise = button("Practise this", footer, async () => {
             if (requestedPractice.has(module.id)) return;
             requestedPractice.add(module.id);
             practise.disabled = true;
@@ -99,68 +129,113 @@ export function mountModules(app: App, root: HTMLElement) {
             }
             render(module.id);
           });
+          practise.className = "primary";
           practise.disabled = requestedPractice.has(module.id);
         } else {
-          card.append("Ask for practice in chat.");
+          footer.append("Ask for practice in chat.");
         }
       } else {
         const previous = module.attempts.at(-1);
-        if (previous && !retrying.has(module.id)) {
-          status.textContent =
-            (previous.correct
-              ? "Correct. "
-              : "Answer: " +
-                module.content.choices[previous.correctIndex] +
-                ". ") + previous.rationale;
-          card.append(status);
+        const graded = previous && !retrying.has(module.id) ? previous : undefined;
+        const choices = document.createElement("fieldset");
+        heading.id = "question-" + module.id;
+        choices.setAttribute("aria-labelledby", heading.id);
+        choices.disabled = Boolean(graded) || pending.has(module.id) || failures.has(module.id);
+        card.append(choices);
+        module.content.choices.forEach((text, index) => {
+          const row = document.createElement("label");
+          const radio = document.createElement("input");
+          radio.type = "radio";
+          radio.name = module.id;
+          radio.checked = index === (graded?.choiceIndex ?? selections.get(module.id));
+          radio.onchange = () => {
+            selections.set(module.id, index);
+            status.textContent = "";
+          };
+          const label = document.createElement("span");
+          label.textContent = text;
+          row.append(radio, label);
+          if (graded && (index === graded.correctIndex || index === graded.choiceIndex)) {
+            const correct = index === graded.correctIndex;
+            row.className = correct ? "correct" : "incorrect";
+            const mark = document.createElement("small");
+            mark.textContent = correct ? "Correct answer" : "Your answer";
+            row.append(mark);
+          }
+          choices.append(row);
+        });
+        card.append(status);
+        if (graded) {
+          status.className = graded.correct ? "correct" : "incorrect";
+          status.textContent = (graded.correct ? "Correct. " : "Answer: " +
+            module.content.choices[graded.correctIndex] + ". ") + graded.rationale;
+          if (module.id === focusModuleId) {
+            status.tabIndex = -1;
+            status.focus();
+          }
           button("Try again", card, () => {
             retrying.add(module.id);
             render(module.id);
           });
         } else {
-          const choices = document.createElement("div");
-          if (!previous) card.append(messaging.supported()
-            ? "Answering the last unanswered question will ask Claude to continue."
-            : "After the last question, say “continue” in chat.");
-          card.append(choices, status);
-          const attemptId = crypto.randomUUID();
-          module.content.choices.forEach((label, choiceIndex) => {
-            button(label, choices, async () => {
-              pending.add(module.id);
-              choices
-                .querySelectorAll("button")
-                .forEach((b) => (b.disabled = true));
-              try {
-                const response = await app.callServerTool({
-                  name: "answer_question",
-                  arguments: {
-                    moduleId: module.id,
-                    attemptId,
-                    choiceIndex,
-                    ...(previous && { previousAttemptId: previous.id }),
-                  },
-                });
-                pending.delete(module.id);
-                applyAnswer(response, module.id);
-                const batch = response._meta?.completedBatch;
-                if (Array.isArray(batch)) {
-                  const sent = await messaging.sendMessage(
-                    "Read the saved attempts and source references for these modules: " +
-                    batch.join(", ") +
-                    ". Based on my answers, explain what I missed, create fresh modules, or suggest a stopping point.",
-                  );
-                  notices.set(module.id, sent
-                    ? "Continuation request sent to chat."
-                    : "Your answer is saved. Say “continue” in chat.");
-                  render(module.id);
-                }
-              } catch {
-                pending.delete(module.id);
-                failures.set(module.id, "Could not confirm the saved answer.");
+          const check = button("Check answer", card, async () => {
+            const choiceIndex = selections.get(module.id);
+            if (choiceIndex === undefined) {
+              status.textContent = "Choose an answer, then check it.";
+              choices.querySelector("input")?.focus();
+              return;
+            }
+            const attemptId = crypto.randomUUID();
+            pending.add(module.id);
+            choices.disabled = true;
+            check.disabled = true;
+            try {
+              const response = await app.callServerTool({
+                name: "answer_question",
+                arguments: {
+                  moduleId: module.id,
+                  attemptId,
+                  choiceIndex,
+                  ...(previous && { previousAttemptId: previous.id }),
+                },
+              });
+              pending.delete(module.id);
+              applyAnswer(response, module.id);
+              const batch = response._meta?.completedBatch;
+              if (Array.isArray(batch)) {
+                notices.set(module.id, "Asking Claude to continue from your answers…");
+                render(module.id);
+                const sent = await messaging.sendMessage(
+                  "Read the saved attempts and source references for these modules: " +
+                  batch.join(", ") +
+                  ". Based on my answers, explain what I missed, create fresh modules, or suggest a stopping point.",
+                );
+                notices.set(module.id, sent
+                  ? "Continuation request sent to chat."
+                  : "Your answer is saved. Say “continue” in chat.");
                 render(module.id);
               }
-            }).disabled = pending.has(module.id) || failures.has(module.id);
+            } catch {
+              pending.delete(module.id);
+              failures.set(module.id, "Could not confirm the saved answer.");
+              render(module.id);
+            }
           });
+          choices.onkeydown = event => {
+            if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
+              event.preventDefault();
+              if (!event.repeat) check.click();
+            }
+          };
+          check.className = "primary";
+          check.disabled = choices.disabled;
+          if (!previous && questionIndex === questions.length) {
+            const hint = document.createElement("footer");
+            hint.textContent = messaging.supported()
+              ? "Answering the last unanswered question will ask Claude to continue."
+              : "After the last question, say “continue” in chat.";
+            card.append(hint);
+          }
         }
         const failure = failures.get(module.id);
         if (failure) {
@@ -185,15 +260,23 @@ export function mountModules(app: App, root: HTMLElement) {
       }
       const notice = notices.get(module.id);
       if (notice) {
-        const message = document.createElement("p");
+        const message = document.createElement("footer");
         message.setAttribute("role", "status");
-        message.textContent = notice;
+        if (module.type === "multipleChoice" && questions.every(question => question.attempts.length)) {
+          const correct = questions.filter(question => question.attempts.at(-1)?.correct).length;
+          const score = document.createElement("strong");
+          score.textContent = "Set complete, " + correct + " of " + questions.length + " correct.";
+          message.append(score);
+        }
+        const detail = document.createElement("span");
+        detail.textContent = notice;
+        message.append(detail);
         card.append(message);
       }
       for (const [index, ref] of module.knowledgeSourceRefs.entries()) {
         const url = evidenceUrls.get(module.id)?.[index];
         if (!url) continue;
-        button(
+        const source = button(
           ref.anchor ? "Open page " + ref.anchor.page : "Open source",
           card,
           async () => {
@@ -207,6 +290,8 @@ export function mountModules(app: App, root: HTMLElement) {
             }
           },
         );
+        const footer = card.querySelector("footer");
+        if (footer) card.insertBefore(source, footer);
       }
     }
   }
@@ -214,8 +299,7 @@ export function mountModules(app: App, root: HTMLElement) {
     rememberLinks(r._meta);
     if (apply(r.structuredContent)) receivedResult = true;
   };
-  app
-    .connect()
+  connect()
     .then(reload)
     .catch(() => {
       if (receivedResult) return;
