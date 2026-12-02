@@ -26,7 +26,7 @@ test("native PDF transfer through discovery, private staging, retry and readback
       return blobs.has(path) ? {statusCode:200,stream:blobs.get(path)} : null;
     }`;
   await build({
-    entryPoints: ["pilot/http.ts", "pilot/source-http.ts"],
+    entryPoints: ["pilot/http.ts", "pilot/source-http.ts", "pilot/source-links.ts"],
     outdir: dir,
     bundle: true,
     platform: "node",
@@ -104,6 +104,7 @@ test("native PDF transfer through discovery, private staging, retry and readback
         params: { ...params, ...(modern && { _meta: meta }) },
       }),
     });
+    if (response.status === 401) return { status: 401 };
     return response.json();
   }
   const discover = await rpc("server/discover");
@@ -247,4 +248,30 @@ test("native PDF transfer through discovery, private staging, retry and readback
   } finally {
     Date.now = now;
   }
+  const blockedOwner = createHash("sha256").update("a".repeat(32)).digest("hex");
+  const { sourceLink } = await import(join(dir, "source-links.js"));
+  const readUrl = sourceLink(origin, process.env.PILOT_KEY, blockedOwner, saved.knowledgeSourceId, "read");
+  assert.equal((await fetch(readUrl)).status, 200);
+  const other = (await rpc("tools/call", { name, arguments: {} }, {}, "b")).result.structuredContent;
+  assert.equal((await fetch(other.uploadUrl, { method: "POST", headers: {"content-type":"application/pdf"}, body: bytes })).status, 200);
+  globalThis.__supervisorTestBlobs.set("deleted/" + blockedOwner, Buffer.from("1"));
+  assert.equal(await put(bytes), 403);
+  assert.equal((await fetch(legacy.result.structuredContent.uploadUrl, { method: "POST", body: bytes })).status, 403);
+  assert.equal((await rpc("tools/call", retry)).status, 401);
+  assert.equal((await rpc("tools/list", {}, {}, "a", false)).status, 401);
+  assert.equal((await fetch(readUrl)).status, 403);
+  const blobs = globalThis.__supervisorTestBlobs;
+  const { eraseStudyData } = await import("./delete-account.mjs");
+  await eraseStudyData(blockedOwner, {
+    blocked: async id => blobs.has("deleted/" + id),
+    list: async ({prefix}) => ({blobs: [...blobs.keys()].filter(p => p.startsWith(prefix)).map(pathname => ({pathname}))}),
+    del: async paths => paths.forEach(p => blobs.delete(p)),
+  }, async () => {});
+  assert.equal(await put(bytes), 403);
+  assert.equal((await rpc("tools/call", retry)).status, 401);
+  assert.deepEqual([...blobs.keys()].filter(p => p.includes(blockedOwner)), ["deleted/" + blockedOwner]);
+  const otherRead = { ...read, arguments: { knowledgeSourceId: other.knowledgeSourceId } };
+  assert.equal((await rpc("tools/call", otherRead, {}, "b")).result.structuredContent.pages[0].text, "Chapter");
+  assert.ok((await rpc("server/discover", {}, {}, "b")).result);
+
 });

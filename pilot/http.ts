@@ -1,3 +1,4 @@
+import { accountDeleted } from "./account.js";
 import { isLegacyRequest } from "@modelcontextprotocol/server";
 import { toNodeHandler, toWebRequest } from "@modelcontextprotocol/node";
 import { modernHandler } from "./modern-http.js";
@@ -22,6 +23,10 @@ export default async function handler(
   }
   if (req.method !== "POST") {
     res.writeHead(405, { Allow: "POST" }).end();
+    return;
+  }
+  if (await accountDeleted(owner)) {
+    res.writeHead(401, { "WWW-Authenticate": challenge }).end();
     return;
   }
   const path = "sessions/" + owner + ".json";

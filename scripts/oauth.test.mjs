@@ -14,7 +14,19 @@ test("MCP OAuth discovery, PKCE exchange, refresh and learner ownership", async 
   const dir = await mkdtemp(join(process.cwd(), ".oauth-test-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await build({ entryPoints: ["pilot/auth.ts", "pilot/http.ts", "api/oauth-metadata.ts"],
-    outdir: dir, bundle: true, packages: "external", platform: "node", format: "esm" });
+    outdir: dir, bundle: true, packages: "external", platform: "node", format: "esm",
+    plugins: [{ name: "synthetic-account-block", setup(build) {
+      build.onResolve({ filter: /^@vercel\/blob$/ }, () => ({ path: "blob", namespace: "test" }));
+      build.onLoad({ filter: /.*/, namespace: "test" }, () => ({ contents: `
+        export class BlobPreconditionFailedError extends Error {}
+        export async function list({prefix}) {
+          return { blobs: prefix === globalThis.blockedPath ? [{pathname:prefix}] : [] };
+        }
+        export function get() { throw Error("Unexpected storage read"); }
+        export function put() { throw Error("Unexpected storage write"); }
+      ` }));
+    } }],
+  });
   const { publicKey, privateKey } = await generateKeyPair("RS256");
   const server = createServer();
   server.listen(0, "127.0.0.1");
@@ -84,6 +96,9 @@ test("MCP OAuth discovery, PKCE exchange, refresh and learner ownership", async 
   assert.equal(await auth(provider, options), "AUTHORIZED");
   assert.ok(refreshed);
   assert.equal(await owner(tokens.access_token), first);
+  globalThis.blockedPath = "deleted/" + first;
+  const denied = await fetch(resource, { method: "POST", headers: { Authorization: "Bearer " + tokens.access_token } });
+  assert.equal(denied.status, 401);
   const second = await owner(await sign("learner-b"));
   assert.ok(second);
   assert.notEqual(second, first);

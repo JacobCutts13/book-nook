@@ -1,4 +1,5 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { learnerId } from "./owner.js";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { createRemoteJWKSet, errors, jwtVerify } from "jose";
 
 export const origin = new URL(process.env.SUPERVISOR_ORIGIN ??
@@ -27,7 +28,7 @@ export async function learnerOwner(header: string | undefined, key: string) {
   if (pilot) {
     if (timingSafeEqual(createHmac("sha256", key).update(pilot[1]).digest(),
       Buffer.from(pilot[2], "hex"))) {
-      return createHash("sha256").update(pilot[1]).digest("hex");
+      return learnerId(pilot[1]);
     }
     return;
   }
@@ -39,7 +40,7 @@ export async function learnerOwner(header: string | undefined, key: string) {
     });
     if (typeof payload.sub !== "string" || !payload.sub ||
         typeof payload.scope !== "string" || !payload.scope.split(" ").includes(scope)) return;
-    return createHash("sha256").update(JSON.stringify([issuer, payload.sub])).digest("hex");
+    return learnerId(payload.sub, issuer);
   } catch (error) {
     if (error instanceof errors.JOSEError && !(error instanceof errors.JWKSTimeout)) return;
     throw error;
