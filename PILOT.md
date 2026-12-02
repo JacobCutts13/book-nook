@@ -1,10 +1,12 @@
 # Supervisor MCP pilot
 
-## Connect from Claude
+## Connect from Claude for browser uploads
 
 The remote connector is for learners with a Supervisor account on the configured authorization provider. Hosted OAuth setup is pending. Once available, add a custom connector in Claude using `https://supervisor-jacobcutts.vercel.app/api/mcp`, select Connect, and sign in to your learner account. Enable Supervisor in your conversation.
 
 Ask “Teach me from a PDF.” Follow the private upload link with a text-based PDF of up to 3 MiB and 100 pages. Then ask “Summarize the chapter and cite the pages.” Ask for a practice question, answer in the activity, and open its source reference. In a fresh conversation with the same account, ask “Show my saved modules and my last answer.”
+
+To send an attachment directly from chat, install Supervisor from its published directory listing once available. Claude requires the listing, an approved upload host, and file transfers enabled for the test account. See [Claude’s file-transfer requirements](https://claude.com/docs/connectors/building/files.md).
 
 ## Current release
 
