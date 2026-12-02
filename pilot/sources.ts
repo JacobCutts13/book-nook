@@ -145,7 +145,7 @@ export function registerSourceTools(
         title: "Search knowledge",
         annotations: { openWorldHint: false, title: "Search knowledge", readOnlyHint: true },
         description:
-          "Search saved PDF titles, passages and active modules by topic keywords. Open a passage URL at its cited page or call show_module with its ID.",
+          "Searches saved PDF titles, passages and active modules by keyword. Results include page links for matching passages and IDs for matching modules.",
         inputSchema: { query: z.string().trim().min(1).max(300) },
       },
       async ({ query }) =>
@@ -158,7 +158,7 @@ export function registerSourceTools(
       title: "Upload a knowledge source",
       annotations: { openWorldHint: false, title: "Upload a knowledge source", readOnlyHint: false, destructiveHint: true },
       description:
-        "Start a private PDF upload for this learner. Give the learner the upload link unless the host can transfer the original attachment directly. Once uploaded, call read_knowledge_source with the returned ID.",
+        "Returns a private browser upload link and a source ID for a PDF.",
       inputSchema: {},
     },
     async () => result(access.beginUpload()),
@@ -169,7 +169,7 @@ export function registerSourceTools(
       title: "Read a knowledge source",
       annotations: { openWorldHint: false, title: "Read a knowledge source", readOnlyHint: true },
       description:
-        "Read text and physical page numbers from a saved PDF chapter. Use nextPage to continue. Cite these page numbers when creating modules.",
+        "Returns text and physical page numbers from a saved PDF, starting at the requested page (default 1). The result includes nextPage when more pages are available.",
       inputSchema: {
         knowledgeSourceId: z.uuid(),
         startPage: z.number().int().positive().optional(),

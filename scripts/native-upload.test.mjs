@@ -113,8 +113,32 @@ test("native PDF transfer through discovery, private staging, retry and readback
     { upload: {} },
     JSON.stringify(discover),
   );
+  const previousDatabaseUrl = process.env.DATABASE_URL;
+  process.env.DATABASE_URL = "postgres://localhost/discovery_only";
   const list = await rpc("tools/list");
   const legacyList = await rpc("tools/list", {}, {}, "a", false);
+  if (previousDatabaseUrl === undefined) delete process.env.DATABASE_URL;
+  else process.env.DATABASE_URL = previousDatabaseUrl;
+
+  const legacyDescriptions = {
+    create_modules: "Saves and displays 1–12 summary or multipleChoice modules in the supplied order. Each module includes at least one source reference.",
+    show_module: "Displays a saved module by ID, including its saved responses. Without a module ID, displays the latest group in order.",
+    resume_study: "Displays the saved chapter quiz and its progress, or the sample quiz for a new session.",
+    save_chapter: "Saves a chapter quiz from pasted source text and supplied question pairs. Returns the quiz with its current progress. An existing quiz cannot be replaced.",
+    answer_question: "Records a choice for a multipleChoice module or the current chapter quiz step and returns the updated progress.",
+    search_knowledge: "Searches saved PDF titles, passages and active modules by keyword. Results include page links for matching passages and IDs for matching modules.",
+    upload_knowledge_source: "Returns a private browser upload link and a source ID for a PDF.",
+    read_knowledge_source: "Returns text and physical page numbers from a saved PDF, starting at the requested page (default 1). The result includes nextPage when more pages are available.",
+  };
+  for (const [response, expected] of [
+    [legacyList, legacyDescriptions],
+    [list, {
+      ...legacyDescriptions,
+      upload_knowledge_source: "Uploads a text-based PDF of up to 3 MiB and 100 pages and returns its source ID. Without a file, returns a private browser upload link and a source ID.",
+    }],
+  ]) {
+    assert.deepEqual(Object.fromEntries(response.result.tools.map(tool => [tool.name, tool.description])), expected);
+  }
   for (const tool of [...list.result.tools, ...legacyList.result.tools]) {
     assert.ok(tool.annotations?.title, tool.name);
     assert.equal(tool.annotations.openWorldHint, false, tool.name);
