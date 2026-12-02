@@ -159,7 +159,7 @@ export function registerModuleTools(
       title: "Create modules",
       annotations: { openWorldHint: false, title: "Create modules", idempotentHint: true, readOnlyHint: false, destructiveHint: true },
       description:
-        "For a request to teach a topic, start with a source-linked summary. When the learner says they are ready to practise a clear summary, create one comprehension question and one application question using its source references. Save and display one or more summary and multipleChoice modules in the supplied order. Each module needs its source references. Generate follow-ups from the learner’s actual attempts.",
+        "Saves and displays 1–12 summary or multipleChoice modules in the supplied order. Each module includes at least one source reference.",
       inputSchema: { modules: z.array(draft).min(1).max(12) },
       _meta: meta,
     },
@@ -212,7 +212,7 @@ export function registerModuleTools(
       title: "Show a module",
       annotations: { openWorldHint: false, title: "Show a module", readOnlyHint: true },
       description:
-        "Reopen a saved module by ID, or omit moduleId to resume the latest group in order. Includes saved responses to help choose a follow-up.",
+        "Displays a saved module by ID, including its saved responses. Without a module ID, displays the latest group in order.",
       inputSchema: { moduleId: z.string().uuid().optional() },
       _meta: meta,
     },

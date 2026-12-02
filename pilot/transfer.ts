@@ -33,7 +33,7 @@ export const uploadTool = {
   name: uploadName,
   title: "Upload a knowledge source",
   description:
-    "Upload a text-based PDF of up to 3 MiB and 100 pages. Omit the file to receive a browser upload link. Read it with read_knowledge_source.",
+    "Uploads a text-based PDF of up to 3 MiB and 100 pages and returns its source ID. Without a file, returns a private browser upload link and a source ID.",
   annotations: {
     openWorldHint: false,
     title: "Upload a knowledge source",

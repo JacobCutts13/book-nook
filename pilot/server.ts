@@ -50,7 +50,7 @@ export function createServer(
       title: "Resume study",
       annotations: { openWorldHint: false, title: "Resume study", readOnlyHint: true },
       description:
-        "Open a legacy chapter quiz or the sample. To resume modules created from an uploaded file, use show_module.",
+        "Displays the saved chapter quiz and its progress, or the sample quiz for a new session.",
       inputSchema: {},
       _meta: meta,
     },
@@ -63,7 +63,7 @@ export function createServer(
       title: "Save a chapter",
       annotations: { openWorldHint: false, title: "Save a chapter", idempotentHint: true, readOnlyHint: false, destructiveHint: true },
       description:
-        "Legacy pilot: save a paired quiz from pasted chapter text. For uploaded material use create_modules. Available only before a session is saved.",
+        "Saves a chapter quiz from pasted source text and supplied question pairs. Returns the quiz with its current progress. An existing quiz cannot be replaced.",
       inputSchema: chapterInput,
       _meta: meta,
     },
@@ -107,7 +107,7 @@ export function createServer(
       title: "Save an answer",
       annotations: { openWorldHint: false, title: "Save an answer", idempotentHint: true, readOnlyHint: false, destructiveHint: true },
       description:
-        "Save an answer at the displayed step. On conflict resume to see saved progress.",
+        "Records a choice for a multipleChoice module or the current chapter quiz step and returns the updated progress.",
       inputSchema: {
         ...legacyAnswer.partial().shape,
         ...moduleAnswer.partial().shape,
