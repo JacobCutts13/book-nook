@@ -221,6 +221,12 @@ export function mountModules(app: App, root: HTMLElement, connect: () => Promise
               render(module.id);
             }
           });
+          choices.onkeydown = event => {
+            if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
+              event.preventDefault();
+              if (!event.repeat) check.click();
+            }
+          };
           check.className = "primary";
           check.disabled = choices.disabled;
           if (!previous && questionIndex === questions.length) {

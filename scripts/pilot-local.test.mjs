@@ -440,8 +440,10 @@ test("radio cards wrap and retain the selection and saved grade across host them
     assert.ok(await row.evaluate(el => el.ownerDocument.documentElement.scrollWidth <= innerWidth));
     const saved = () => client.callTool({ name: "show_module", arguments: { moduleId: created.structuredContent.modules[0].id } });
     assert.equal((await saved()).structuredContent.modules[0].attempts.length, 0);
-    await frame.getByRole("button", { name: "Check answer" }).click();
-    await frame.getByText("Correct. The separate device retains a copy.").waitFor();
+    await radio.press("Enter");
+    const verdict = frame.getByText("Correct. The separate device retains a copy.");
+    await verdict.waitFor();
+    assert.ok(await verdict.evaluate(el => el === el.ownerDocument.activeElement));
     await page.evaluate(theme => window.changeTheme(theme), initialTheme);
     await checkTheme(initialTheme);
     assert.ok(await radio.isChecked());
