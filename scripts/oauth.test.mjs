@@ -39,7 +39,7 @@ test("MCP OAuth discovery, PKCE exchange, refresh and learner ownership", async 
   Object.assign(process.env, { SUPERVISOR_ORIGIN: origin, OAUTH_ISSUER: origin,
     OAUTH_JWKS_URL: origin + "/keys", OAUTH_SCOPE: "study", PILOT_KEY: key });
   const load = path => import(pathToFileURL(join(dir, path)));
-  const { learnerOwner } = await load("pilot/auth.js");
+  const { authenticateUser } = await load("pilot/auth.js");
   const { default: metadata } = await load("api/oauth-metadata.js");
   const { default: mcp } = await load("pilot/http.js");
   const sign = (sub, aud = resource, scope = "study", typ = "at+jwt") =>
@@ -88,25 +88,25 @@ test("MCP OAuth discovery, PKCE exchange, refresh and learner ownership", async 
   assert.equal(redirect.searchParams.get("resource"), resource);
   assert.equal(redirect.searchParams.get("scope"), "study offline_access");
   assert.equal(await auth(provider, { ...options, authorizationCode: "approved-code" }), "AUTHORIZED");
-  const owner = token => learnerOwner("Bearer " + token, key);
-  const first = await owner(tokens.access_token);
-  assert.ok(first);
+  const authenticateToken = token => authenticateUser("Bearer " + token, key);
+  const first = await authenticateToken(tokens.access_token);
+  assert.equal(first, createHash("sha256").update(JSON.stringify([origin, "learner-a"])).digest("hex"));
   // An authenticated GET reaches the MCP method check before opening storage.
   assert.equal((await fetch(resource, { headers: { Authorization: "Bearer " + tokens.access_token } })).status, 405);
   assert.equal(await auth(provider, options), "AUTHORIZED");
   assert.ok(refreshed);
-  assert.equal(await owner(tokens.access_token), first);
+  assert.equal(await authenticateToken(tokens.access_token), first);
   globalThis.blockedPath = "deleted/" + first;
   const denied = await fetch(resource, { method: "POST", headers: { Authorization: "Bearer " + tokens.access_token } });
   assert.equal(denied.status, 401);
-  const second = await owner(await sign("learner-b"));
+  const second = await authenticateToken(await sign("learner-b"));
   assert.ok(second);
   assert.notEqual(second, first);
-  assert.equal(await owner(await sign("learner-a", origin)), undefined);
-  assert.equal(await owner(await sign("learner-a", resource, "offline_access")), undefined);
-  assert.equal(await owner(await sign("learner-a", resource, "study", "JWT")), undefined);
+  assert.equal(await authenticateToken(await sign("learner-a", origin)), undefined);
+  assert.equal(await authenticateToken(await sign("learner-a", resource, "offline_access")), undefined);
+  assert.equal(await authenticateToken(await sign("learner-a", resource, "study", "JWT")), undefined);
   const id = "a".repeat(32);
-  const pilot = await owner(id + "." + createHmac("sha256", key).update(id).digest("hex"));
+  const pilot = await authenticateToken(id + "." + createHmac("sha256", key).update(id).digest("hex"));
   assert.equal(pilot, createHash("sha256").update(id).digest("hex"));
-  assert.notEqual(await owner(await sign(id)), pilot);
+  assert.notEqual(await authenticateToken(await sign(id)), pilot);
 });

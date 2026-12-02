@@ -1,4 +1,4 @@
-import { learnerId } from "./owner.js";
+import { deriveUserId } from "./user-id.js";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { createRemoteJWKSet, errors, jwtVerify } from "jose";
 
@@ -21,14 +21,14 @@ export const challenge = metadata
   ? 'Bearer resource_metadata="' + origin + '/.well-known/oauth-protected-resource/api/mcp"'
   : "Bearer";
 
-export async function learnerOwner(header: string | undefined, key: string) {
+export async function authenticateUser(header: string | undefined, key: string) {
   const bearer = header?.match(/^Bearer (\S+)$/i)?.[1];
   if (!bearer) return;
   const pilot = bearer.match(/^([a-f0-9]{32})\.([a-f0-9]{64})$/i);
   if (pilot) {
     if (timingSafeEqual(createHmac("sha256", key).update(pilot[1]).digest(),
       Buffer.from(pilot[2], "hex"))) {
-      return learnerId(pilot[1]);
+      return deriveUserId(pilot[1]);
     }
     return;
   }
@@ -40,7 +40,7 @@ export async function learnerOwner(header: string | undefined, key: string) {
     });
     if (typeof payload.sub !== "string" || !payload.sub ||
         typeof payload.scope !== "string" || !payload.scope.split(" ").includes(scope)) return;
-    return learnerId(payload.sub, issuer);
+    return deriveUserId(payload.sub, issuer);
   } catch (error) {
     if (error instanceof errors.JOSEError && !(error instanceof errors.JWKSTimeout)) return;
     throw error;
