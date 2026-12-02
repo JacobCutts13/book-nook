@@ -34,6 +34,7 @@ export const uploadTool = {
   description:
     "Upload a text-based PDF of up to 3 MiB and 100 pages. Omit the file to receive a browser upload link. Read it with read_knowledge_source.",
   annotations: {
+    openWorldHint: false,
     title: "Upload a knowledge source",
     readOnlyHint: false,
     destructiveHint: true,

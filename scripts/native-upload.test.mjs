@@ -116,6 +116,10 @@ test("native PDF transfer through discovery, private staging, retry and readback
   const legacyList = await rpc("tools/list", {}, {}, "a", false);
   for (const tool of [...list.result.tools, ...legacyList.result.tools]) {
     assert.ok(tool.annotations?.title, tool.name);
+    assert.equal(tool.annotations.openWorldHint, false, tool.name);
+    if (!tool.annotations.readOnlyHint) {
+      assert.equal(tool.annotations.idempotentHint ?? false, tool.name !== "upload_knowledge_source", tool.name);
+    }
     if (["upload_knowledge_source", "save_chapter", "answer_question", "create_modules"].includes(tool.name)) {
       assert.equal(tool.annotations.destructiveHint, true, tool.name);
       assert.equal(tool.annotations.readOnlyHint, false, tool.name);
