@@ -1,3 +1,6 @@
+import { isLegacyRequest } from "@modelcontextprotocol/server";
+import { toNodeHandler, toWebRequest } from "@modelcontextprotocol/node";
+import { modernHandler } from "./modern-http.js";
 import { challenge, learnerOwner, origin } from "./auth.js";
 import { readFileSync } from "node:fs";
 import { get, put } from "@vercel/blob";
@@ -22,6 +25,11 @@ export default async function handler(
     return;
   }
   const path = "sessions/" + owner + ".json";
+  const origin =
+    process.env.SUPERVISOR_ORIGIN ??
+    (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
+      ? "https://" + process.env.VERCEL_URL
+      : "https://supervisor-jacobcutts.vercel.app");
   const server = createServer(
     {
       async load() {
@@ -53,13 +61,31 @@ export default async function handler(
     readFileSync(process.cwd() + "/study-widget.html", "utf8"),
     createSourceAccess(owner, key, origin),
   );
+  const probe = await toWebRequest(req, req.body);
+  let body: unknown;
+  try {
+    body = req.body ?? (await probe.json());
+  } catch {
+    res.writeHead(400).end();
+    return;
+  }
+  if (!(await isLegacyRequest(probe, body))) {
+    const modern = modernHandler(server, owner, key, origin);
+    try {
+      await toNodeHandler(modern)(req, res, body);
+    } finally {
+      await modern.close();
+      await server.close();
+    }
+    return;
+  }
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
   });
   try {
     await server.connect(transport);
-    await transport.handleRequest(req, res, req.body);
+    await transport.handleRequest(req, res, body);
   } finally {
     await server.close();
   }

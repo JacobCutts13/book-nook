@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { stageFile } from "./transfer.js";
 import { verifySourceGrant } from "./source-links.js";
 import { maxPdfBytes } from "./source-pdf.js";
 import { sourceStore } from "./source-store.js";
@@ -58,6 +59,18 @@ export default async function handler(
         "Content-Length": source.bytes.length,
       })
       .end(source.bytes);
+    return;
+  }
+  if (grant.action === "stage") {
+    if (req.method !== "PUT") return json(405, { error: "Use PUT to upload." });
+    try {
+      const bytes = await readBytes(req);
+      if (!(await stageFile(grant, bytes)))
+        return json(400, { error: "The PDF differs from the declared file." });
+      res.writeHead(204).end();
+    } catch {
+      return json(400, { error: "The upload could not be stored." });
+    }
     return;
   }
   if (req.method === "GET") {

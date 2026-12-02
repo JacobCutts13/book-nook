@@ -1,0 +1,94 @@
+import {
+  createMcpHandler,
+  ProtocolError,
+  Server,
+} from "@modelcontextprotocol/server";
+import type { Tool, CallToolResult } from "@modelcontextprotocol/server";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import { files, transfer, uploadName, uploadTool } from "./transfer.js";
+
+export function modernHandler(
+  legacy: McpServer,
+  owner: string,
+  key: string,
+  origin: string,
+) {
+  const client = new Client({ name: "Supervisor", version: "0.1.0" });
+  async function connect() {
+    const [local, remote] = InMemoryTransport.createLinkedPair();
+    await legacy.connect(remote);
+    await client.connect(local);
+    return client;
+  }
+  const handler = createMcpHandler(
+    () => {
+      const server = new Server(
+        { name: "Supervisor", version: "0.1.0" },
+        {
+          capabilities: {
+            tools: {},
+            resources: {},
+            extensions: { [files]: { upload: {} } },
+          },
+        },
+      );
+      server.setRequestHandler("tools/list", async () => {
+        const { tools } = await (await connect()).listTools();
+        return {
+          tools: tools.map((tool) =>
+            tool.name === uploadName ? uploadTool : tool,
+          ) as Tool[],
+          ttlMs: 0,
+          cacheScope: "private",
+        };
+      });
+      server.setRequestHandler("tools/call", async ({ params }, ctx) => {
+        if (params.name === uploadName && Object.keys(params.arguments ?? {}).length > 0) {
+          const caps = z
+            .object({ extensions: z.record(z.string(), z.unknown()) })
+            .safeParse(
+              (ctx.mcpReq.envelope as Record<string, unknown> | undefined)?.[
+                "io.modelcontextprotocol/clientCapabilities"
+              ],
+            );
+          return transfer(
+            owner,
+            key,
+            origin,
+            params.arguments,
+            caps.success ? caps.data.extensions[files] : undefined,
+            ctx.mcpReq.requestState(),
+          );
+        }
+        if (ctx.mcpReq.requestState() !== undefined)
+          throw new ProtocolError(
+            -32602,
+            "Invalid upload retry for this tool.",
+          );
+        return {
+          ...((await (await connect()).callTool(params)) as CallToolResult),
+          resultType: "complete",
+        };
+      });
+      server.setRequestHandler("resources/list", async () => ({
+        ...(await (await connect()).listResources()),
+        ttlMs: 0,
+        cacheScope: "private",
+      }));
+      server.setRequestHandler("resources/templates/list", async () => ({
+        ...(await (await connect()).listResourceTemplates()),
+        ttlMs: 0,
+        cacheScope: "private",
+      }));
+      server.setRequestHandler("resources/read", async ({ params }) =>
+        (await connect()).readResource(params),
+      );
+      return server;
+    },
+    { legacy: "reject", responseMode: "json" },
+  );
+  return handler;
+}

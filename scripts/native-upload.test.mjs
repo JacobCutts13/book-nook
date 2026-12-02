@@ -1,0 +1,237 @@
+import assert from "node:assert/strict";
+import { createHash, createHmac } from "node:crypto";
+import { createServer } from "node:http";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import test from "node:test";
+import { build } from "esbuild";
+
+test("native PDF transfer through discovery, private staging, retry and readback", async (t) => {
+  const dir = await mkdtemp(join(process.cwd(), ".pilot-test-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const mockBlob = `
+    import assert from "node:assert/strict";
+    const blobs = globalThis.__supervisorTestBlobs ??= new Map();
+    export class BlobPreconditionFailedError extends Error {}
+    export async function list({prefix}) {
+      return {hasMore:false,blobs:[...blobs.keys()].filter(path => path.startsWith(prefix)).map(pathname => ({pathname}))};
+    }
+    export async function put(path,bytes,opts) {
+      assert.equal(opts.access,"private");
+      if (blobs.has(path) && !opts.allowOverwrite) throw Error("conflict");
+      blobs.set(path,Buffer.from(bytes));
+    }
+    export async function get(path,opts) {
+      assert.equal(opts.access,"private");
+      return blobs.has(path) ? {statusCode:200,stream:blobs.get(path)} : null;
+    }`;
+  await build({
+    entryPoints: ["pilot/http.ts", "pilot/source-http.ts"],
+    outdir: dir,
+    bundle: true,
+    platform: "node",
+    format: "esm",
+    packages: "external",
+    plugins: [
+      {
+        name: "test-blob",
+        setup(build) {
+          build.onResolve({ filter: /^@vercel\/blob$/ }, () => ({
+            path: "blob",
+            namespace: "mock",
+          }));
+          build.onLoad({ filter: /.*/, namespace: "mock" }, () => ({
+            contents: mockBlob,
+          }));
+        },
+      },
+    ],
+  });
+  const { default: mcp } = await import(join(dir, "http.js"));
+  const { default: source } = await import(join(dir, "source-http.js"));
+  const previousDirectory = process.cwd();
+  await writeFile(join(dir, "study-widget.html"), "<main></main>");
+  process.chdir(dir);
+  t.after(() => process.chdir(previousDirectory));
+  const server = createServer((req, res) =>
+    (req.url.startsWith("/api/source") ? source : mcp)(req, res),
+  );
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const origin = "http://127.0.0.1:" + server.address().port;
+  process.env.SUPERVISOR_ORIGIN = origin;
+  process.env.PILOT_KEY = "synthetic-local-secret";
+  const files = "io.modelcontextprotocol/files";
+  const version = "2026-07-28";
+  const name = "upload_knowledge_source";
+  async function rpc(
+    method,
+    params = {},
+    settings = { upload: {} },
+    owner = "a",
+    modern = true,
+  ) {
+    const user = owner.repeat(32);
+    const token =
+      user +
+      "." +
+      createHmac("sha256", process.env.PILOT_KEY).update(user).digest("hex");
+    const meta = {
+      "io.modelcontextprotocol/protocolVersion": version,
+      "io.modelcontextprotocol/clientInfo": { name: "test", version: "1" },
+      "io.modelcontextprotocol/clientCapabilities": {
+        extensions: { [files]: settings },
+      },
+    };
+    const response = await fetch(origin + "/api/mcp", {
+      method: "POST",
+      headers: {
+        authorization: "Bearer " + token,
+        accept: "application/json, text/event-stream",
+        "content-type": "application/json",
+        ...(modern
+          ? {
+              "mcp-protocol-version": version,
+              "mcp-method": method,
+              ...(params.name && { "mcp-name": params.name }),
+            }
+          : {}),
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method,
+        params: { ...params, ...(modern && { _meta: meta }) },
+      }),
+    });
+    return response.json();
+  }
+  const discover = await rpc("server/discover");
+  assert.deepEqual(
+    discover.result?.capabilities.extensions[files],
+    { upload: {} },
+    JSON.stringify(discover),
+  );
+  const list = await rpc("tools/list");
+  assert.ok(
+    list.result?.tools.find((t) => t.name === name)?.inputSchema.properties
+      .file["x-mcp-file"],
+    JSON.stringify(list),
+  );
+  const legacy = await rpc(
+    "tools/call",
+    { name, arguments: {} },
+    {},
+    "a",
+    false,
+  );
+  assert.ok(legacy.result.structuredContent.uploadUrl);
+  const modernFallback = await rpc("tools/call", { name, arguments: {} }, {});
+  assert.ok(modernFallback.result.structuredContent.uploadUrl);
+  const bytes = Buffer.from(
+    "%PDF-1.4\n1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj\n2 0 obj <</Type/Pages/Kids[3 0 R]/Count 1>> endobj\n3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>> endobj\n4 0 obj <</Length 40>> stream\nBT /F1 12 Tf 20 50 Td (Chapter) Tj ET\nendstream endobj\n5 0 obj <</Type/Font/Subtype/Type1/BaseFont/Helvetica>> endobj\ntrailer <</Root 1 0 R>>\n%%EOF",
+  );
+  for (const fallback of [legacy, modernFallback]) {
+    const { uploadUrl, knowledgeSourceId } = fallback.result.structuredContent;
+    assert.equal((await fetch(uploadUrl)).status, 200);
+    const send = body => fetch(uploadUrl, {
+      method: "POST", headers: { "content-type": "application/pdf" }, body,
+    });
+    assert.equal((await send(Buffer.alloc(0))).status, 400);
+    const uploaded = await send(bytes);
+    assert.equal(uploaded.status, 200);
+    assert.equal((await uploaded.json()).knowledgeSourceId, knowledgeSourceId);
+  }
+  const digest = createHash("sha256").update(bytes).digest("base64url");
+  const args = {
+    file: {
+      id: "one",
+      name: "chapter.pdf",
+      mimeType: "application/pdf",
+      size: bytes.length,
+      digest: { algorithm: "sha-256", value: digest },
+    },
+  };
+  const params = { name, arguments: args };
+  for (const caps of [{}, { upload: {}, revision: "unknown" }])
+    assert.equal((await rpc("tools/call", params, caps)).error?.code, -32021);
+  const empty = await rpc("tools/call", {
+    name, arguments: { file: { ...args.file, size: 0 } },
+  });
+  assert.equal(empty.result.isError, true);
+  assert.match(empty.result.content[0].text, /non-empty PDF/);
+  const first = await rpc("tools/call", params);
+  assert.equal(
+    first.result?.resultType,
+    "upload_required",
+    JSON.stringify(first.error),
+  );
+  const {
+    uploads: [target],
+    requestState,
+  } = first.result;
+  const retry = { ...params, requestState };
+  assert.equal((await rpc("tools/call", retry)).result.isError, true);
+  async function put(body) {
+    return (
+      await fetch(target.url, { method: "PUT", headers: target.headers, body })
+    ).status;
+  }
+  assert.equal(await put(bytes.subarray(1)), 400);
+  const changed = Buffer.from(bytes);
+  changed[30] ^= 1;
+  assert.equal(await put(changed), 400);
+  assert.equal(await put(bytes), 204);
+  assert.equal(await put(bytes), 204, "retry after a lost PUT response");
+  assert.equal(await put(changed), 400);
+  for (const invalid of [
+    { ...retry, arguments: { file: { ...args.file, name: "other.pdf" } } },
+    { ...retry, requestState: "broken" },
+  ])
+    assert.equal((await rpc("tools/call", invalid)).error.code, -32602);
+  assert.equal(
+    (await rpc("tools/call", retry, { upload: {} }, "b")).error.code,
+    -32602,
+  );
+  assert.equal(
+    (
+      await rpc("tools/call", {
+        name: "resume_study",
+        arguments: {},
+        requestState,
+      })
+    ).error.code,
+    -32602,
+  );
+  const completed = await Promise.all([
+    rpc("tools/call", retry),
+    rpc("tools/call", retry),
+  ]);
+  const saved = completed[0].result.structuredContent;
+  assert.equal(saved?.pageCount, 1, JSON.stringify(completed[0]));
+  assert.deepEqual(completed[1].result.structuredContent, saved);
+  const read = {
+    name: "read_knowledge_source",
+    arguments: { knowledgeSourceId: saved.knowledgeSourceId },
+  };
+  assert.equal(
+    (await rpc("tools/call", read)).result.structuredContent.pages[0].text,
+    "Chapter",
+  );
+  assert.equal(
+    (await rpc("tools/call", read, { upload: {} }, "b")).result.isError,
+    true,
+  );
+  const original = [...globalThis.__supervisorTestBlobs.entries()].find(
+    ([path]) => path.includes("/" + saved.knowledgeSourceId + "/") && path.endsWith(".pdf"),
+  );
+  assert.deepEqual(original[1], bytes);
+  const now = Date.now;
+  try {
+    Date.now = () => now() + 61 * 60 * 1000;
+    assert.equal(await put(bytes), 403);
+    assert.equal((await rpc("tools/call", retry)).error.code, -32602);
+  } finally {
+    Date.now = now;
+  }
+});
