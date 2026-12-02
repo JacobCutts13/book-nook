@@ -12,7 +12,7 @@ const keys = jwks ? createRemoteJWKSet(new URL(jwks)) : undefined;
 export const metadata = issuer && keys && scope ? {
   resource: origin + "/api/mcp",
   authorization_servers: [issuer],
-  scopes_supported: [scope],
+  scopes_supported: [scope, "offline_access"],
   bearer_methods_supported: ["header"],
 } : undefined;
 
@@ -31,14 +31,14 @@ export async function learnerOwner(header: string | undefined, key: string) {
     }
     return;
   }
-  if (!metadata || !keys) return;
+  if (!metadata || !keys || !scope) return;
   try {
     const { payload } = await jwtVerify(bearer, keys, {
       issuer, audience: metadata.resource, typ: "at+jwt", algorithms: ["RS256"],
       requiredClaims: ["exp", "sub", "iat", "client_id"],
     });
     if (typeof payload.sub !== "string" || !payload.sub ||
-        typeof payload.scope !== "string" || !payload.scope.split(" ").includes(metadata.scopes_supported[0])) return;
+        typeof payload.scope !== "string" || !payload.scope.split(" ").includes(scope)) return;
     return createHash("sha256").update(JSON.stringify([issuer, payload.sub])).digest("hex");
   } catch (error) {
     if (error instanceof errors.JOSEError && !(error instanceof errors.JWKSTimeout)) return;
