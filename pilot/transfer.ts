@@ -31,6 +31,7 @@ const file = z
 const args = z.strictObject({ file });
 export const uploadTool = {
   name: uploadName,
+  title: "Upload a knowledge source",
   description:
     "Upload a text-based PDF of up to 3 MiB and 100 pages. Omit the file to receive a browser upload link. Read it with read_knowledge_source.",
   annotations: {

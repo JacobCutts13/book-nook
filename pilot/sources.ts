@@ -142,6 +142,7 @@ export function registerSourceTools(
     server.registerTool(
       "search_knowledge",
       {
+        title: "Search knowledge",
         annotations: { openWorldHint: false, title: "Search knowledge", readOnlyHint: true },
         description:
           "Search saved PDF titles, passages and active modules by topic keywords. Open a passage URL at its cited page or call show_module with its ID.",
@@ -154,6 +155,7 @@ export function registerSourceTools(
   server.registerTool(
     "upload_knowledge_source",
     {
+      title: "Upload a knowledge source",
       annotations: { openWorldHint: false, title: "Upload a knowledge source", readOnlyHint: false, destructiveHint: true },
       description:
         "Start a private PDF upload for this learner. Give the learner the upload link unless the host can transfer the original attachment directly. Once uploaded, call read_knowledge_source with the returned ID.",
@@ -164,6 +166,7 @@ export function registerSourceTools(
   server.registerTool(
     "read_knowledge_source",
     {
+      title: "Read a knowledge source",
       annotations: { openWorldHint: false, title: "Read a knowledge source", readOnlyHint: true },
       description:
         "Read text and physical page numbers from a saved PDF chapter. Use nextPage to continue. Cite these page numbers when creating modules.",
