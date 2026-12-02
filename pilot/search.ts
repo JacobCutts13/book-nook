@@ -3,7 +3,7 @@ import { normalizeQuote } from "./source-pdf.js";
 import type { ModuleLibrary } from "./modules.js";
 
 let connection: ReturnType<typeof postgres> | undefined;
-function database() {
+export function database() {
   if (!process.env.DATABASE_URL)
     throw Error("Configure DATABASE_URL for knowledge search.");
   return (connection ??= postgres(process.env.DATABASE_URL, {
@@ -201,6 +201,13 @@ export async function searchKnowledge(
       knowledgeSourceRefs,
     }));
   return {
+    notes: Array.from(await sql`
+      select n.id, n.module_id as "moduleId", n.quote from notes n
+      where n.user_id = ${owner} and (
+        to_tsvector('english', n.quote) @@ plainto_tsquery('english', ${query})
+        or exists (select 1 from note_messages m where m.user_id = n.user_id and m.note_id = n.id
+          and to_tsvector('english', m.body) @@ plainto_tsquery('english', ${query})))
+      order by n.module_id, n.id limit 30`),
     sources: [...sources.values()],
     modules,
     unavailableSourceIds,

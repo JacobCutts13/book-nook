@@ -122,11 +122,11 @@ test("native PDF transfer through discovery, private staging, retry and readback
 
   const legacyDescriptions = {
     create_modules: "Saves and displays 1–12 summary or multipleChoice modules in the supplied order. Each module includes at least one source reference.",
-    show_module: "Displays a saved module by ID, including its saved responses. Without a module ID, displays the latest group in order.",
+    show_module: "Displays a saved module by ID, including saved responses, highlights and note messages. Without a module ID, displays the latest group in order.",
     resume_study: "Displays the saved chapter quiz and its progress, or the sample quiz for a new session.",
     save_chapter: "Saves a chapter quiz from pasted source text and supplied question pairs. Returns the quiz with its current progress. An existing quiz cannot be replaced.",
     answer_question: "Records a choice for a multipleChoice module or the current chapter quiz step and returns the updated progress.",
-    search_knowledge: "Searches saved PDF titles, passages and active modules by keyword. Results include page links for matching passages and IDs for matching modules.",
+    search_knowledge: "Searches saved notes and messages, PDF titles, passages and active modules by keyword. Results include page links for matching passages and IDs for matching modules.",
     upload_knowledge_source: "Returns a private browser upload link and a source ID for a PDF.",
     read_knowledge_source: "Returns text and physical page numbers from a saved PDF, starting at the requested page (default 1). The result includes nextPage when more pages are available.",
   };

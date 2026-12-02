@@ -10,7 +10,7 @@ import { build } from "esbuild";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 
-async function learner(t, access, html = "") {
+async function learner(t, access, html = "", noteToolNames) {
   const dir = await mkdtemp(join(process.cwd(), ".pilot-test-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await build({
@@ -34,7 +34,7 @@ async function learner(t, access, html = "") {
     },
   };
   async function connect() {
-    const server = createServer(store, html, access);
+    const server = createServer(store, html, access, noteToolNames);
     const client = new Client({ name: "pilot-test", version: "1" });
     const [local, remote] = InMemoryTransport.createLinkedPair();
     await server.connect(remote);
@@ -224,7 +224,7 @@ test("search saved passages and modules across retries and learners", { skip: !p
   assert.deepEqual(rebuilt.modules, results.modules);
   assert.deepEqual(rebuilt.sources.find(s => s.knowledgeSourceId === id).passages[0].anchor, ref.anchor);
   assert.deepEqual((await call("show_module", {moduleId: created[0].id})).modules[0].knowledgeSourceRefs, [ref]);
-  const empty = {sources: [], modules: [], unavailableSourceIds: []};
+  const empty = {notes: [], sources: [], modules: [], unavailableSourceIds: []};
   assert.deepEqual(await search("astronomy"), empty);
   // Eleven identical PDFs exceed both display limits. Physical page five
   // starts with a quote split between the first two chunks.
@@ -456,4 +456,92 @@ test("radio cards wrap and retain the selection and saved grade across host them
     await page.close();
     await fallback.close();
   }
+});
+
+test("select the second passage, save a note, then reopen the agent reply in a fresh module", {
+  skip: !process.env.SUPERVISOR_SEARCH_TEST_URL,
+}, async t => {
+  const dbUrl = process.env.DATABASE_URL;
+  process.env.DATABASE_URL = process.env.SUPERVISOR_SEARCH_TEST_URL;
+  t.after(() => {
+    if (dbUrl) process.env.DATABASE_URL = dbUrl;
+    else delete process.env.DATABASE_URL;
+  });
+  const { chromium } = await import("playwright-core");
+  const { mountActivity } = await import("./module-host.mjs");
+  const {default: postgres} = await import("postgres");
+  const userId = randomUUID();
+  const db = postgres(process.env.DATABASE_URL);
+  t.after(async () => { await db`delete from notes where user_id=${userId}`; await db.end(); });
+  const html = await buildWidget();
+  const dir = await mkdtemp(join(process.cwd(), ".pilot-test-"));
+  t.after(() => rm(dir,{recursive:true,force:true}));
+  await build({entryPoints:["pilot/sources.ts"],bundle:true,packages:"external",platform:"node",format:"esm",outdir:dir});
+  const {createSourceAccess} = await import(pathToFileURL(join(dir,"sources.js")));
+  const accessFor = id => ({
+    ...createSourceAccess(id, "test", "https://example.test", {listIds:async () => []}),
+    validateRefs:async () => {},
+  });
+  const names = {save:"test_widget", reply:"test_agent"};
+  const {connect} = await learner(t, accessFor(userId), html, names);
+  const {client} = await connect();
+  const created = await client.callTool({name:"create_modules", arguments:{modules:[
+    {type:"summary",content:{text:"Study it. Study it."},knowledgeSourceRefs:[{knowledgeSourceId:randomUUID()}]},
+  ]}});
+  const moduleId = created.structuredContent.modules[0].id;
+  const browser = await chromium.launch({channel:"chrome"});
+  t.after(() => browser.close());
+  const resource = await client.readResource({uri:"ui://supervisor/modules.html"});
+  async function open(client, result, theme) {
+    const page = await browser.newPage({viewport:{width:360,height:800}});
+    return mountActivity(page, resource.contents[0].text, {}, result, params => client.callTool(params),
+      () => { assert.fail("Saving a note requested a chat turn"); }, {theme});
+  }
+  const frame = await open(client,created,"light");
+  const passage = frame.getByText("Study it. Study it.",{exact:true});
+  await passage.focus();
+  await passage.evaluate(el => {
+    const range = document.createRange();
+    range.setStart(el.firstChild,10);
+    range.setEnd(el.firstChild,19);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+  });
+  await passage.press("Enter");
+  const box = frame.getByRole("textbox");
+  assert.ok(await box.evaluate(el => document.activeElement === el));
+  await box.pressSequentially("Explain this example.");
+  await box.press("Escape");
+  await frame.getByRole("button",{name:/Undo/}).click();
+  assert.equal(await box.inputValue(),"Explain this example.");
+  await frame.getByRole("button",{name:/Save/}).click();
+  await frame.locator("mark").waitFor();
+  const next = await connect();
+  const snapshot = await next("show_module",{moduleId});
+  const [note] = snapshot.notes;
+  assert.deepEqual([note.start,note.end,note.quote],[10,19,"Study it."]);
+  assert.deepEqual(note.messages.map(m => m.body),["Explain this example."]);
+  assert.equal((await next("search_knowledge",{query:"explain"})).notes[0].id,note.id);
+  const second = await (await learner(t,accessFor(randomUUID()),html,names)).connect();
+  assert.deepEqual((await second("search_knowledge",{query:"explain"})).notes,[]);
+  assert.equal((await second.client.callTool({name:"show_module",arguments:{moduleId}})).isError,true);
+  const tools = (await next.client.listTools()).tools;
+  const replyTool = tools.find(tool => tool.title === "Reply to a note");
+  assert.equal((await second.client.callTool({name:replyTool.name,arguments:{noteId:note.id,message:{id:randomUUID(),body:"guessed"}}})).isError,true);
+  const saveTool = created._meta.saveNoteTool;
+  const denied = await next.client.callTool({name:saveTool,arguments:{noteId:note.id,widgetKey:"0".repeat(64),message:{id:randomUUID(),body:"forged"}}});
+  assert.equal(denied.isError,true);
+  await next(replyTool.name,{noteId:note.id,message:{id:randomUUID(),body:"Compare both occurrences."}});
+  const fresh = await connect();
+  const result = await fresh.client.callTool({name:"show_module",arguments:{moduleId}});
+  assert.equal(result.structuredContent.notes[0].unread,true);
+  const reopened = await open(fresh.client,result,"dark");
+  const mark = reopened.getByRole("button",{name:"Study it."});
+  await mark.focus();
+  await reopened.getByRole("tooltip").waitFor();
+  assert.equal((await fresh("show_module",{moduleId})).notes[0].unread,true);
+  await mark.press("Enter");
+  await reopened.getByText("Agent · Compare both occurrences.").waitFor();
+  await reopened.locator("mark:not(.unread)").waitFor();
+  assert.equal((await fresh("show_module",{moduleId})).notes[0].unread,false);
 });

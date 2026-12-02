@@ -20,7 +20,10 @@ export async function eraseStudyData(owner, storage, eraseSearch) {
 }
 
 export async function eraseSearchData(sql, id) {
-  await sql`delete from document_chunk where learner_id = ${id}`;
+  await sql.begin(async tx => {
+    await tx`delete from notes where user_id = ${id}`;
+    await tx`delete from document_chunk where learner_id = ${id}`;
+  });
   const rows = await sql`select 1 from document_chunk where learner_id = ${id} limit 1`;
   if (rows.length) throw Error("Search data remains.");
 }

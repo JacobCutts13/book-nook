@@ -7,6 +7,8 @@ import type { Store } from "./server.js";
 import type { SourceAccess } from "./sources.js";
 import type { Session } from "./state.js";
 
+import { loadNotes } from "./notes.js";
+
 const text = (max: number) => z.string().trim().min(1).max(max);
 const ref = z.object({
   knowledgeSourceId: z
@@ -93,15 +95,18 @@ function present(module: Module, attempts: Attempt[]) {
   };
 }
 export type PresentedModule = ReturnType<typeof present>;
-function result(
+async function result(
   modules: Module[],
   session: Session,
   access?: SourceAccess,
   includeHistory = false,
+  saveNoteTool?: string,
 ) {
   const library = session.modules;
   const attempts = library?.attempts ?? [];
+  const notes = access?.userId && process.env.DATABASE_URL ? await loadNotes(access.userId, modules.map(m => m.id)) : undefined;
   const snapshot = {
+    ...(notes && { notes }),
     modules: modules.map((m) => present(m, attempts)),
     ...(includeHistory && { recentAttempts: recentAttempts(library) }),
   };
@@ -114,7 +119,7 @@ function result(
     ]),
   );
   return {
-    _meta: { evidenceUrls },
+    _meta: { evidenceUrls, ...(notes && saveNoteTool && {saveNoteTool, noteWidgetKey: access?.noteWidgetKey}) },
     structuredContent: snapshot,
     content: [{ type: "text" as const, text: JSON.stringify(snapshot) }],
   };
@@ -150,6 +155,7 @@ export function registerModuleTools(
   server: McpServer,
   store: Store,
   access?: SourceAccess,
+  saveNoteTool?: string,
 ) {
   const meta = { ui: { resourceUri: modulesUri } };
   registerAppTool(
@@ -172,7 +178,7 @@ export function registerModuleTools(
       const existing = library.batches.find(
         (b) => b.fingerprint === fingerprint,
       );
-      if (existing) return result(existing.modules, session, access);
+      if (existing) return result(existing.modules, session, access, false, saveNoteTool);
       if (!access) throw Error("Knowledge source storage is unavailable.");
       const refs = modules.flatMap((module, i) =>
         module.knowledgeSourceRefs.map((ref, j) => ({
@@ -202,7 +208,7 @@ export function registerModuleTools(
         modules: { ...library, batches: [...library.batches, batch] },
       };
       await store.save(next, etag);
-      return result(batch.modules, next, access);
+      return result(batch.modules, next, access, false, saveNoteTool);
     },
   );
   registerAppTool(
@@ -212,7 +218,7 @@ export function registerModuleTools(
       title: "Show a module",
       annotations: { openWorldHint: false, title: "Show a module", readOnlyHint: true },
       description:
-        "Displays a saved module by ID, including its saved responses. Without a module ID, displays the latest group in order.",
+        "Displays a saved module by ID, including saved responses, highlights and note messages. Without a module ID, displays the latest group in order.",
       inputSchema: { moduleId: z.string().uuid().optional() },
       _meta: meta,
     },
@@ -223,7 +229,7 @@ export function registerModuleTools(
         ? batches.flatMap((b) => b.modules).filter((m) => m.id === moduleId)
         : (batches.at(-1)?.modules ?? []);
       if (moduleId && !modules.length) throw Error("Module unavailable.");
-      return result(modules, session, access, !moduleId);
+      return result(modules, session, access, !moduleId, saveNoteTool);
     },
   );
 }
@@ -281,7 +287,7 @@ export async function answerModule(
       if (error instanceof BlobPreconditionFailedError && retries < 3) continue;
       throw error;
     }
-    const reply = result([module], next, access);
+    const reply = await result([module], next, access);
     const completed = !previous && batch.modules.every((m) =>
       m.id === moduleId || m.type === "summary" || library.attempts.some((a) => a.moduleId === m.id),
     );

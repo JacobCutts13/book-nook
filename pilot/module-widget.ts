@@ -1,6 +1,8 @@
 import type { App } from "@modelcontextprotocol/ext-apps";
 import type { PresentedModule } from "./modules";
 
+import { noteWidget } from "./note-widget";
+import type { Note, Passage } from "./notes";
 import { moduleMessaging } from "./module-messaging";
 
 export function mountModules(app: App, root: HTMLElement, connect: () => Promise<void>) {
@@ -8,9 +10,26 @@ export function mountModules(app: App, root: HTMLElement, connect: () => Promise
   const notices = new Map<string, string>();
   const requestedPractice = new Set<string>();
   let modules: PresentedModule[] = [];
+  let notes: Note[] = [];
+  let widgetKey: string | undefined;
+  let saveNoteTool: string | undefined;
+  const bindNote = noteWidget(async change => {
+    if (!saveNoteTool) throw Error("Notes unavailable.");
+    const response = await app.callServerTool({name: saveNoteTool, arguments: {...change, widgetKey}});
+    if (response.isError) throw Error("Could not save. Reopen the note and try again.");
+    const updated = response.structuredContent?.note as Note | undefined;
+    if (!updated) throw Error("Could not confirm the saved note.");
+    notes = [...notes.filter(n => n.id !== updated.id), updated];
+    return updated;
+  }, () => render());
+  function passage(el: HTMLElement, moduleId: string, field: Passage["field"]) {
+    if (saveNoteTool) bindNote(el, moduleId, field, notes);
+  }
   let receivedResult = false;
   const evidenceUrls = new Map<string, (string | null)[]>();
   function rememberLinks(meta?: Record<string, unknown>) {
+    if (typeof meta?.noteWidgetKey === "string") widgetKey = meta.noteWidgetKey;
+    if (typeof meta?.saveNoteTool === "string") saveNoteTool = meta.saveNoteTool;
     const urls = meta?.evidenceUrls;
     if (!urls || typeof urls !== "object") return;
     for (const [id, links] of Object.entries(urls)) {
@@ -23,6 +42,7 @@ export function mountModules(app: App, root: HTMLElement, connect: () => Promise
   const retrying = new Set<string>();
   function apply(snapshot: Record<string, unknown> | undefined) {
     if (!Array.isArray(snapshot?.modules)) return false;
+    if (Array.isArray(snapshot.notes)) notes = snapshot.notes as Note[];
     modules = (snapshot.modules as PresentedModule[]).map(incoming => {
       const current = modules.find(m => m.id === incoming.id);
       return current && current.attempts.length > incoming.attempts.length ? current : incoming;
@@ -97,6 +117,7 @@ export function mountModules(app: App, root: HTMLElement, connect: () => Promise
         const position = document.createElement("small");
         position.textContent = ++questionIndex + " of " + questions.length;
         card.append(position, heading);
+        passage(heading, module.id, "prompt");
       }
       if (module.id === focusModuleId) {
         heading.tabIndex = -1;
@@ -108,6 +129,7 @@ export function mountModules(app: App, root: HTMLElement, connect: () => Promise
         const text = document.createElement("p");
         text.textContent = module.content.text;
         card.append(text);
+        passage(text, module.id, "text");
         const footer = document.createElement("footer");
         card.append(footer);
         if (messaging.supported()) {
@@ -163,12 +185,17 @@ export function mountModules(app: App, root: HTMLElement, connect: () => Promise
             row.append(mark);
           }
           choices.append(row);
+          passage(label, module.id, ("choice" + index) as Passage["field"]);
         });
         card.append(status);
         if (graded) {
           status.className = graded.correct ? "correct" : "incorrect";
           status.textContent = (graded.correct ? "Correct. " : "Answer: " +
-            module.content.choices[graded.correctIndex] + ". ") + graded.rationale;
+            module.content.choices[graded.correctIndex] + ". ");
+          const rationale = document.createElement("span");
+          rationale.textContent = graded.rationale;
+          status.append(rationale);
+          passage(rationale, module.id, "rationale");
           if (module.id === focusModuleId) {
             status.tabIndex = -1;
             status.focus();

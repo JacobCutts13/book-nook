@@ -13,6 +13,7 @@ import {
   moduleAnswer,
 } from "./modules.js";
 import { registerSourceTools, type SourceAccess } from "./sources.js";
+import { registerNoteTools } from "./note-tools.js";
 export type Store = {
   load: () => Promise<{ session: Session; etag?: string }>;
   save: (s: Session, etag?: string) => Promise<void>;
@@ -21,11 +22,13 @@ export function createServer(
   store: Store,
   html: string,
   access?: SourceAccess,
+  noteToolNames?: {save:string; reply:string},
 ) {
   const server = new McpServer({ name: "Supervisor", version: "0.1.0" });
   const uri = "ui://supervisor/study.html";
   const meta = { ui: { resourceUri: uri } };
-  registerModuleTools(server, store, access);
+  if (noteToolNames && access && process.env.DATABASE_URL) registerNoteTools(server, store, access, noteToolNames);
+  registerModuleTools(server, store, access, noteToolNames?.save);
   if (access) registerSourceTools(server, access, store);
   registerAppResource(server, "Modules", modulesUri, {}, async () => ({
     contents: [

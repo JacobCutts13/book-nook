@@ -1,0 +1,162 @@
+import { z } from "zod";
+import { database } from "./search.js";
+import type { ModuleLibrary } from "./modules.js";
+
+export const passage = z
+  .object({
+    moduleId: z.uuid(),
+    field: z.enum([
+      "text",
+      "prompt",
+      "rationale",
+      "choice0",
+      "choice1",
+      "choice2",
+      "choice3",
+      "choice4",
+      "choice5",
+    ]),
+    start: z.number().int().nonnegative(),
+    end: z.number().int().positive(),
+    quote: z.string().min(1).max(6000),
+  })
+  .strict();
+
+export const message = z
+  .object({
+    id: z.uuid(),
+    body: z.string().trim().min(1).max(6000),
+    previousBody: z.string().max(6000).optional(),
+  })
+  .strict();
+export type Passage = z.infer<typeof passage>;
+export type NoteMessage = {
+  id: string;
+  author: "user" | "agent";
+  body: string;
+};
+export type Note = Passage & {
+  id: string;
+  unread: boolean;
+  messages: NoteMessage[];
+};
+
+export function validatePassage(anchor: Passage, library?: ModuleLibrary) {
+  const module = library?.batches
+    .flatMap((b) => b.modules)
+    .find((m) => m.id === anchor.moduleId);
+  let value: string | undefined;
+  if (module?.type === "summary" && anchor.field === "text")
+    value = module.content.text;
+  if (module?.type === "multipleChoice") {
+    if (anchor.field === "prompt") value = module.content.prompt;
+    if (anchor.field.startsWith("choice"))
+      value = module.content.choices[Number(anchor.field.slice(6))];
+    if (
+      anchor.field === "rationale" &&
+      library?.attempts.some((a) => a.moduleId === module.id)
+    )
+      value = module.content.rationale;
+  }
+  if (
+    !value ||
+    anchor.end > value.length ||
+    value.slice(anchor.start, anchor.end) !== anchor.quote
+  )
+    throw Error("Passage unavailable.");
+}
+
+export async function loadNotes(userId: string, moduleIds: string[]) {
+  if (!moduleIds.length) return [];
+  const sql = database();
+  return sql<Note[]>`
+    select n.id, n.module_id as "moduleId", field, start_offset as start, end_offset as "end", quote,
+      coalesce(bool_or(m.author = 'agent' and m.position > n.read_through), false) as unread,
+      coalesce(json_agg(json_build_object('id', m.id, 'author', m.author, 'body', m.body)
+        order by m.position) filter (where m.id is not null), '[]') as messages
+    from notes n left join note_messages m on n.user_id = m.user_id and n.id = m.note_id
+    where n.user_id = ${userId} and n.module_id in ${sql(moduleIds)}
+    group by n.user_id, n.id order by start_offset, n.id`;
+}
+
+export async function writeNote(
+  userId: string,
+  noteId: string,
+  author: NoteMessage["author"],
+  anchor?: Passage,
+  entry?: z.infer<typeof message>,
+  observedReplyId?: string,
+) {
+  const sql = database();
+  const moduleId = await sql.begin(async (tx) => {
+    if (anchor) {
+      await tx`insert into notes (user_id,id,module_id,field,start_offset,end_offset,quote)
+        values (${userId},${noteId},${anchor.moduleId},${anchor.field},${anchor.start},${anchor.end},${anchor.quote})
+        on conflict do nothing`;
+    }
+    const [note] =
+      await tx`select * from notes where user_id=${userId} and id=${noteId} for update`;
+    if (!note) throw Error("Note unavailable.");
+    if (
+      anchor &&
+      (anchor.moduleId !== note.module_id ||
+        anchor.field !== note.field ||
+        anchor.start !== note.start_offset ||
+        anchor.end !== note.end_offset ||
+        anchor.quote !== note.quote)
+    )
+      throw Error("Note ID already used for a different passage.");
+    if (entry) {
+      const [existing] = await tx`select author,body from note_messages
+        where user_id=${userId} and note_id=${noteId} and id=${entry.id}`;
+      if (!existing && entry.previousBody === undefined) {
+        await tx`insert into note_messages(user_id,note_id,id,author,body)
+          values (${userId},${noteId},${entry.id},${author},${entry.body})`;
+      } else if (!existing || existing.author !== author) {
+        throw Error("Message unavailable.");
+      } else if (existing.body !== entry.body) {
+        if (author !== "user" || entry.previousBody !== existing.body)
+          throw Error("Message has changed. Reopen the note.");
+        await tx`update note_messages set body=${entry.body} where user_id=${userId} and note_id=${noteId} and id=${entry.id}`;
+      }
+    }
+    if (observedReplyId) {
+      const [reply] =
+        await tx`select position from note_messages where user_id=${userId} and note_id=${noteId}
+        and id=${observedReplyId} and author='agent'`;
+      if (!reply) throw Error("Reply unavailable.");
+      await tx`update notes set read_through=greatest(read_through,${reply.position}) where user_id=${userId} and id=${noteId}`;
+    }
+    return String(note.module_id);
+  });
+  return (await loadNotes(userId, [moduleId])).find((n) => n.id === noteId)!;
+}
+
+export function noteAccess(userId: string) {
+  return {
+    async save(
+      input: {
+        noteId: string;
+        passage?: Passage;
+        message?: z.infer<typeof message>;
+        observedReplyId?: string;
+      },
+      library?: ModuleLibrary,
+    ) {
+      if (input.passage) validatePassage(input.passage, library);
+      if (!input.passage && !input.message && !input.observedReplyId)
+        throw Error("Choose a passage, message or reply.");
+      return writeNote(
+        userId,
+        input.noteId,
+        "user",
+        input.passage,
+        input.message,
+        input.observedReplyId,
+      );
+    },
+    async reply(noteId: string, entry: { id: string; body: string }) {
+      return writeNote(userId, noteId, "agent", undefined, entry);
+    },
+  };
+}
