@@ -273,10 +273,28 @@ export function noteWidget(
         CSS.highlights.set("note-selection", new Highlight(range.cloneRange()));
       open(anchor, existing);
     }
-    el.onpointerup = (e) => {
+    let touch: AbortController | undefined;
+    el.onpointerdown = () => {
       clearTimeout(timer);
-      if (e.pointerType === "touch") timer = setTimeout(capture, 600);
-      else capture();
+      touch?.abort();
+    };
+    el.onpointerup = (e) => {
+      if (e.pointerType !== "touch") {
+        capture();
+        return;
+      }
+      touch = new AbortController();
+      const settle = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          touch?.abort();
+          if (el.isConnected) capture();
+        }, 600);
+      };
+      document.addEventListener("selectionchange", settle, {
+        signal: touch.signal,
+      });
+      settle();
     };
     el.onkeydown = (e) => {
       const selection = window.getSelection();

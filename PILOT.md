@@ -60,7 +60,7 @@ For local verification, start PostgreSQL, install Chrome (used to make a synthet
 ```sh
 createdb supervisor_search_test
 export SUPERVISOR_SEARCH_TEST_URL=postgresql:///supervisor_search_test
-psql "$SUPERVISOR_SEARCH_TEST_URL" -v ON_ERROR_STOP=1 -f sql/search-knowledge.sql
+psql "$SUPERVISOR_SEARCH_TEST_URL" -v ON_ERROR_STOP=1 -f sql/search-knowledge.sql -f sql/notes.sql
 npm ci
 npm test
 ```

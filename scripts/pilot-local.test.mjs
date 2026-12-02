@@ -510,6 +510,11 @@ test("select the second passage, save a note, then reopen the agent reply in a f
   await passage.press("Enter");
   const box = frame.getByRole("textbox");
   assert.ok(await box.evaluate(el => document.activeElement === el));
+  assert.equal(await box.evaluate(el => {
+    const clipboardData = new DataTransfer();
+    el.dispatchEvent(new ClipboardEvent("copy",{bubbles:true,cancelable:true,clipboardData}));
+    return clipboardData.getData("text/plain");
+  }),"Study it.");
   await box.pressSequentially("Explain this example.");
   await box.press("Escape");
   await frame.getByRole("button",{name:/Undo/}).click();
@@ -544,4 +549,28 @@ test("select the second passage, save a note, then reopen the agent reply in a f
   await reopened.getByText("Agent · Compare both occurrences.").waitFor();
   await reopened.locator("mark:not(.unread)").waitFor();
   assert.equal((await fresh("show_module",{moduleId})).notes[0].unread,false);
+  const text = reopened.locator("section p").first();
+  async function selectFirst() {
+    await text.focus();
+    await text.evaluate(el => {
+      const range = document.createRange();
+      range.setStart(el.firstChild,0);
+      range.setEnd(el.firstChild,9);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+    });
+    await text.press("Enter");
+  }
+  await selectFirst();
+  const add = reopened.getByRole("textbox");
+  await add.press("Escape");
+  assert.equal((await fresh("show_module",{moduleId})).notes.length,1);
+  await selectFirst();
+  const save = reopened.getByRole("button",{name:/Save/});
+  const chord = await save.getAttribute("aria-keyshortcuts");
+  await add.press(chord);
+  await reopened.locator("mark").nth(1).waitFor();
+  const bare = (await fresh("show_module",{moduleId})).notes.find(n => n.start === 0);
+  assert.deepEqual([bare.messages.length,bare.unread],[0,false]);
+  assert.ok(await text.evaluate(el => el.ownerDocument.documentElement.scrollWidth <= innerWidth));
 });
