@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
+import { buildWidget } from "./build-widget.mjs";
 import { build } from "esbuild";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -268,8 +269,7 @@ test("search saved passages and modules across retries and learners", { skip: !p
 test("module actions reach the host and only the first batch completion asks to continue", async t => {
   const { chromium } = await import("playwright-core");
   const { mountActivity } = await import("./module-host.mjs");
-  const widget = await build({ entryPoints: ["pilot/widget.ts"], bundle: true, write: false });
-  const html = '<main aria-live="polite"></main><script>' + widget.outputFiles[0].text.replaceAll("</script", "<\\/script") + "</script>";
+  const html = await buildWidget();
   const { connect, store } = await learner(t, { validateRefs: async () => {}, evidenceUrl: () => "https://example.test/file" }, html);
   const { client } = await connect();
   const browser = await chromium.launch({ channel: "chrome" });
@@ -310,7 +310,12 @@ test("module actions reach the host and only the first batch completion asks to 
   assert.equal(messages[1].role, "user");
   const practice = messages[1].content[0].text;
   for (const value of [modules[0].id, refs[0].knowledgeSourceId, "comprehension", "application"]) assert.ok(practice.includes(value));
-  const answer = (view, prompt, label) => view.locator("section").filter({ has: view.getByRole("heading", { name: prompt, exact: true }) }).getByRole("button", { name: label, exact: true }).click();
+  const card = (view, prompt) => view.locator("section").filter({ has: view.getByRole("heading", { name: prompt, exact: true }) });
+  const answer = async (view, prompt, label) => {
+    const question = card(view, prompt);
+    await question.getByRole("radio", { name: label, exact: true }).check();
+    await question.getByRole("button", { name: "Check answer" }).click();
+  };
   await answer(frame, "Second?", "A");
   await frame.getByText("Correct. Saved feedback.").waitFor();
   assert.equal(messages.length, 2);
@@ -330,7 +335,7 @@ test("module actions reach the host and only the first batch completion asks to 
   const saved = await client.callTool({ name: "show_module", arguments: { moduleId: repeated.arguments.moduleId } });
   assert.equal(saved.structuredContent.modules[0].attempts.length, 1);
   const reopened = await open(await client.callTool({ name: "show_module", arguments: {} }), receive);
-  await answer(reopened, "First?", "Try again");
+  await card(reopened, "First?").getByRole("button", { name: "Try again" }).click();
   await answer(reopened, "First?", "A");
   await reopened.locator("section").filter({ hasText: "First?" }).getByText("Correct. Saved feedback.").waitFor();
   assert.equal(messages.length, 3);
@@ -392,4 +397,61 @@ test("module actions reach the host and only the first batch completion asks to 
   await resolving.getByRole("button", { name: "Reload saved progress" }).click();
   await resolving.getByText("Correct. Saved feedback.").waitFor();
 
+});
+
+test("radio cards wrap and retain the selection and saved grade across host theme changes", async t => {
+  const { chromium } = await import("playwright-core");
+  const { mountActivity } = await import("./module-host.mjs");
+  const { connect } = await learner(t, { validateRefs: async () => {}, evidenceUrl: () => "https://example.test/file" }, await buildWidget());
+  const { client } = await connect();
+  const browser = await chromium.launch({ channel: "chrome" });
+  t.after(() => browser.close());
+  for (const width of [360, 640]) {
+    const page = await browser.newPage({ colorScheme: width === 360 ? "light" : "dark" });
+    const initialTheme = width === 360 ? "dark" : "light";
+    const otherTheme = initialTheme === "dark" ? "light" : "dark";
+    const choices = ["Store a second copy on a separate device. ".repeat(6).trim(), "Leave the only copy on the laptop."];
+    const created = await client.callTool({ name: "create_modules", arguments: { modules: [{
+      type: "multipleChoice", content: { prompt: "Which backup survives a laptop failure? " + width, choices, correctIndex: 0, rationale: "The separate device retains a copy." },
+      knowledgeSourceRefs: [{ knowledgeSourceId: randomUUID() }],
+    }] } });
+    const frame = await mountActivity(page, (await client.readResource({ uri: "ui://supervisor/modules.html" })).contents[0].text,
+      {}, created, request => client.callTool(request), undefined, { theme: initialTheme });
+    await page.locator("iframe").evaluate((element, width) => element.style.width = width + "px", width);
+    const background = { dark: "rgb(26, 25, 27)", light: "rgb(255, 255, 255)" };
+    const row = frame.locator("label").first();
+    const checkTheme = async theme => {
+      await frame.locator('html[data-theme="' + theme + '"]').waitFor();
+      assert.equal(await frame.locator("section").evaluate(el => getComputedStyle(el).backgroundColor), background[theme]);
+    };
+    await checkTheme(initialTheme);
+    await frame.getByRole("button", { name: "Check answer" }).click();
+    await frame.getByText("Choose an answer, then check it.").waitFor();
+    const radio = frame.getByRole("radio").first();
+    await radio.press("Space");
+    await radio.press("ArrowDown");
+    await frame.getByRole("radio").last().press("ArrowUp");
+    await page.evaluate(theme => window.changeTheme(theme), otherTheme);
+    await checkTheme(otherTheme);
+    assert.ok(await radio.isChecked());
+    assert.equal(await row.evaluate(el => getComputedStyle(el).padding), "16px");
+    assert.equal(await row.evaluate(el => getComputedStyle(el).backgroundColor),
+      otherTheme === "dark" ? "rgb(28, 33, 78)" : "rgb(238, 242, 255)");
+    assert.ok(await row.evaluate(el => el.ownerDocument.documentElement.scrollWidth <= innerWidth));
+    const saved = () => client.callTool({ name: "show_module", arguments: { moduleId: created.structuredContent.modules[0].id } });
+    assert.equal((await saved()).structuredContent.modules[0].attempts.length, 0);
+    await frame.getByRole("button", { name: "Check answer" }).click();
+    await frame.getByText("Correct. The separate device retains a copy.").waitFor();
+    await page.evaluate(theme => window.changeTheme(theme), initialTheme);
+    await checkTheme(initialTheme);
+    assert.ok(await radio.isChecked());
+    assert.ok(await radio.isDisabled());
+    assert.equal((await saved()).structuredContent.modules[0].attempts.length, 1);
+    const fallback = await browser.newPage({ colorScheme: otherTheme });
+    const osFrame = await mountActivity(fallback, (await client.readResource({ uri: "ui://supervisor/modules.html" })).contents[0].text,
+      {}, await saved(), request => client.callTool(request));
+    assert.equal(await osFrame.locator("section").evaluate(el => getComputedStyle(el).backgroundColor), background[otherTheme]);
+    await page.close();
+    await fallback.close();
+  }
 });
