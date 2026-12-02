@@ -12,6 +12,10 @@ test("native PDF transfer through discovery, private staging, retry and readback
   const mockBlob = `
     import assert from "node:assert/strict";
     const blobs = globalThis.__supervisorTestBlobs ??= new Map();
+    export class BlobPreconditionFailedError extends Error {}
+    export async function list({prefix}) {
+      return {hasMore:false,blobs:[...blobs.keys()].filter(path => path.startsWith(prefix)).map(pathname => ({pathname}))};
+    }
     export async function put(path,bytes,opts) {
       assert.equal(opts.access,"private");
       if (blobs.has(path) && !opts.allowOverwrite) throw Error("conflict");
@@ -122,9 +126,22 @@ test("native PDF transfer through discovery, private staging, retry and readback
     false,
   );
   assert.ok(legacy.result.structuredContent.uploadUrl);
+  const modernFallback = await rpc("tools/call", { name, arguments: {} }, {});
+  assert.ok(modernFallback.result.structuredContent.uploadUrl);
   const bytes = Buffer.from(
     "%PDF-1.4\n1 0 obj <</Type/Catalog/Pages 2 0 R>> endobj\n2 0 obj <</Type/Pages/Kids[3 0 R]/Count 1>> endobj\n3 0 obj <</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>> endobj\n4 0 obj <</Length 40>> stream\nBT /F1 12 Tf 20 50 Td (Chapter) Tj ET\nendstream endobj\n5 0 obj <</Type/Font/Subtype/Type1/BaseFont/Helvetica>> endobj\ntrailer <</Root 1 0 R>>\n%%EOF",
   );
+  for (const fallback of [legacy, modernFallback]) {
+    const { uploadUrl, knowledgeSourceId } = fallback.result.structuredContent;
+    assert.equal((await fetch(uploadUrl)).status, 200);
+    const send = body => fetch(uploadUrl, {
+      method: "POST", headers: { "content-type": "application/pdf" }, body,
+    });
+    assert.equal((await send(Buffer.alloc(0))).status, 400);
+    const uploaded = await send(bytes);
+    assert.equal(uploaded.status, 200);
+    assert.equal((await uploaded.json()).knowledgeSourceId, knowledgeSourceId);
+  }
   const digest = createHash("sha256").update(bytes).digest("base64url");
   const args = {
     file: {
@@ -138,6 +155,11 @@ test("native PDF transfer through discovery, private staging, retry and readback
   const params = { name, arguments: args };
   for (const caps of [{}, { upload: {}, revision: "unknown" }])
     assert.equal((await rpc("tools/call", params, caps)).error?.code, -32021);
+  const empty = await rpc("tools/call", {
+    name, arguments: { file: { ...args.file, size: 0 } },
+  });
+  assert.equal(empty.result.isError, true);
+  assert.match(empty.result.content[0].text, /non-empty PDF/);
   const first = await rpc("tools/call", params);
   assert.equal(
     first.result?.resultType,
@@ -199,7 +221,7 @@ test("native PDF transfer through discovery, private staging, retry and readback
     true,
   );
   const original = [...globalThis.__supervisorTestBlobs.entries()].find(
-    ([path]) => path.startsWith("sources/") && path.endsWith(".pdf"),
+    ([path]) => path.includes("/" + saved.knowledgeSourceId + "/") && path.endsWith(".pdf"),
   );
   assert.deepEqual(original[1], bytes);
   const now = Date.now;

@@ -32,13 +32,13 @@ const args = z.strictObject({ file });
 export const uploadTool = {
   name: uploadName,
   description:
-    "Upload a text-based PDF of up to 3 MiB and 100 pages. Read it with read_knowledge_source.",
+    "Upload a text-based PDF of up to 3 MiB and 100 pages. Omit the file to receive a browser upload link. Read it with read_knowledge_source.",
   annotations: {
     title: "Upload a knowledge source",
     readOnlyHint: false,
     destructiveHint: true,
   },
-  inputSchema: z.toJSONSchema(args),
+  inputSchema: z.toJSONSchema(args.partial()),
 };
 function digest(bytes: Uint8Array | string) {
   return createHash("sha256").update(bytes).digest("base64url");
