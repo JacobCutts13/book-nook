@@ -57,87 +57,21 @@ try {
     b = await connect(primary),
     other = await connect(token());
   const discovery = await a.listTools();
-  for (const name of ["resume_study", "save_chapter", "answer_question"]) {
-    assert.ok(discovery.tools.some((tool) => tool.name === name), name);
+  for (const name of ["resume_study", "show_module", "answer_question"]) {
+    assert.ok(discovery.tools.some(tool => tool.name === name), name);
   }
-  const resource = await a.readResource({
-    uri: discovery.tools.find((t) => t.name === "resume_study")._meta.ui
-      .resourceUri,
-  });
+  assert.ok(!discovery.tools.some(tool => tool.name === "save_chapter"));
+  const resource = await a.readResource({ uri: discovery.tools.find(t => t.name === "resume_study")._meta.ui.resourceUri });
   assert.match(resource.contents[0].mimeType, /mcp-app/);
-  const sample = await value(a, "resume_study");
-  assert.equal(sample.step, 0);
-  const q = {
-    skill: "Loans",
-    stem: "Which book can leave?",
-    options: ["Reference", "Loan"],
-    correct: 1,
-    why: "Loan books circulate.",
-    quote: "Loan books circulate.",
-  };
-  const chapter = {
-    title: "Library",
-    source: q.quote,
-    pairs: [{ first: q, retry: { ...q, stem: "Which book can go home?" } }],
-  };
-  assert.ok(
-    (await call(a, "save_chapter", { ...chapter, source: "Different passage" }))
-      .isError,
-  );
-  const { sessionId } = await value(a, "save_chapter", chapter);
-  assert.ok(
-    (
-      await call(a, "answer_question", {
-        sessionId: sample.sessionId,
-        step: 0,
-        choice: 0,
-      })
-    ).isError,
-  );
-  assert.ok(
-    (await call(a, "answer_question", { sessionId, step: 0, choice: 5 }))
-      .isError,
-  );
-  const race = await Promise.all(
-    [a, b].map((c) =>
-      call(c, "answer_question", { sessionId, step: 0, choice: 0 }),
-    ),
-  );
-  assert.ok(race.some((r) => !r.isError));
-  assert.equal(
-    (await value(b, "answer_question", { sessionId, step: 0, choice: 0 })).step,
-    1,
-  );
-  assert.ok(
-    (await call(b, "answer_question", { sessionId, step: 0, choice: 1 }))
-      .isError,
-  );
-  await a.close();
-  await b.close();
+  assert.deepEqual((await value(a, "resume_study")).modules, []);
   const desktop = await connect(primary, true);
-  const resumed = await value(desktop, "resume_study");
-  assert.equal(resumed.retry, true);
-  assert.equal(resumed.title, "Library");
-  assert.equal(resumed.step, 1);
-  assert.equal(
-    (await value(desktop, "answer_question", { sessionId, step: 1, choice: 1 }))
-      .complete,
-    true,
-  );
+  assert.deepEqual(await value(desktop, "resume_study"), await value(a, "show_module"));
   await desktop.close();
   const fresh = await connect(primary, true);
-  assert.equal((await value(fresh, "resume_study")).complete, true);
-  assert.ok(
-    (await call(fresh, "answer_question", { sessionId, step: 2, choice: 0 }))
-      .isError,
-  );
-  assert.equal(
-    (await value(other, "resume_study")).title,
-    "A clear nursing handoff",
-  );
-  console.log(
-    "PASS auth, discovery/UI resource, grounded import, invalid choices, concurrency, replay, stale answer, remote → desktop resume, desktop restart, completion, isolation",
-  );
+  assert.deepEqual((await value(fresh, "resume_study")).modules, []);
+  assert.deepEqual((await value(other, "resume_study")).modules, []);
+  console.log("PASS auth, discovery, module resource, empty resume, desktop restart and isolation; module persistence exercised by test:mvp");
+
 } finally {
   await Promise.allSettled(clients.map((c) => c.close()));
 }

@@ -247,6 +247,8 @@ test("native PDF transfer through discovery, private staging, retry and readback
     ).error.code,
     -32602,
   );
+  const beforeUpload = await rpc("tools/call", { name: "resume_study", arguments: {} });
+  assert.deepEqual(beforeUpload.result.structuredContent.modules, [], "failed transfer attempts must never publish sample study material");
   const completed = await Promise.all([
     rpc("tools/call", retry),
     rpc("tools/call", retry),

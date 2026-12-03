@@ -23,5 +23,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: psql "$SUPERVISOR_SEARCH_TEST_URL" -v ON_ERROR_STOP=1 -f sql/search-knowledge.sql -f sql/notes.sql
+      - run: npx playwright-core install --with-deps chromium --only-shell
       - run: npm test
       - run: npm run build

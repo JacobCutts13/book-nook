@@ -40,40 +40,16 @@ try {
       body: '<iframe sandbox="allow-scripts" style="width:100%;height:760px;border:0"></iframe>',
     }),
   );
-  let loseResponse = true;
-  await page.exposeFunction("forward", async (p) => {
-    const result = await client.callTool(p);
-    if (p.name === "answer_question" && loseResponse) {
-      loseResponse = false;
-      throw Error("Simulated response loss");
-    }
-    return result;
-  });
-  for (let visit = 0; visit < 2; visit++) {
-    await page.goto("https://pilot.test/");
-    await page.addScriptTag({ content: host.outputFiles[0].text });
-    await page.evaluate(
-      (html) => window.mount(html),
-      resource.contents[0].text,
-    );
-    const frame = page.frameLocator("iframe");
-    if (!visit) {
-      await frame.getByRole("button").nth(2).click();
-      await frame
-        .getByRole("button", { name: "Reload saved progress" })
-        .click();
-    }
-    await frame
-      .getByRole("heading", {
-        name: "Which line belongs first when calling about a change?",
-      })
-      .waitFor();
-  }
-  const state = await client.callTool({ name: "resume_study", arguments: {} });
-  assert.equal(state.structuredContent.step, 1);
-  console.log(
-    "PASS SDK host renders mobile-width sandbox, lost answer response recovers, fresh iframe resumes same retry",
-  );
+  await page.exposeFunction("forward", p => client.callTool(p));
+  await page.goto("https://pilot.test/");
+  await page.addScriptTag({ content: host.outputFiles[0].text });
+  await page.evaluate(html => window.mount(html), resource.contents[0].text);
+  const frame = page.frameLocator("iframe");
+  await frame.getByText(/No study modules have been saved/).waitFor();
+  assert.equal(await frame.getByRole("radio").count(), 0);
+  assert.deepEqual((await client.callTool({ name: "resume_study", arguments: {} })).structuredContent.modules, []);
+  console.log("PASS legacy resource opens honest module empty state at phone width");
+
 } finally {
   await browser.close();
   await client.close();
