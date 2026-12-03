@@ -10,7 +10,6 @@ export function registerNoteTools(
   server: McpServer,
   store: Store,
   access: SourceAccess,
-  names: { save: string; reply: string },
 ) {
   const notes = noteAccess(access.userId);
   function result(note: Note) {
@@ -21,7 +20,7 @@ export function registerNoteTools(
   }
   registerAppTool(
     server,
-    names.save,
+    "save_note",
     {
       title: "Save a note",
       description:
@@ -57,7 +56,7 @@ export function registerNoteTools(
   );
   registerAppTool(
     server,
-    names.reply,
+    "reply_to_note",
     {
       title: "Reply to a note",
       description:

@@ -10,7 +10,7 @@ import { build } from "esbuild";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 
-async function learner(t, access, html = "", noteToolNames) {
+async function learner(t, access, html = "") {
   const dir = await mkdtemp(join(process.cwd(), ".pilot-test-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await build({
@@ -34,7 +34,7 @@ async function learner(t, access, html = "", noteToolNames) {
     },
   };
   async function connect() {
-    const server = createServer(store, html, access, noteToolNames);
+    const server = createServer(store, html, access);
     const client = new Client({ name: "pilot-test", version: "1" });
     const [local, remote] = InMemoryTransport.createLinkedPair();
     await server.connect(remote);
@@ -482,8 +482,7 @@ test("select the second passage, save a note, then reopen the agent reply in a f
     ...createSourceAccess(id, "test", "https://example.test", {listIds:async () => []}),
     validateRefs:async () => {},
   });
-  const names = {save:"test_widget", reply:"test_agent"};
-  const {connect} = await learner(t, accessFor(userId), html, names);
+  const {connect} = await learner(t, accessFor(userId), html);
   const {client} = await connect();
   const created = await client.callTool({name:"create_modules", arguments:{modules:[
     {type:"summary",content:{text:"Study it. Study it."},knowledgeSourceRefs:[{knowledgeSourceId:randomUUID()}]},
@@ -501,7 +500,7 @@ test("select the second passage, save a note, then reopen the agent reply in a f
   let releaseSave;
   const pendingSave = new Promise(resolve => { releaseSave = resolve; });
   const {frame,page} = await open(client,created,"light", async params => {
-    if (params.name === names.save) await pendingSave;
+    if (params.name === "save_note") await pendingSave;
     return client.callTool(params);
   });
   const passage = frame.getByText("Study it. Study it.",{exact:true});
@@ -545,14 +544,14 @@ test("select the second passage, save a note, then reopen the agent reply in a f
   assert.deepEqual([note.start,note.end,note.quote],[10,19,"Study it."]);
   assert.deepEqual(note.messages.map(m => m.body),["Explain this example."]);
   assert.equal((await next("search_knowledge",{query:"explain"})).notes[0].id,note.id);
-  const second = await (await learner(t,accessFor(randomUUID()),html,names)).connect();
+  const second = await (await learner(t,accessFor(randomUUID()),html)).connect();
   assert.deepEqual((await second("search_knowledge",{query:"explain"})).notes,[]);
   assert.equal((await second.client.callTool({name:"show_module",arguments:{moduleId}})).isError,true);
   const tools = (await next.client.listTools()).tools;
   const replyTool = tools.find(tool => tool.title === "Reply to a note");
   assert.equal((await second.client.callTool({name:replyTool.name,arguments:{noteId:note.id,message:{id:randomUUID(),body:"guessed"}}})).isError,true);
-  const saveTool = created._meta.saveNoteTool;
-  const denied = await next.client.callTool({name:saveTool,arguments:{noteId:note.id,widgetKey:"0".repeat(64),message:{id:randomUUID(),body:"forged"}}});
+  assert.equal(replyTool.name,"reply_to_note");
+  const denied = await next.client.callTool({name:"save_note",arguments:{noteId:note.id,widgetKey:"0".repeat(64),message:{id:randomUUID(),body:"forged"}}});
   assert.equal(denied.isError,true);
   await next(replyTool.name,{noteId:note.id,message:{id:randomUUID(),body:"Compare both occurrences."}});
   const fresh = await connect();
@@ -591,7 +590,7 @@ test("select the second passage, save a note, then reopen the agent reply in a f
   const bare = (await fresh("show_module",{moduleId})).notes.find(n => n.start === 0);
   assert.deepEqual([bare.messages.length,bare.unread],[0,false]);
   const overlapId = randomUUID();
-  await fresh(saveTool,{widgetKey:created._meta.noteWidgetKey,noteId:overlapId,
+  await fresh("save_note",{widgetKey:created._meta.noteWidgetKey,noteId:overlapId,
     passage:{moduleId,field:note.field,start:6,end:14,quote:"it. Stud"}});
   for (const noteId of [overlapId,note.id]) {
     await fresh(replyTool.name,{noteId,message:{id:randomUUID(),body:"Another reply."}});

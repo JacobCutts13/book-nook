@@ -100,7 +100,6 @@ async function result(
   session: Session,
   access?: SourceAccess,
   includeHistory = false,
-  saveNoteTool?: string,
 ) {
   const library = session.modules;
   const attempts = library?.attempts ?? [];
@@ -119,7 +118,7 @@ async function result(
     ]),
   );
   return {
-    _meta: { evidenceUrls, ...(notes && saveNoteTool && {saveNoteTool, noteWidgetKey: access?.noteWidgetKey}) },
+    _meta: { evidenceUrls, ...(notes && {noteWidgetKey: access?.noteWidgetKey}) },
     structuredContent: snapshot,
     content: [{ type: "text" as const, text: JSON.stringify(snapshot) }],
   };
@@ -155,7 +154,6 @@ export function registerModuleTools(
   server: McpServer,
   store: Store,
   access?: SourceAccess,
-  saveNoteTool?: string,
 ) {
   const meta = { ui: { resourceUri: modulesUri } };
   registerAppTool(
@@ -178,7 +176,7 @@ export function registerModuleTools(
       const existing = library.batches.find(
         (b) => b.fingerprint === fingerprint,
       );
-      if (existing) return result(existing.modules, session, access, false, saveNoteTool);
+      if (existing) return result(existing.modules, session, access);
       if (!access) throw Error("Knowledge source storage is unavailable.");
       const refs = modules.flatMap((module, i) =>
         module.knowledgeSourceRefs.map((ref, j) => ({
@@ -208,7 +206,7 @@ export function registerModuleTools(
         modules: { ...library, batches: [...library.batches, batch] },
       };
       await store.save(next, etag);
-      return result(batch.modules, next, access, false, saveNoteTool);
+      return result(batch.modules, next, access);
     },
   );
   registerAppTool(
@@ -229,7 +227,7 @@ export function registerModuleTools(
         ? batches.flatMap((b) => b.modules).filter((m) => m.id === moduleId)
         : (batches.at(-1)?.modules ?? []);
       if (moduleId && !modules.length) throw Error("Module unavailable.");
-      return result(modules, session, access, !moduleId, saveNoteTool);
+      return result(modules, session, access, !moduleId);
     },
   );
 }

@@ -12,10 +12,9 @@ export function mountModules(app: App, root: HTMLElement, connect: () => Promise
   let modules: PresentedModule[] = [];
   let notes: Note[] = [];
   let widgetKey: string | undefined;
-  let saveNoteTool: string | undefined;
   const bindNote = noteWidget(async change => {
-    if (!saveNoteTool) throw Error("Notes unavailable.");
-    const response = await app.callServerTool({name: saveNoteTool, arguments: {...change, widgetKey}});
+    if (!widgetKey) throw Error("Notes unavailable.");
+    const response = await app.callServerTool({name: "save_note", arguments: {...change, widgetKey}});
     if (response.isError) throw Error("Could not save. Reopen the note and try again.");
     const updated = response.structuredContent?.note as Note | undefined;
     if (!updated) throw Error("Could not confirm the saved note.");
@@ -23,13 +22,12 @@ export function mountModules(app: App, root: HTMLElement, connect: () => Promise
     return updated;
   }, () => render());
   function passage(el: HTMLElement, moduleId: string, field: Passage["field"]) {
-    if (saveNoteTool) bindNote(el, moduleId, field, notes);
+    if (widgetKey) bindNote(el, moduleId, field, notes);
   }
   let receivedResult = false;
   const evidenceUrls = new Map<string, (string | null)[]>();
   function rememberLinks(meta?: Record<string, unknown>) {
     if (typeof meta?.noteWidgetKey === "string") widgetKey = meta.noteWidgetKey;
-    if (typeof meta?.saveNoteTool === "string") saveNoteTool = meta.saveNoteTool;
     const urls = meta?.evidenceUrls;
     if (!urls || typeof urls !== "object") return;
     for (const [id, links] of Object.entries(urls)) {

@@ -121,6 +121,8 @@ test("native PDF transfer through discovery, private staging, retry and readback
   else process.env.DATABASE_URL = previousDatabaseUrl;
 
   const legacyDescriptions = {
+    save_note: "Saves a highlight, writes or edits your note message, or marks an observed reply as read.",
+    reply_to_note: "Adds an agent reply to a saved passage by note ID. Reuse the same message ID when retrying.",
     create_modules: "Saves and displays 1–12 summary or multipleChoice modules in the supplied order. Each module includes at least one source reference.",
     show_module: "Displays a saved module by ID, including saved responses, highlights and note messages. Without a module ID, displays the latest group in order.",
     resume_study: "Displays the saved chapter quiz and its progress, or the sample quiz for a new session.",
@@ -140,12 +142,17 @@ test("native PDF transfer through discovery, private staging, retry and readback
     assert.deepEqual(Object.fromEntries(response.result.tools.map(tool => [tool.name, tool.description])), expected);
   }
   for (const tool of [...list.result.tools, ...legacyList.result.tools]) {
+    if (tool.name === "save_note") assert.deepEqual(tool._meta.ui.visibility, ["app"]);
     assert.ok(tool.annotations?.title, tool.name);
     assert.equal(tool.annotations.openWorldHint, false, tool.name);
     if (!tool.annotations.readOnlyHint) {
       assert.equal(tool.annotations.idempotentHint ?? false, tool.name !== "upload_knowledge_source", tool.name);
     }
-    if (["upload_knowledge_source", "save_chapter", "answer_question", "create_modules"].includes(tool.name)) {
+    if (tool.name === "reply_to_note") {
+      assert.equal(tool.annotations.readOnlyHint, false);
+      assert.equal(tool.annotations.destructiveHint, false);
+      assert.deepEqual(tool._meta.ui.visibility, ["model"]);
+    } else if (["save_note", "upload_knowledge_source", "save_chapter", "answer_question", "create_modules"].includes(tool.name)) {
       assert.equal(tool.annotations.destructiveHint, true, tool.name);
       assert.equal(tool.annotations.readOnlyHint, false, tool.name);
     } else {
