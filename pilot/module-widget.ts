@@ -17,6 +17,7 @@ export function mountModules(
   const notices = new Map<string, string>();
   let modules: PresentedModule[] = [];
   let notes: Note[] = [];
+  let noteRevision = 0;
   let continued = new Set<string>();
   const continuing = new Set<string>();
   const waitingForFeedback = new Set<string>();
@@ -36,6 +37,7 @@ export function mountModules(
         throw Error("Could not save. Reopen the note and try again.");
       const updated = response.structuredContent?.note as Note | undefined;
       if (!updated) throw Error("Could not confirm the saved note.");
+      noteRevision++;
       notes = [...notes.filter((n) => n.id !== updated.id), updated];
       return updated;
     },
@@ -66,14 +68,14 @@ export function mountModules(
   const selections = new Map<string, number>();
   const pending = new Set<string>();
   const failures = new Map<string, string>();
-  function apply(snapshot: Record<string, unknown> | undefined) {
+  function apply(snapshot: Record<string, unknown> | undefined, revision = noteRevision) {
     if (!Array.isArray(snapshot?.modules)) return false;
     if (Array.isArray(snapshot.continuedModuleIds))
       continued = new Set([
         ...continued,
         ...(snapshot.continuedModuleIds as string[]),
       ]);
-    if (Array.isArray(snapshot.notes)) notes = snapshot.notes as Note[];
+    if (revision === noteRevision && Array.isArray(snapshot.notes)) notes = snapshot.notes as Note[];
     modules = (snapshot.modules as PresentedModule[]).map((incoming) => {
       const current = modules.find((m) => m.id === incoming.id);
       return current && current.attempts.length > incoming.attempts.length
@@ -119,7 +121,17 @@ export function mountModules(
     selections.delete(moduleId);
     render(moduleId);
   }
+  let deferredRender: ReturnType<typeof setTimeout> | undefined;
   function render(focusModuleId?: string) {
+    if (root.querySelector(".note-editor:not([hidden])")) {
+      if (deferredRender === undefined) deferredRender = setTimeout(() => {
+        deferredRender = undefined;
+        if (root.isConnected) render();
+      }, 100);
+      return;
+    }
+    if (deferredRender !== undefined) clearTimeout(deferredRender);
+    deferredRender = undefined;
     root.replaceChildren();
     if (!modules.length)
       root.textContent =
@@ -302,6 +314,8 @@ export function mountModules(
           message.textContent = failure;
           card.append(message);
           button("Reload saved progress", card, async () => {
+            const progressNavigation = navigation;
+            const progressNoteRevision = noteRevision;
             try {
               const response = await app.callServerTool({
                 name: "show_module",
@@ -330,6 +344,8 @@ export function mountModules(
             advance.disabled = true;
             advance.textContent = "Saving progress…";
             advance.setAttribute("aria-busy", "true");
+            const progressNavigation = navigation;
+            const progressNoteRevision = noteRevision;
             try {
               const response = await app.callServerTool({
                 name: "show_module",
@@ -338,13 +354,15 @@ export function mountModules(
               rememberLinks(response._meta);
               if (response.isError) throw Error();
               notices.delete(module.id);
-              if (!apply(response.structuredContent)) throw Error();
+              const preserveInteraction = navigation !== progressNavigation ||
+                !!root.querySelector(".note-editor:not([hidden])");
+              if (!apply(response.structuredContent, progressNoteRevision)) throw Error();
               if (next) {
                 const target = root.querySelector<HTMLElement>(
                   '[data-module-id="' + next.id + '"]',
                 );
                 if (advance.dataset.resume !== "true") target?.classList.add("module-reveal");
-                if (advance.dataset.moveFocus !== "false") {
+                if (!preserveInteraction && advance.dataset.moveFocus !== "false") {
                   target?.focus({ preventScroll: true });
                   target?.scrollIntoView({
                     behavior: matchMedia("(prefers-reduced-motion: reduce)").matches

@@ -200,6 +200,7 @@ export function noteWidget(
             drafts.delete(key);
             ids.delete(key + ":message");
             CSS.highlights?.delete("note-selection");
+            editor.hidden = true;
             refresh();
             const savedMark = document.querySelector<HTMLElement>('[data-note="' + id + '"]');
             if (savedMark) { suppressPreview = true; savedMark.focus({ preventScroll: true }); }
