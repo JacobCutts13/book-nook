@@ -1,27 +1,49 @@
-# Shared widget controls
+# Shared widget controls and reference gates
 
-Reference checkout: support-app `d09249a446d3094c2bc5da31118818efdc85aa21`; Supervisor base `52085c100d826e9db8486be012e8f6ec5e7baab7`. Reference paths below are relative to support-app. No private font or icon assets were copied.
+Supervisor base: `52085c100d826e9db8486be012e8f6ec5e7baab7`. Actual support-app source: `d09249a446d3094c2bc5da31118818efdc85aa21`, inspected under `/Users/jacobcutts/dev/plain/support-app`.
 
-| Reference | Shared implementation | Observable contract |
+| Actual support source | Supervisor implementation | Compared behavior |
 | --- | --- | --- |
-| components/ai-assistant/aiAssistantComposer.css.ts | pilot/ui.css `.ui-composer`, `.ui-toolbar` | 8px input inset/radius, 6px toolbar inset, 60px minimum/30vh maximum, unconditional content sizing, green focus wrapper |
-| components/ui-library/button.css.ts | pilot/ui.ts `actionButton`, pilot/ui.css | 28px desktop, 6px radius, 14px type, 5px vertical/8px right/6px icon-side inset, distinct primary hover/pressed/disabled/loading/focus |
-| ui/Kbd/Kbd.css.ts | pilot/ui.css `kbd` | small 16px minimum width/height, 10px type, 4px radius, disabled and on-solid states |
-| ui/theme/theme.ts, theme.css.ts, colors/colors.css | pilot/ui.css semantic custom properties | base/muted/solid/on-solid text and surfaces; green composer focus; theme-dependent elevation |
-| packages/mcp-app-host/connectToHost.ts | pilot/widget.ts | host theme at connection and on context updates; Supervisor additionally applies SDK host style/font variables |
+| components/ui-library/button.css.ts and button.stories.tsx | pilot/ui.ts, pilot/ui.css | Small icon-leading primary/secondary normal, hover, pressed, disabled, keyboard focus; 28px desktop geometry; 6px radius; 5/8/5/6px insets; semantic fills/text/elevation |
+| ui/Kbd/Kbd.tsx and Kbd.css.ts | note shortcut renderer, pilot/ui.css | Actual Button shortcut uses medium 18px caps/11px type; one cap per key with 2px gap; on-solid, base, disabled and dark variants; bold 550 light/600 dark |
+| components/ai-assistant/aiAssistantComposer.css.ts | .ui-composer, .ui-toolbar | 8px textarea inset/radius, 6px toolbar inset, 60px minimum, 30vh maximum, unconditional content sizing, no resize handle when field-sizing is supported, green focus wrapper, theme elevation |
+| ui/theme/theme.ts, theme.css.ts, colors/colors.css | shared semantic custom properties | Base/muted/solid/on-solid roles, focus blue, composer green, light/dark shadows |
+| packages/mcp-app-host/connectToHost.ts | pilot/widget.ts | Initial host theme and subsequent host context updates; Supervisor additionally applies SDK host style/font variables |
 
-The actual support Storybook `app-components-button--all-variants-and-sizes` was measured on 2026-12-03. Small primary buttons measured 28px height, 6px radius, 5px 8px padding; with left icon the left inset was 6px. Primary light fill was rgb(31,31,40), disabled rgb(140,140,155). Screenshot: `/Users/jacobcutts/.t3/userdata/browser-artifacts/browser-screenshot-localhost-mx7yp76z-59fa6591.png`.
+## Independent captures
 
-Direct component reuse requires support-app's React, Vanilla Extract, theme and private icon dependency graph. The widget instead shares one DOM action constructor and stylesheet across modules, notes, source popovers and upload. Citation numbers are intentionally compact reference controls, not labelled action buttons. Coarse pointers retain 44px targets. Learning grading and progressive history remain Supervisor-specific.
+`scripts/fixtures/support-controls.json` contains computed browser measurements captured from the actual static Storybook `app-components-button--all-variants-and-sizes` on port 18767, separately from Supervisor. Both light and dark themes were selected using Storybook globals. Primary and secondary small icon-leading buttons were measured at rest, after pointer hover, during real pointerdown (`:active` asserted), after keyboard Tab focus, and disabled. Hover/focus captures waited 350ms for reference transitions. Pressed endpoints were recaptured with transitions disabled before pointer click, so the synchronous pointerdown measurement cannot capture an intermediate shadow. Keycaps were measured from the same real Button variants, including disabled shortcuts. Tests compare selected measured properties, not screenshots or constants derived from Supervisor.
 
-Inter is the existing bundled `@fontsource-variable/inter` font with embedded license; host typography can override it. Original SVG symbols provide consistent geometry without redistributing private icons. They are not exact support-app artwork. This implementation does not claim pixel parity: secondary elevation, primary hover elevation, platform font rendering and host-supplied styles remain legitimate comparison points for independent review. No new answer type or persistence schema is introduced.
+This source revision assigns equal values to separate primary hover and active shadow tokens. The independent captures confirm this; tests assert both states rather than inventing a distinction. Secondary active elevation is measured separately. Disabled dark keycap values reflect the actual component's dark selector precedence and known-solid text override.
 
-## Regression evidence
+`scripts/fixtures/support-composer.json` was captured at 360/640 in both themes from an isolated DOM fixture importing the **actual** support composer and theme CSS through Vanilla Extract/Vite. It is not a reimplementation of those styles and is not the entire React composer. Reproduce the reference build locally:
 
-`npm test` runs `scripts/ui-rendered.test.mjs`: production `buildWidget()`, real AppBridge/PostMessageTransport, deterministic synthetic module and source preview, notes capability metadata. It fails if scoped CSS, loaded Inter, viewport metadata, theme hook or shared action classes are missing. It measures buttons/keycaps/citations and checks multiline toolbar focus, hover/focus, pending disable, save errors/draft retention and theme switching at 360/640 in both themes. Existing keyboard and persistence suites remain in place.
+```
+node scripts/build-support-composer-reference.mjs /absolute/support-app /absolute/temporary-output
+```
 
-Run `SUPERVISOR_UI_EVIDENCE=/tmp/supervisor-ui-evidence node --test scripts/ui-rendered.test.mjs` to save four screenshots and measurement JSON files. These are local synthetic evidence, not a deployed/native-host acceptance claim. Screenshot inspection caught a class replacement that removed shared chrome; the gate now explicitly catches it. No broad screenshot similarity threshold is used.
+The fixture entry lives in `scripts/fixtures/support-composer/main.ts`. The build was reproduced successfully with identical asset names `main-BsF4DxJQ.css` and `main-BDPDTSo9.js`. Compiled private assets stay outside this repository. Open its index with `?theme=light` or `?theme=dark`; measure main/textarea/toolbar, focus textarea, enter multiline text, then Tab to the toolbar. Reference screenshots remain local in browser-artifacts: `browser-screenshot-localhost-mx7z5kj6-b838f00b.png`, `mx7z5kvi-468f5db3.png`, `mx7z5l9t-e162b4b7.png`, `mx7z5lms-9db60562.png` (360 light/dark, 640 light/dark).
 
-Remaining acceptance work: full support-reference state matrix at matching sizes/themes; native Claude host/theme validation; coarse-pointer citation collision/focus-return matrix; upload picker/drop/loading/error matrix through the production build; exact secondary elevation parity and all semantic feedback mappings. This is the shared-control implementation slice, not completion of those broader acceptance items.
+## Production regression gates
 
-Recorded implementation run: Node 22.22.2, Chromium headless, macOS; `npm test` passed 21 tests with 5 environment-dependent database cases skipped, zero failures; `npm run build` passed. Committed synthetic screenshots/measurements are in `docs/ui-evidence/`. Additional rendered tests cover 44px coarse-pointer actions/citations, phone popover containment and production upload empty-file validation. Outer host viewport metadata is now included so mobile tests use the requested CSS viewport.
+`npm test` includes `scripts/ui-rendered.test.mjs`. It loads actual `buildWidget()` output via real AppBridge/PostMessageTransport with deterministic synthetic modules, source previews and notes capability metadata. Missing main[data-modules], CSS, loaded Inter, viewport metadata, shared action classes or theme updates fail. The comparison gate rejects a deliberately rendered 9px button radius.
+
+The four width/theme cases compare primary/secondary state chrome, keycap states, composer insets/elevation/focus and sizing to the independent captures. Keyboard toolbar focus keeps multiline height; pending save disables duplicate submission and keeps button width; failure retains the draft. Additional cases cover coarse-pointer targets and source bounds, grading/selection/retry/reconciliation controls, and upload picker activation, pending, server failure, synthetic drop/retry, duplicate-drop suppression, saved source and staged-Send guidance at 360/640 in both themes.
+
+The picker test observes a real browser filechooser event and supplies bytes through automation; it does not claim interaction with the OS picker. The drop uses a synthetic DataTransfer, not native OS dragging. Note selection uses a deterministic DOM Range. Network responses are fixtures; native Claude delivery is not inferred from AppBridge receipt.
+
+Capture synthetic screenshots and measurements with:
+
+```
+SUPERVISOR_UI_EVIDENCE=/tmp/supervisor-ui-evidence npm test
+```
+
+Screenshots/measurements from the implementation are committed under `docs/ui-evidence`. Rendered comparison found and fixed primary styling only appearing after first Save, upload's hidden button being overridden by display:flex, lost shared button classes, and the outer host's missing mobile viewport.
+
+## Persistence verification and adaptations
+
+The full suite was run against disposable PostgreSQL 15 at localhost:18769 after applying sql/search-knowledge.sql and sql/notes.sql. `SUPERVISOR_SEARCH_TEST_URL=postgresql://127.0.0.1:18769/postgres npm test` includes database-backed note raw anchors, read-state, concurrent retries, saved grading and learner isolation. This is local database evidence, not production data testing.
+
+Direct React component reuse would import support-app's application dependency graph. All widget action consumers instead share one DOM constructor and stylesheet. Bundled Inter remains the existing open-license Fontsource font; host fonts may override it. Original SVG geometry remains an explicit adaptation because private icon redistribution permission is not established. Citation markers keep their compact reference-number presentation; coarse pointers use 44px targets. Learning grading is Supervisor-specific and has no support-app grading counterpart. Native Claude acceptance and exact private icon/font artwork parity remain outside the harness claim; no deployment or merge is authorized by these results.
+
+Latest validation: 33 tests passed, zero failures/skips with the disposable database; production build passed. Native Claude acceptance remains pending separately.

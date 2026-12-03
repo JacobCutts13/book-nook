@@ -11,8 +11,8 @@
     "height": 28,
     "radius": "6px",
     "padding": "5px 8px 5px 6px",
-    "keyHeight": "16px",
-    "keySize": "10px"
+    "keyHeight": "18px",
+    "keySize": "11px"
   },
   "multilineHeight": 116,
   "saveCount": 1

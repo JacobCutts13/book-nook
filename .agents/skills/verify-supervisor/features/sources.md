@@ -41,3 +41,7 @@ The card attempts continuation once after its own successful upload. Host reject
 `node --test scripts/native-upload.test.mjs` drives the picker through an SDK host bridge and actual source HTTP handler with isolated in-memory Blob storage. This is scripted evidence, not live Claude acceptance. Database-backed checks use `SUPERVISOR_SEARCH_TEST_URL`; never use a personal learner for acceptance.
 
 Local browser coverage includes 360/640 widths, light/dark host themes, keyboard file selection, empty/oversize/invalid PDFs, interrupted-request retry, accepted/declined/uncertain/unsupported messaging and fresh-card reopen without duplicate notification. The local Chromium harness disables loopback-network checks solely to reach its disposable HTTP server.
+
+## Upload control evidence
+
+`npm test` includes production-build upload scenarios at 360/640 in light/dark: browser filechooser activation, pending disable, server failure, synthetic DataTransfer drop/retry, duplicate-drop prevention, saved source, and explicit staged-message Send guidance. `SUPERVISOR_UI_EVIDENCE` saves screenshots. These synthetic network/gesture cases do not replace native OS picker/drop or Claude chat acceptance.

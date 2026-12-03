@@ -5,51 +5,84 @@ main[data-modules] {
   --solid: var(--color-background-inverse, light-dark(#1f1f28, #eeeef0));
   --solid-hover: light-dark(#0b0b0e, #f8f8fc);
   --on-solid: var(--color-text-inverse, light-dark(#fff, #121113));
-  --focus: var(--color-border-info, var(--accent));
+  --focus: var(--color-border-info, light-dark(#525cdb, #5159e5));
   --composer-focus: var(--color-border-success, #1bd379);
   --elevation-xs: 0 0 0 1px rgba(32,39,44,.08), 0 1px 1px rgba(32,39,44,.08);
 }
 main[data-modules] .ui-button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   box-sizing: border-box; min-height: 28px; width: auto; margin: 8px 6px 0 0;
   padding: 5px 8px 5px 6px; border: 0; border-radius: 6px;
   font: 475 14px/18px var(--font-sans, Inter), system-ui, sans-serif;
   color: inherit; background: var(--surface); cursor: pointer;
-  box-shadow: inset 0 0 0 1px var(--line);
+  box-shadow: var(--secondary-shadow);
 }
-main[data-modules] .ui-button:hover:not(:disabled) { background: var(--fill); }
-main[data-modules] .ui-button:active:not(:disabled) { background: color-mix(in srgb, var(--fill), currentColor 12%); box-shadow: inset 0 1px 2px #0002; }
+main[data-modules] .ui-button:hover:not(:disabled) { background: var(--fill); box-shadow: var(--secondary-hover-shadow); }
+main[data-modules] .ui-button:active:not(:disabled) { background: light-dark(#f0f0f5, #232225); box-shadow: var(--secondary-active-shadow); }
 main[data-modules] .ui-button.primary { background: var(--solid); color: var(--on-solid); box-shadow: var(--primary-shadow); }
 main[data-modules] .ui-button.primary:hover:not(:disabled) { background: var(--solid-hover); box-shadow: var(--primary-hover-shadow); }
-main[data-modules] .ui-button.primary:active:not(:disabled) { box-shadow: var(--primary-hover-shadow); }
-main[data-modules] .ui-button:disabled { color: var(--muted); background: var(--fill); box-shadow: none; cursor: default; opacity: 1; }
-main[data-modules] .ui-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.ui-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 16px; }
-.ui-button[aria-busy=true] .ui-icon { border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; box-sizing: border-box; font-size: 0; animation: ui-spin 1s linear infinite; }
+main[data-modules] .ui-button.primary:active:not(:disabled) { background: var(--solid-hover); box-shadow: var(--primary-active-shadow); }
+main[data-modules] .ui-button:disabled { color: var(--muted); background: var(--fill); box-shadow: var(--secondary-disabled-shadow); cursor: default; opacity: 1; }
+
+.ui-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 14px; height: 14px; }
 @keyframes ui-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .ui-button[aria-busy=true] .ui-icon { animation: none; } }
 .ui-composer { border-radius: 8px; background: var(--surface); box-shadow: var(--elevation-xs); }
 .ui-composer:has(textarea:focus-visible) { box-shadow: 0 0 0 2px var(--composer-focus); }
 .note-editor .ui-composer textarea { padding: 8px; min-height: 60px; max-height: 30vh; field-sizing: content; resize: vertical; border: 0; outline: 0; border-radius: 8px; background: transparent; color: inherit; }
 .ui-toolbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 6px 6px; }
 main[data-modules] .ui-toolbar .ui-button { margin: 0; }
-main[data-modules] kbd { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 16px; height: 16px; padding: 0 2px; border: 1px solid var(--line); border-radius: 4px; font: 550 10px/14px var(--font-sans, Inter), sans-serif; color: var(--muted); background: var(--surface); opacity: 1; user-select: none; }
-main[data-modules] .primary kbd { background: transparent; color: inherit; border-color: color-mix(in srgb, currentColor 35%, transparent); }
+main[data-modules] kbd { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 18px; height: 18px; padding: 0 2px; border: 1px solid var(--line); border-radius: 4px; font: var(--key-weight, 550) 11px/16px var(--font-sans, Inter), sans-serif; color: var(--muted); background: var(--key-background, var(--surface)); border-color: var(--key-border, var(--line)); opacity: 1; user-select: none; }
+main[data-modules] .primary kbd { background: transparent; color: inherit; border-color: var(--key-solid-border); }
 main[data-modules] button:active kbd { position: relative; top: 1px; }
-main[data-modules] button:disabled kbd { background: var(--fill); color: var(--muted); border-color: var(--line); }
+
 main[data-modules] footer { background: var(--fill); }
 @media (pointer: coarse) { main[data-modules] .ui-button { min-height: 44px; } main[data-modules] kbd { display: none; } }
 
-html[data-theme=dark] main[data-modules] { --elevation-xs: 0 1px 0 hsla(208,16%,15%,.08), 0 2px 5px hsla(208,16%,15%,.08), 1px 1px 2px rgba(255,255,255,.02) inset, 0 0 1px rgba(255,255,255,.1) inset; }
 
+/* Independently measured support Storybook states; see fixtures/support-controls.json. */
 main[data-modules] {
-  --primary-chrome: 0 1px 1px rgba(32,39,44,.04), 0 -1px 1px 1px rgba(0,0,0,.12) inset, 0 1px 2px rgba(255,255,255,.12) inset;
-  --primary-shadow: 0 1px 2px rgba(32,39,44,.24), 0 2px 6px 2px rgba(32,39,44,.08), 0 2px 8px rgba(32,39,44,.08), var(--primary-chrome);
-  --primary-hover-shadow: 0 1px 4px rgba(32,39,44,.16), 0 4px 8px rgba(32,39,44,.08), var(--primary-chrome);
+  --primary-shadow: rgba(32, 39, 44, 0.24) 0px 1px 2px 0px, rgba(32, 39, 44, 0.08) 0px 2px 6px 2px, rgba(32, 39, 44, 0.08) 0px 2px 8px 0px, rgba(32, 39, 44, 0.04) 0px 1px 1px 0px, rgba(0, 0, 0, 0.12) 0px -1px 1px 1px inset, rgba(255, 255, 255, 0.12) 0px 1px 2px 0px inset;
+  --primary-hover-shadow: rgba(32, 39, 44, 0.24) 0px 1px 2px 0px, rgba(32, 39, 44, 0.08) 0px 2px 8px 2px, rgba(32, 39, 44, 0.08) 0px 2px 16px 0px, rgba(32, 39, 44, 0.04) 0px 1px 1px 0px, rgba(0, 0, 0, 0.12) 0px -1px 1px 1px inset, rgba(255, 255, 255, 0.12) 0px 1px 2px 0px inset;
+  --primary-active-shadow: rgba(32, 39, 44, 0.24) 0px 1px 2px 0px, rgba(32, 39, 44, 0.08) 0px 2px 8px 2px, rgba(32, 39, 44, 0.08) 0px 2px 16px 0px, rgba(32, 39, 44, 0.04) 0px 1px 1px 0px, rgba(0, 0, 0, 0.12) 0px -1px 1px 1px inset, rgba(255, 255, 255, 0.12) 0px 1px 2px 0px inset;
+  --primary-disabled-shadow: none;
+  --secondary-shadow: rgba(22, 26, 38, 0.08) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.2) 0px 0px 3px 1px inset, rgba(0, 0, 0, 0.12) 0px -1px 2px 0px inset;
+  --secondary-hover-shadow: rgba(22, 26, 38, 0.16) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.2) 0px 0px 3px 1px inset, rgba(0, 0, 0, 0.12) 0px -1px 2px 0px inset;
+  --secondary-active-shadow: rgba(22, 26, 38, 0.16) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.2) 0px 0px 3px 1px inset, rgba(0, 0, 0, 0.12) 0px -1px 2px 0px inset;
+  --secondary-disabled-shadow: rgba(22, 26, 38, 0.08) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.2) 0px 0px 3px 1px inset, rgba(0, 0, 0, 0.12) 0px -1px 2px 0px inset;
+  --key-background: rgb(255, 255, 255);
+  --key-border: rgb(231, 231, 239);
+  --key-solid-border: rgba(255, 255, 255, 0.4);
+  --key-weight: 550;
 }
 html[data-theme=dark] main[data-modules] {
-  --primary-shadow: var(--elevation-xs), 0 0 0 1px rgba(255,255,255,.1) inset;
-  --primary-hover-shadow: 0 1px 4px hsla(208,16%,15%,.16), 0 2px 16px hsla(208,16%,15%,.08), 0 0 0 1px rgba(255,255,255,.2) inset;
+  --primary-shadow: rgba(32, 39, 44, 0.08) 0px 1px 0px 0px, rgba(32, 39, 44, 0.08) 0px 2px 5px 0px, rgba(255, 255, 255, 0.02) 1px 1px 2px 0px inset, rgba(255, 255, 255, 0.1) 0px 0px 1px 0px inset, rgba(255, 255, 255, 0.1) 0px 0px 0px 1px inset;
+  --primary-hover-shadow: rgba(32, 39, 44, 0.16) 0px 1px 4px 0px, rgba(32, 39, 44, 0.08) 0px 2px 16px 0px, rgba(255, 255, 255, 0.02) 1px 1px 2px 0px inset, rgba(255, 255, 255, 0.1) 0px 0px 1px 0px inset, rgba(255, 255, 255, 0.2) 0px 0px 0px 1px inset;
+  --primary-active-shadow: rgba(32, 39, 44, 0.16) 0px 1px 4px 0px, rgba(32, 39, 44, 0.08) 0px 2px 16px 0px, rgba(255, 255, 255, 0.02) 1px 1px 2px 0px inset, rgba(255, 255, 255, 0.1) 0px 0px 1px 0px inset, rgba(255, 255, 255, 0.2) 0px 0px 0px 1px inset;
+  --primary-disabled-shadow: none;
+  --secondary-shadow: rgba(32, 39, 44, 0.08) 0px 1px 0px 0px, rgba(32, 39, 44, 0.08) 0px 2px 5px 0px, rgba(255, 255, 255, 0.02) 1px 1px 2px 0px inset, rgba(255, 255, 255, 0.1) 0px 0px 1px 0px inset, rgba(22, 26, 38, 0.08) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.12) 0px 0px 1px 1px inset, rgba(0, 0, 0, 0.12) 0px -1px 1px 0px inset;
+  --secondary-hover-shadow: rgba(32, 39, 44, 0.16) 0px 1px 4px 0px, rgba(32, 39, 44, 0.08) 0px 2px 16px 0px, rgba(255, 255, 255, 0.02) 1px 1px 2px 0px inset, rgba(255, 255, 255, 0.1) 0px 0px 1px 0px inset, rgba(22, 26, 38, 0.08) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.2) 0px 0px 2px 1px inset, rgba(0, 0, 0, 0.12) 0px -1px 1px 0px inset;
+  --secondary-active-shadow: rgba(32, 39, 44, 0.16) 0px 1px 4px 0px, rgba(32, 39, 44, 0.08) 0px 2px 16px 0px, rgba(255, 255, 255, 0.02) 1px 1px 2px 0px inset, rgba(255, 255, 255, 0.1) 0px 0px 1px 0px inset, rgba(22, 26, 38, 0.08) 0px 0px 0px 1px inset, rgba(255, 255, 255, 0.2) 0px 0px 3px 1px inset, rgba(0, 0, 0, 0.12) 0px -1px 2px 0px inset;
+  --secondary-disabled-shadow: none;
+  --key-background: rgb(43, 41, 45);
+  --key-border: rgb(73, 71, 78);
+  --key-solid-border: rgba(0, 0, 0, 0.2);
+  --key-weight: 600;
+  --elevation-xs: 0 1px 0 hsla(208,16%,15%,.08), 0 2px 5px hsla(208,16%,15%,.08), 1px 1px 2px rgba(255,255,255,.02) inset, 0 0 1px rgba(255,255,255,.1) inset;
 }
 main[data-modules] .ui-button.primary:disabled { background: light-dark(#8c8c9b, #6f6d78); color: var(--on-solid); box-shadow: none; }
+main[data-modules] .ui-button.ui-button:focus-visible:not(:disabled) { outline: none; box-shadow: 0 0 0 2px var(--focus); }
 .ui-button[aria-busy=true] .ui-icon path { visibility: hidden; }
+.ui-shortcut { display: inline-flex; gap: 2px; }
+@media (forced-colors: active) { main[data-modules] .ui-button:focus-visible { outline: 2px solid Highlight; } }
+main[data-modules] button.primary:disabled kbd { background: rgba(0, 0, 0, 0); color: rgb(255, 255, 255); border-color: rgb(255, 255, 255); }
+main[data-modules] button:not(.primary):disabled kbd { background: rgb(249, 249, 252); color: rgb(99, 99, 112); border-color: rgb(231, 231, 239); }
+html[data-theme=dark] main[data-modules] button.primary:disabled kbd { background: rgba(0, 0, 0, 0); color: rgb(18, 17, 19); border-color: rgba(0, 0, 0, 0.2); }
+html[data-theme=dark] main[data-modules] button:not(.primary):disabled kbd { background: rgb(43, 41, 45); color: rgb(181, 178, 188); border-color: rgb(73, 71, 78); }
+main[data-modules] .ui-button[hidden] { display: none; }
+
+@supports (field-sizing: content) { .note-editor .ui-composer textarea { resize: none; } }
+
+.ui-button[aria-busy=true] .ui-label, .ui-button[aria-busy=true] .ui-shortcut { visibility: hidden; }
+.ui-button[aria-busy=true] .ui-icon { visibility: hidden; }
+.ui-button[aria-busy=true]::after { content: ""; position: absolute; left: calc(50% - 7px); top: calc(50% - 7px); width: 14px; height: 14px; box-sizing: border-box; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ui-spin 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .ui-button[aria-busy=true]::after { animation: none; } }

@@ -26,6 +26,9 @@ export function actionButton(label: string, icon: string): HTMLButtonElement {
   path.setAttribute('stroke-linejoin', 'round');
   glyph.append(path);
   button.setAttribute('aria-label', label);
-  button.append(glyph, document.createTextNode(label.replace(/ →$/, '')));
+  const caption = document.createElement('span');
+  caption.className = 'ui-label';
+  caption.textContent = label.replace(/ →$/, '');
+  button.append(glyph, caption);
   return button;
 }

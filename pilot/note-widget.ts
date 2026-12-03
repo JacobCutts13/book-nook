@@ -26,9 +26,14 @@ export function noteWidget(
   ) {
     const button = actionButton(caption, icon);
     if (shortcut) {
-      const key = document.createElement("kbd");
-      key.textContent = shortcut;
-      button.append(" ", key);
+      const keys = document.createElement("span");
+      keys.className = "ui-shortcut";
+      for (const label of shortcut.split(" ")) {
+        const key = document.createElement("kbd");
+        key.textContent = label;
+        keys.append(key);
+      }
+      button.append(keys);
     }
     button.onclick = action;
     parent.append(button);
@@ -109,8 +114,7 @@ export function noteWidget(
         async () => {
           if (submit.disabled) return;
           saving = true;
-          submit.classList.add("primary");
-      submit.setAttribute("aria-busy", "true");
+          submit.setAttribute("aria-busy", "true");
           box.readOnly = true;
           cancel.disabled = true;
           submit.disabled = true;
@@ -153,6 +157,7 @@ export function noteWidget(
         },
         mac ? "⌘ ↵" : "Ctrl ↵",
       );
+      submit.classList.add("primary");
       submit.setAttribute(
         "aria-keyshortcuts",
         mac ? "Meta+Enter" : "Control+Enter",
