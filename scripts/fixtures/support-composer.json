@@ -1,0 +1,239 @@
+{
+  "source": "Actual support-app composer, reset, base and theme CSS at d09249a446d3094c2bc5da31118818efdc85aa21; isolated DOM fixture with loaded local Inter, not full React composer",
+  "360-light": {
+    "normal": {
+      "textarea": {
+        "fieldSizing": "content",
+        "minHeight": "60px",
+        "padding": "8px",
+        "resize": "none",
+        "fontSize": "14px",
+        "lineHeight": "normal"
+      },
+      "toolbar": {
+        "padding": "0px 6px 6px"
+      },
+      "wrapper": {
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderRadius": "8px",
+        "boxShadow": "rgba(32, 39, 44, 0.08) 0px 0px 0px 1px, rgba(32, 39, 44, 0.08) 0px 1px 1px 0px"
+      }
+    },
+    "focused": {
+      "focusVisible": true,
+      "height": 101,
+      "style": {
+        "textarea": {
+          "fieldSizing": "content",
+          "minHeight": "60px",
+          "padding": "8px",
+          "resize": "none"
+        },
+        "toolbar": {
+          "padding": "0px 6px 6px"
+        },
+        "wrapper": {
+          "backgroundColor": "rgb(255, 255, 255)",
+          "borderRadius": "8px",
+          "boxShadow": "rgb(27, 211, 121) 0px 0px 0px 2px"
+        }
+      }
+    },
+    "toolbar": {
+      "height": 101,
+      "style": {
+        "textarea": {
+          "fieldSizing": "content",
+          "minHeight": "60px",
+          "padding": "8px",
+          "resize": "none"
+        },
+        "toolbar": {
+          "padding": "0px 6px 6px"
+        },
+        "wrapper": {
+          "backgroundColor": "rgb(255, 255, 255)",
+          "borderRadius": "8px",
+          "boxShadow": "rgba(32, 39, 44, 0.08) 0px 0px 0px 1px, rgba(32, 39, 44, 0.08) 0px 1px 1px 0px"
+        }
+      }
+    }
+  },
+  "360-dark": {
+    "normal": {
+      "textarea": {
+        "fieldSizing": "content",
+        "minHeight": "60px",
+        "padding": "8px",
+        "resize": "none",
+        "fontSize": "14px",
+        "lineHeight": "normal"
+      },
+      "toolbar": {
+        "padding": "0px 6px 6px"
+      },
+      "wrapper": {
+        "backgroundColor": "rgb(26, 25, 27)",
+        "borderRadius": "8px",
+        "boxShadow": "rgba(32, 39, 44, 0.08) 0px 1px 0px 0px, rgba(32, 39, 44, 0.08) 0px 2px 5px 0px, rgba(255, 255, 255, 0.02) 1px 1px 2px 0px inset, rgba(255, 255, 255, 0.1) 0px 0px 1px 0px inset"
+      }
+    },
+    "focused": {
+      "focusVisible": true,
+      "height": 101,
+      "style": {
+        "textarea": {
+          "fieldSizing": "content",
+          "minHeight": "60px",
+          "padding": "8px",
+          "resize": "none"
+        },
+        "toolbar": {
+          "padding": "0px 6px 6px"
+        },
+        "wrapper": {
+          "backgroundColor": "rgb(26, 25, 27)",
+          "borderRadius": "8px",
+          "boxShadow": "rgb(27, 211, 121) 0px 0px 0px 2px"
+        }
+      }
+    },
+    "toolbar": {
+      "height": 101,
+      "style": {
+        "textarea": {
+          "fieldSizing": "content",
+          "minHeight": "60px",
+          "padding": "8px",
+          "resize": "none"
+        },
+        "toolbar": {
+          "padding": "0px 6px 6px"
+        },
+        "wrapper": {
+          "backgroundColor": "rgb(26, 25, 27)",
+          "borderRadius": "8px",
+          "boxShadow": "rgba(32, 39, 44, 0.08) 0px 1px 0px 0px, rgba(32, 39, 44, 0.08) 0px 2px 5px 0px, rgba(255, 255, 255, 0.02) 1px 1px 2px 0px inset, rgba(255, 255, 255, 0.1) 0px 0px 1px 0px inset"
+        }
+      }
+    }
+  },
+  "640-light": {
+    "normal": {
+      "textarea": {
+        "fieldSizing": "content",
+        "minHeight": "60px",
+        "padding": "8px",
+        "resize": "none",
+        "fontSize": "14px",
+        "lineHeight": "normal"
+      },
+      "toolbar": {
+        "padding": "0px 6px 6px"
+      },
+      "wrapper": {
+        "backgroundColor": "rgb(255, 255, 255)",
+        "borderRadius": "8px",
+        "boxShadow": "rgba(32, 39, 44, 0.08) 0px 0px 0px 1px, rgba(32, 39, 44, 0.08) 0px 1px 1px 0px"
+      }
+    },
+    "focused": {
+      "focusVisible": true,
+      "height": 101,
+      "style": {
+        "textarea": {
+          "fieldSizing": "content",
+          "minHeight": "60px",
+          "padding": "8px",
+          "resize": "none"
+        },
+        "toolbar": {
+          "padding": "0px 6px 6px"
+        },
+        "wrapper": {
+          "backgroundColor": "rgb(255, 255, 255)",
+          "borderRadius": "8px",
+          "boxShadow": "rgb(27, 211, 121) 0px 0px 0px 2px"
+        }
+      }
+    },
+    "toolbar": {
+      "height": 101,
+      "style": {
+        "textarea": {
+          "fieldSizing": "content",
+          "minHeight": "60px",
+          "padding": "8px",
+          "resize": "none"
+        },
+        "toolbar": {
+          "padding": "0px 6px 6px"
+        },
+        "wrapper": {
+          "backgroundColor": "rgb(255, 255, 255)",
+          "borderRadius": "8px",
+          "boxShadow": "rgba(32, 39, 44, 0.08) 0px 0px 0px 1px, rgba(32, 39, 44, 0.08) 0px 1px 1px 0px"
+        }
+      }
+    }
+  },
+  "640-dark": {
+    "normal": {
+      "textarea": {
+        "fieldSizing": "content",
+        "minHeight": "60px",
+        "padding": "8px",
+        "resize": "none",
+        "fontSize": "14px",
+        "lineHeight": "normal"
+      },
+      "toolbar": {
+        "padding": "0px 6px 6px"
+      },
+      "wrapper": {
+        "backgroundColor": "rgb(26, 25, 27)",
+        "borderRadius": "8px",
+        "boxShadow": "rgba(32, 39, 44, 0.08) 0px 1px 0px 0px, rgba(32, 39, 44, 0.08) 0px 2px 5px 0px, rgba(255, 255, 255, 0.02) 1px 1px 2px 0px inset, rgba(255, 255, 255, 0.1) 0px 0px 1px 0px inset"
+      }
+    },
+    "focused": {
+      "focusVisible": true,
+      "height": 101,
+      "style": {
+        "textarea": {
+          "fieldSizing": "content",
+          "minHeight": "60px",
+          "padding": "8px",
+          "resize": "none"
+        },
+        "toolbar": {
+          "padding": "0px 6px 6px"
+        },
+        "wrapper": {
+          "backgroundColor": "rgb(26, 25, 27)",
+          "borderRadius": "8px",
+          "boxShadow": "rgb(27, 211, 121) 0px 0px 0px 2px"
+        }
+      }
+    },
+    "toolbar": {
+      "height": 101,
+      "style": {
+        "textarea": {
+          "fieldSizing": "content",
+          "minHeight": "60px",
+          "padding": "8px",
+          "resize": "none"
+        },
+        "toolbar": {
+          "padding": "0px 6px 6px"
+        },
+        "wrapper": {
+          "backgroundColor": "rgb(26, 25, 27)",
+          "borderRadius": "8px",
+          "boxShadow": "rgba(32, 39, 44, 0.08) 0px 1px 0px 0px, rgba(32, 39, 44, 0.08) 0px 2px 5px 0px, rgba(255, 255, 255, 0.02) 1px 1px 2px 0px inset, rgba(255, 255, 255, 0.1) 0px 0px 1px 0px inset"
+        }
+      }
+    }
+  }
+}
