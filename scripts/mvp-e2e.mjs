@@ -121,8 +121,10 @@ try {
     return reply;
   });
   await frame.getByText(summaryText, { exact: true }).waitFor();
+  await frame.getByRole("button", { name: "Continue →", exact: true }).click();
   await frame.getByText(prompt, { exact: true }).waitFor();
-  assert.deepEqual(await frame.getByRole("heading").allTextContents(), ["Summary", prompt]);
+  assert.equal(await frame.getByRole("heading", { name: "Summary", exact: true }).count(), 1);
+  assert.equal(await frame.getByRole("heading", { name: prompt, exact: true }).count(), 1);
   assert.equal(await frame.getByText(rationale, { exact: false }).count(), 0);
   await frame.getByRole("radio", { name: "365", exact: true }).check();
   await frame.getByRole("button", { name: "Check answer" }).click();
