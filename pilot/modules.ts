@@ -117,8 +117,17 @@ async function result(
       ),
     ]),
   );
+  const evidencePreviews = Object.fromEntries(await Promise.all(modules.map(async m => [
+    m.id, await Promise.all(m.knowledgeSourceRefs.map(async ref => {
+      if (!access) return null;
+      try {
+        const source = await access.readPages(ref.knowledgeSourceId, ref.anchor?.page ?? 1);
+        return { title: source.title, page: source.pages[0]?.page, excerpt: source.pages[0]?.text.slice(0, 1200) ?? "" };
+      } catch { return null; }
+    })),
+  ])));
   return {
-    _meta: { evidenceUrls, ...(notes && {noteWidgetKey: access?.noteWidgetKey}) },
+    _meta: { evidencePreviews, evidenceUrls, ...(notes && {noteWidgetKey: access?.noteWidgetKey}) },
     structuredContent: snapshot,
     content: [{ type: "text" as const, text: JSON.stringify(snapshot) }],
   };

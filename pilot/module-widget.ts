@@ -1,3 +1,4 @@
+import { citations, type SourcePreview } from "./citation-widget";
 import type { App } from "@modelcontextprotocol/ext-apps";
 import type { PresentedModule } from "./modules";
 
@@ -25,9 +26,16 @@ export function mountModules(app: App, root: HTMLElement, connect: () => Promise
     if (widgetKey) bindNote(el, moduleId, field, notes);
   }
   let receivedResult = false;
+  const evidencePreviews = new Map<string, (SourcePreview | null)[]>();
   const evidenceUrls = new Map<string, (string | null)[]>();
   function rememberLinks(meta?: Record<string, unknown>) {
     if (typeof meta?.noteWidgetKey === "string") widgetKey = meta.noteWidgetKey;
+    const previews = meta?.evidencePreviews;
+    if (previews && typeof previews === "object") {
+      for (const [id, values] of Object.entries(previews)) {
+        if (Array.isArray(values)) evidencePreviews.set(id, values);
+      }
+    }
     const urls = meta?.evidenceUrls;
     if (!urls || typeof urls !== "object") return;
     for (const [id, links] of Object.entries(urls)) {
@@ -298,25 +306,10 @@ export function mountModules(app: App, root: HTMLElement, connect: () => Promise
         message.append(detail);
         card.append(message);
       }
-      for (const [index, ref] of module.knowledgeSourceRefs.entries()) {
-        const url = evidenceUrls.get(module.id)?.[index];
-        if (!url) continue;
-        const source = button(
-          ref.anchor ? "Open page " + ref.anchor.page : "Open source",
-          card,
-          async () => {
-            try {
-              const opened = await app.openLink({ url });
-              if (opened.isError) throw Error();
-            } catch {
-              status.textContent =
-                "Could not open the source. Reopen the module to refresh its link.";
-              card.append(status);
-            }
-          },
-        );
-        const footer = card.querySelector("footer");
-        if (footer) card.insertBefore(source, footer);
+      const content = module.type === "summary" ? card.querySelector("p") : heading;
+      if (content) {
+        content.style.display = "inline";
+        content.after(citations(app, module.knowledgeSourceRefs, evidencePreviews.get(module.id), evidenceUrls.get(module.id)));
       }
     }
   }

@@ -143,3 +143,8 @@ main[data-modules] label.incorrect small { background: light-dark(#fbe1e1, #5636
 ::highlight(note-selection) { background: color-mix(in srgb, currentColor 15%, transparent); text-decoration: underline dashed; }
 .note-preview { display: block; font-size: .875rem; overflow-wrap: anywhere; }
 .note-preview[hidden], .note-editor[hidden] { display: none; }
+.citations { user-select: none; }
+main[data-modules] .citation-marker { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--accent); }
+.citation-marker::before { content: '[' attr(data-number) ']'; }
+.citation-preview { max-width: min(32rem, calc(100vw - 48px)); max-height: calc(100vh - 48px); overflow: auto; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; }
+.citation-preview blockquote { white-space: pre-wrap; margin: 12px 0; }
