@@ -81,6 +81,7 @@ for (const width of [360, 640]) for (const theme of ['light', 'dark']) {
     assert.equal(expectedComposer.focused.height, expectedComposer.toolbar.height, 'reference draft remains expanded');
     await box.fill('First line\nSecond line\nThird line\nFourth line\nFifth line');
     const height = (await box.boundingBox()).height;
+    assert.equal(height, expectedComposer.focused.height, 'multiline height matches font-loaded support composer');
     const save = frame.getByRole('button', { name: /Save/ });
     await save.focus();
     assert.equal((await box.boundingBox()).height, height, 'toolbar focus preserves multiline height');

@@ -1,12 +1,14 @@
 {
-  "source": "Compiled actual support-app aiAssistantComposer.css.ts and theme.css.ts, d09249a446d3094c2bc5da31118818efdc85aa21; isolated DOM fixture, not full React composer",
+  "source": "Actual support-app composer, reset, base and theme CSS at d09249a446d3094c2bc5da31118818efdc85aa21; isolated DOM fixture with loaded local Inter, not full React composer",
   "360-light": {
     "normal": {
       "textarea": {
         "fieldSizing": "content",
         "minHeight": "60px",
         "padding": "8px",
-        "resize": "none"
+        "resize": "none",
+        "fontSize": "14px",
+        "lineHeight": "normal"
       },
       "toolbar": {
         "padding": "0px 6px 6px"
@@ -19,7 +21,7 @@
     },
     "focused": {
       "focusVisible": true,
-      "height": 93.5,
+      "height": 101,
       "style": {
         "textarea": {
           "fieldSizing": "content",
@@ -38,7 +40,7 @@
       }
     },
     "toolbar": {
-      "height": 93.5,
+      "height": 101,
       "style": {
         "textarea": {
           "fieldSizing": "content",
@@ -63,7 +65,9 @@
         "fieldSizing": "content",
         "minHeight": "60px",
         "padding": "8px",
-        "resize": "none"
+        "resize": "none",
+        "fontSize": "14px",
+        "lineHeight": "normal"
       },
       "toolbar": {
         "padding": "0px 6px 6px"
@@ -76,7 +80,7 @@
     },
     "focused": {
       "focusVisible": true,
-      "height": 93.5,
+      "height": 101,
       "style": {
         "textarea": {
           "fieldSizing": "content",
@@ -95,7 +99,7 @@
       }
     },
     "toolbar": {
-      "height": 93.5,
+      "height": 101,
       "style": {
         "textarea": {
           "fieldSizing": "content",
@@ -120,7 +124,9 @@
         "fieldSizing": "content",
         "minHeight": "60px",
         "padding": "8px",
-        "resize": "none"
+        "resize": "none",
+        "fontSize": "14px",
+        "lineHeight": "normal"
       },
       "toolbar": {
         "padding": "0px 6px 6px"
@@ -133,7 +139,7 @@
     },
     "focused": {
       "focusVisible": true,
-      "height": 93.5,
+      "height": 101,
       "style": {
         "textarea": {
           "fieldSizing": "content",
@@ -152,7 +158,7 @@
       }
     },
     "toolbar": {
-      "height": 93.5,
+      "height": 101,
       "style": {
         "textarea": {
           "fieldSizing": "content",
@@ -177,7 +183,9 @@
         "fieldSizing": "content",
         "minHeight": "60px",
         "padding": "8px",
-        "resize": "none"
+        "resize": "none",
+        "fontSize": "14px",
+        "lineHeight": "normal"
       },
       "toolbar": {
         "padding": "0px 6px 6px"
@@ -190,7 +198,7 @@
     },
     "focused": {
       "focusVisible": true,
-      "height": 93.5,
+      "height": 101,
       "style": {
         "textarea": {
           "fieldSizing": "content",
@@ -209,7 +217,7 @@
       }
     },
     "toolbar": {
-      "height": 93.5,
+      "height": 101,
       "style": {
         "textarea": {
           "fieldSizing": "content",

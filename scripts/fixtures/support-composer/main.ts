@@ -1,8 +1,9 @@
 import { aiAssistantComposerStyle, aiAssistantComposerWrapperStyle, aiAssistantComposerToolbarStyle } from 'support/components/ai-assistant/aiAssistantComposer.css.ts';
 import { themeClass } from 'support/ui/theme/theme.css.ts';
 import 'support/ui/theme/colors/colors.css';
+import 'support/ui/reset.css';
+import 'support/ui/base.css';
 document.documentElement.className = themeClass + ' ' + (new URLSearchParams(location.search).get('theme') || 'light');
-document.body.style.font = '14px/20px sans-serif';
 const main = document.querySelector('main')!;
 main.className = aiAssistantComposerWrapperStyle();
 const box = document.createElement('textarea'); box.className = aiAssistantComposerStyle; box.setAttribute('aria-label', 'Reference composer');

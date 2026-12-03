@@ -22,7 +22,7 @@ This source revision assigns equal values to separate primary hover and active s
 node scripts/build-support-composer-reference.mjs /absolute/support-app /absolute/temporary-output
 ```
 
-The fixture entry lives in `scripts/fixtures/support-composer/main.ts`. The build was reproduced successfully with identical asset names `main-BsF4DxJQ.css` and `main-BDPDTSo9.js`. Compiled private assets stay outside this repository. Open its index with `?theme=light` or `?theme=dark`; measure main/textarea/toolbar, focus textarea, enter multiline text, then Tab to the toolbar. Reference screenshots remain local in browser-artifacts: `browser-screenshot-localhost-mx7z5kj6-b838f00b.png`, `mx7z5kvi-468f5db3.png`, `mx7z5l9t-e162b4b7.png`, `mx7z5lms-9db60562.png` (360 light/dark, 640 light/dark).
+The fixture entry lives in `scripts/fixtures/support-composer/main.ts`. The build was reproduced successfully with identical asset names `main-HKY46P6u.css` and `main-BMimLIcg.js`. Compiled private assets stay outside this repository. Open its index with `?theme=light` or `?theme=dark`; measure main/textarea/toolbar, focus textarea, enter multiline text, then Tab to the toolbar. Reference screenshots remain local in browser-artifacts: `browser-screenshot-localhost-mx7z5kj6-b838f00b.png`, `mx7z5kvi-468f5db3.png`, `mx7z5l9t-e162b4b7.png`, `mx7z5lms-9db60562.png` (360 light/dark, 640 light/dark).
 
 ## Production regression gates
 
@@ -47,3 +47,6 @@ The full suite was run against disposable PostgreSQL 15 at localhost:18769 after
 Direct React component reuse would import support-app's application dependency graph. All widget action consumers instead share one DOM constructor and stylesheet. Bundled Inter remains the existing open-license Fontsource font; host fonts may override it. Original SVG geometry remains an explicit adaptation because private icon redistribution permission is not established. Citation markers keep their compact reference-number presentation; coarse pointers use 44px targets. Learning grading is Supervisor-specific and has no support-app grading counterpart. Native Claude acceptance and exact private icon/font artwork parity remain outside the harness claim; no deployment or merge is authorized by these results.
 
 Latest validation: 33 tests passed, zero failures/skips with the disposable database; production build passed. Native Claude acceptance remains pending separately.
+
+## Composer reference correction
+The original fixture omitted support-app reset/base CSS and used browser-default textarea typography. The corrected builder imports both and declares the local support Inter font. Run `node scripts/capture-support-composer-reference.mjs /absolute/temporary-output` after building to capture dimensions with explicit font loading. Five fixed lines measure 101px at both widths and themes; the widget compares this height and font size/line height directly, in addition to toolbar-focus retention. Temporary compiled assets and private fonts are not committed. Earlier 93.5px captures are superseded.
