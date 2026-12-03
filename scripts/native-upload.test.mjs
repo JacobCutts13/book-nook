@@ -49,6 +49,8 @@ test("native PDF transfer through discovery, private staging, retry and readback
   });
   const { default: mcp } = await import(join(dir, "http.js"));
   const { default: source } = await import(join(dir, "source-http.js"));
+  const { buildWidget } = await import("./build-widget.mjs");
+  const uploadHtml = (await buildWidget()).replace("<main ", '<main data-upload="true" ');
   const previousDirectory = process.cwd();
   await writeFile(join(dir, "study-widget.html"), "<main></main>");
   process.chdir(dir);
@@ -128,7 +130,7 @@ test("native PDF transfer through discovery, private staging, retry and readback
     resume_study: "Resume the latest saved study modules and their responses. An empty library is shown honestly when no modules have been saved.",
     answer_question: "Records a choice for a multipleChoice module or the current chapter quiz step and returns the updated progress.",
     search_knowledge: "Searches saved notes and messages, PDF titles, passages and active modules by keyword. Results include page links for matching passages and IDs for matching modules.",
-    upload_knowledge_source: "Returns a private browser upload link and a source ID for a PDF.",
+    upload_knowledge_source: "Opens a PDF upload app, with a private browser upload link as fallback.",
     read_knowledge_source: "Returns text and physical page numbers from a saved PDF, starting at the requested page (default 1). The result includes nextPage when more pages are available.",
   };
   for (const [response, expected] of [
@@ -316,5 +318,55 @@ test("native PDF transfer through discovery, private staging, retry and readback
   const otherRead = { ...read, arguments: { knowledgeSourceId: other.knowledgeSourceId } };
   assert.equal((await rpc("tools/call", otherRead, {}, "b")).result.structuredContent.pages[0].text, "Chapter");
   assert.ok((await rpc("server/discover", {}, {}, "b")).result);
+
+  const { chromium } = await import("playwright-core");
+  const { mountActivity } = await import("./module-host.mjs");
+  const browser = await chromium.launch({ args: ["--disable-features=LocalNetworkAccessChecks"] });
+  t.after(() => browser.close());
+  for (const mode of ["accepted", "unsupported", "declined", "uncertain"]) {
+    const supported = mode !== "unsupported";
+    const page = await browser.newPage({ viewport: { width: supported ? 360 : 640, height: 900 } });
+    page.setDefaultTimeout(10000);
+    const messages = [];
+    const result = (await rpc("tools/call", { name, arguments: {} }, {}, "b")).result;
+    const ui = await mountActivity(page, uploadHtml, {}, result, async () => { throw Error("Unexpected tool call"); },
+      supported ? async message => { messages.push(message); if (mode === "uncertain") throw Error("Connection lost"); return { isError: mode === "declined" }; } : undefined,
+      { theme: supported ? "light" : "dark" });
+    await ui.getByRole("button", { name: "Choose PDF" }).waitFor();
+    const picker = ui.getByRole("button", { name: "Choose PDF" });
+    const chooserPromise = page.waitForEvent("filechooser");
+    await picker.focus();
+    await picker.press("Enter");
+    const chooser = await chooserPromise;
+    await chooser.setFiles({ name: "empty.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(0) });
+    await ui.getByText("Choose a non-empty PDF up to 3 MiB.", { exact: true }).waitFor();
+    await ui.locator('input[type="file"]').setInputFiles({ name: "large.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(3 * 1024 * 1024 + 1) });
+    await ui.getByText("Choose a non-empty PDF up to 3 MiB.", { exact: true }).waitFor();
+    await ui.locator('input[type="file"]').setInputFiles({ name: "invalid.pdf", mimeType: "application/pdf", buffer: Buffer.from("invalid") });
+    await ui.getByText(/Choose a valid PDF file/ ).waitFor();
+    if (mode === "accepted") {
+      await page.route("**/api/source?*", async route => {
+        if (route.request().method() === "POST") { await page.unroute("**/api/source?*"); await route.abort(); }
+        else await route.continue();
+      });
+      await ui.locator('input[type="file"]').setInputFiles({ name: "Chapter.pdf", mimeType: "application/pdf", buffer: bytes });
+      await ui.getByRole("status").filter({ hasText: /fetch/i }).waitFor();
+    }
+    await ui.locator('input[type="file"]').setInputFiles({ name: "Chapter.pdf", mimeType: "application/pdf", buffer: bytes });
+    await ui.getByText(mode === "accepted" ? /Continuation requested in chat/ : /Could not confirm delivery to chat/).waitFor();
+    assert.equal(messages.length, supported ? 1 : 0);
+    assert.equal(await ui.locator("html").getAttribute("data-theme"), supported ? "light" : "dark");
+    assert.ok(await ui.locator("main").evaluate(el => el.scrollWidth <= el.clientWidth));
+    if (supported) assert.ok(messages[0].content[0].text.includes(result.structuredContent.knowledgeSourceId));
+    const readback = await rpc("tools/call", { name: "read_knowledge_source", arguments: { knowledgeSourceId: result.structuredContent.knowledgeSourceId } }, {}, "b");
+    assert.equal(readback.result.structuredContent.pages[0].text, "Chapter");
+    await page.close();
+    const reopened = await browser.newPage();
+    reopened.setDefaultTimeout(10000);
+    const reopenedUi = await mountActivity(reopened, uploadHtml, {}, result, async () => ({}), async message => { messages.push(message); return {}; });
+    await reopenedUi.getByText(/Your source is saved/).waitFor();
+    assert.equal(messages.length, supported ? 1 : 0);
+    await reopened.close();
+  }
 
 });

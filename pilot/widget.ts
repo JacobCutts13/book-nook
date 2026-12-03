@@ -1,4 +1,5 @@
 import { App, applyDocumentTheme, applyHostFonts, applyHostStyleVariables } from "@modelcontextprotocol/ext-apps";
+import { mountUpload } from "./upload-widget";
 import { mountModules } from "./module-widget";
 const app = new App({ name: "Supervisor", version: "0.1.0" });
 const root = document.querySelector("main")!;
@@ -11,4 +12,5 @@ function applyHostContext() {
 app.onhostcontextchanged = applyHostContext;
 const connected = () => app.connect().then(applyHostContext);
 root.dataset.modules = "true";
-mountModules(app, root, connected);
+if (root.dataset.upload) mountUpload(app, root, connected);
+else mountModules(app, root, connected);
