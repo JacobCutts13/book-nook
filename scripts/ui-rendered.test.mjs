@@ -94,6 +94,7 @@ for (const width of [360, 640]) for (const theme of ['light', 'dark']) {
     assert.notEqual(await save.evaluate(el => getComputedStyle(el).backgroundColor), normal);
     await box.focus();
     await box.press('Tab');
+    await frame.getByRole('button', { name: 'Cancel', exact: true }).press('Tab');
     assert.match(await save.evaluate(el => getComputedStyle(el).boxShadow), /0px 0px 0px 2px/);
     const beforePending = await save.boundingBox();
     await save.click();
@@ -207,7 +208,7 @@ for (const width of [360, 640]) for (const theme of ['light', 'dark']) test(`upl
   if (evidence) await page.screenshot({ path: `${evidence}/upload-${width}-${theme}-saved.png` });
 });
 
-for (const theme of ['light', 'dark']) test(`grading, retry and reload preserve shared controls ${theme}`, async t => {
+for (const theme of ['light', 'dark']) test(`grading retains feedback without learner retry ${theme}`, async t => {
   const browser = await chromium.launch(); t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 640, height: 900 } });
   const question = { id: 'question', type: 'multipleChoice', content: { prompt: 'Which observation is supported?', choices: ['Measured result', 'Unsupported guess'] }, knowledgeSourceRefs: [], attempts: [] };
@@ -228,17 +229,8 @@ for (const theme of ['light', 'dark']) test(`grading, retry and reload preserve 
   await check.click();
   await frame.getByText('Your answer', { exact: true }).waitFor();
   await frame.getByText('Correct answer', { exact: true }).waitFor();
-  const retry = frame.getByRole('button', { name: 'Try again', exact: true });
-  compare(await measured(retry, ['borderRadius', 'height']), reference[theme].Secondary.normal, ['borderRadius', 'height'], 'retry primitive');
-  await retry.click();
-  await frame.getByRole('radio', { name: 'Measured result', exact: true }).check();
-  await check.click();
-  const reload = frame.getByRole('button', { name: 'Reload saved progress', exact: true });
-  await reload.waitFor();
-  assert.equal(await check.isDisabled(), true);
-  compare(await measured(reload, ['borderRadius', 'height']), reference[theme].Secondary.normal, ['borderRadius', 'height'], 'reload primitive');
-  await reload.click();
-  await frame.getByText('Your answer', { exact: true }).waitFor();
-  assert.equal(answerCalls, 2, 'reconciliation never silently resubmits');
+  assert.equal(await frame.getByRole('button', { name: 'Try again', exact: true }).count(), 0);
+  assert.equal(await frame.getByRole('button', { name: 'Continue →', exact: true }).count(), 0);
+  assert.equal(answerCalls, 1);
   if (evidence) await page.screenshot({ path: `${evidence}/grading-${theme}.png` });
 });

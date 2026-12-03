@@ -44,66 +44,47 @@ export function citations(app: App, refs: readonly { anchor?: { page: number } }
     };
     const close = actionButton("Close", "×");
     panel.append(title, page, excerpt, open, close, status);
-    let restoringFocus = false;
-    let pointerFocus = false;
-    trigger.onpointerdown = () => { pointerFocus = true; };
-    trigger.onblur = () => { pointerFocus = false; };
     function position() {
-      if (!panel.isConnected) { observer.disconnect(); return; }
+      if (!panel.isConnected) {
+        observer.disconnect();
+        document.removeEventListener("scroll", position, true);
+        window.removeEventListener("resize", position);
+        return;
+      }
       const rect = trigger.getBoundingClientRect();
       const below = innerHeight - rect.bottom - 12;
       const above = rect.top - 12;
       const useBelow = below >= Math.min(240, above);
-      panel.style.maxHeight = Math.max(80, useBelow ? below : above) + "px";
+      panel.style.maxHeight = Math.min(360, Math.max(80, useBelow ? below : above)) + "px";
       const box = panel.getBoundingClientRect();
       panel.style.left = Math.max(12, Math.min(rect.left, innerWidth - box.width - 12)) + "px";
       panel.style.top = Math.max(12, useBelow ? rect.bottom : rect.top - box.height) + "px";
     }
     const observer = new ResizeObserver(position);
-    let timer: ReturnType<typeof setTimeout>;
-    const hide = () => { clearTimeout(timer); panel.hidePopover(); };
-    const show = () => {
-      clearTimeout(timer);
-      if (!restoringFocus && (!persistent || persistent === panel)) {
-        panel.showPopover({ source: trigger });
-        position();
-        observer.observe(document.documentElement);
-        observer.observe(panel);
-      }
-    };
     const dismiss = () => {
-      restoringFocus = true;
+      panel.hidePopover();
       trigger.focus({ preventScroll: true });
-      hide();
-      restoringFocus = false;
     };
     close.onclick = dismiss;
     trigger.onclick = () => {
+      if (panel.matches(":popover-open")) { dismiss(); return; }
       persistent?.hidePopover();
       persistent = panel;
-      show();
-      (open.disabled ? close : open).focus();
+      panel.showPopover({ source: trigger });
+      position();
+      observer.observe(document.documentElement);
+      observer.observe(panel);
+      document.addEventListener("scroll", position, true);
+      window.addEventListener("resize", position);
+      (open.disabled ? close : open).focus({ preventScroll: true });
     };
-    item.onpointerenter = event => { if (event.pointerType === "mouse" && event.buttons === 0) show(); };
-    item.onpointerleave = () => {
-      timer = setTimeout(() => {
-        if (persistent !== panel && !item.contains(document.activeElement)) hide();
-      }, 120);
-    };
-    trigger.onfocus = () => {
-      // Touch focus precedes click; opening here can cover the pending click target.
-      if (!pointerFocus) show();
-      pointerFocus = false;
-    };
-    item.addEventListener("focusout", event => {
-      const next = event.relatedTarget;
-      if (persistent !== panel && !(next instanceof Node && item.contains(next))) hide();
-    });
     panel.addEventListener("beforetoggle", event => {
       const opened = (event as ToggleEvent).newState === "open";
       trigger.setAttribute("aria-expanded", String(opened));
       if (!opened) {
         observer.disconnect();
+        document.removeEventListener("scroll", position, true);
+        window.removeEventListener("resize", position);
         if (persistent === panel) persistent = undefined;
       }
     });

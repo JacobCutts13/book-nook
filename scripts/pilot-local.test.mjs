@@ -355,8 +355,7 @@ test("Continue reveals one module, survives lost replies and fresh resume, and r
   const fresh = await connect();
   const reopened = await open(await fresh.client.callTool({ name: "resume_study", arguments: {} }));
   await reopened.frame.getByText("Answer: A. Saved feedback.").waitFor();
-  assert.equal(await reopened.frame.locator("section").count(), 2);
-  await reopened.frame.getByRole("button", { name: "Continue →", exact: true }).tap();
+  assert.equal(await reopened.frame.getByRole("button", { name: "Try again", exact: true }).count(), 0);
   await reopened.frame.getByRole("heading", { name: "Second?", exact: true }).waitFor();
   assert.equal(await reopened.frame.locator("section").count(), 3);
   await reopened.page.setViewportSize({ width: 640, height: 800 });
@@ -370,8 +369,7 @@ test("Continue reveals one module, survives lost replies and fresh resume, and r
   await second.getByRole("radio", { name: "A", exact: true }).check();
   await second.getByRole("button", { name: "Check answer", exact: true }).click();
   await second.getByText("Correct. Saved feedback.").waitFor();
-  assert.equal(messages.length, 0);
-  await second.getByRole("button", { name: "Continue →", exact: true }).dblclick();
+  assert.equal(await second.getByRole("button", { name: "Continue →", exact: true }).count(), 0);
   await reopened.frame.getByText(/If it appears in the composer, press Send/).waitFor();
   assert.equal(messages.length, 1);
   for (const id of ids) assert.ok(messages[0].content[0].text.includes(id));
@@ -379,11 +377,8 @@ test("Continue reveals one module, survives lost replies and fresh resume, and r
   await completed.frame.getByText("These modules are complete. Continue in chat when you are ready.").waitFor();
   assert.equal(messages.length, 1);
   const first = completed.frame.locator("section").nth(1);
-  await first.getByRole("button", { name: "Try again", exact: true }).click();
-  await first.getByRole("radio", { name: "A", exact: true }).check();
-  await first.getByRole("button", { name: "Check answer", exact: true }).click();
-  await first.getByText("Correct. Saved feedback.").waitFor();
-  assert.equal((await fresh("show_module", { moduleId: ids[1] })).modules[0].attempts.length, 2);
+  assert.equal(await first.getByRole("button", { name: "Try again", exact: true }).count(), 0);
+  assert.equal((await fresh("show_module", { moduleId: ids[1] })).modules[0].attempts.length, 1);
   assert.equal(messages.length, 1);
   assert.ok(await frame.locator("main").evaluate(el => document.documentElement.scrollWidth <= innerWidth));
   await page.close();
@@ -781,7 +776,7 @@ test("citation previews support keyboard, touch, resizing, themes and source fai
   const refs = Array.from({length:3}, () => ({knowledgeSourceId:sourceId,anchor:{type:"pdf",page:2}}));
   const module = {id:randomUUID(),type:"summary",content:{text:"Study it. Study it."},knowledgeSourceRefs:refs,attempts:[]};
   const result = {content:[],structuredContent:{modules:[module]},_meta:{
-    evidencePreviews:{[module.id]:[{title:"Exact document",page:2,excerpt:"Stored exact text."},{title:"Blank page",page:2,excerpt:""},null]},
+    evidencePreviews:{[module.id]:[{title:"Exact document",page:2,excerpt:"Stored exact text. ".repeat(100)},{title:"Blank page",page:2,excerpt:""},null]},
     evidenceUrls:{[module.id]:["https://example.test/original#page=2","https://example.test/original#page=2",null]},
   }};
   for (const width of [360,640]) {
@@ -802,13 +797,14 @@ test("citation previews support keyboard, touch, resizing, themes and source fai
       return selection.toString();
     }),module.content.text);
     await first.hover();
-    await dialog.waitFor();
-    assert.equal(await dialog.locator("blockquote").textContent(),"Stored exact text.");
-    await page.mouse.move(0,0);
-    await dialog.waitFor({state:"hidden"});
+    assert.equal(await dialog.count(), 0);
     await first.focus();
+    assert.equal(await dialog.count(), 0);
+    await first.press("Enter");
     await dialog.waitFor();
-    await first.press("Tab");
+    assert.equal(await dialog.locator("blockquote").textContent(),"Stored exact text. ".repeat(100));
+    assert.ok(await dialog.locator("blockquote").evaluate(el=>el.scrollHeight>el.clientHeight));
+    assert.ok((await dialog.boundingBox()).height <= 360);
     assert.ok(await dialog.getByRole("button",{name:"Open original"}).evaluate(el => document.activeElement === el));
     await dialog.getByRole("button",{name:"Open original"}).press("Shift+Tab");
     await first.press("Escape");
