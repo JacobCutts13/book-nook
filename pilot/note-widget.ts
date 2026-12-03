@@ -44,8 +44,10 @@ export function noteWidget(
     moduleId: string,
     field: Passage["field"],
     notes: Note[],
+    source = el.textContent ?? "",
+    positions?: WeakMap<Text, number>,
   ) {
-    const value = el.textContent ?? "";
+    const value = source;
     const records = notes.filter(
       (n) => n.moduleId === moduleId && n.field === field,
     );
@@ -196,7 +198,10 @@ export function noteWidget(
           .then((updated) => {
             Object.assign(note, updated);
             for (const [mark, covering] of marks) {
-              mark.classList.toggle("unread", covering.some((n) => n.unread));
+              mark.classList.toggle(
+                "unread",
+                covering.some((n) => n.unread),
+              );
             }
           })
           .catch(() => {
@@ -204,62 +209,88 @@ export function noteWidget(
           });
       }
     }
-    const offsets = [
-      ...new Set([
-        0,
-        value.length,
-        ...records.flatMap((n) => [n.start, n.end]),
-      ]),
-    ].sort((a, b) => a - b);
-    el.replaceChildren();
-    for (let i = 1; i < offsets.length; i++) {
-      const start = offsets[i - 1],
-        end = offsets[i];
-      const covering = records.filter((n) => n.start <= start && n.end >= end);
-      const chunk = value.slice(start, end);
-      if (!covering.length) {
-        el.append(chunk);
-        continue;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const leaves: Text[] = [];
+    while (walker.nextNode()) leaves.push(walker.currentNode as Text);
+    const mapped = new WeakMap<Text, number>();
+    let plainOffset = 0;
+    for (const leaf of leaves) {
+      const base = positions?.get(leaf) ?? plainOffset;
+      plainOffset += leaf.length;
+      const limit = base + leaf.length;
+      const offsets = [
+        ...new Set([
+          base,
+          limit,
+          ...records
+            .flatMap((n) => [n.start, n.end])
+            .filter((n) => n > base && n < limit),
+        ]),
+      ].sort((a, b) => a - b);
+      const fragment = document.createDocumentFragment();
+      for (let i = 1; i < offsets.length; i++) {
+        const start = offsets[i - 1],
+          end = offsets[i];
+        const covering = records.filter(
+          (n) => n.start <= start && n.end >= end,
+        );
+        const chunk = document.createTextNode(value.slice(start, end));
+        mapped.set(chunk, start);
+        if (!covering.length) {
+          fragment.append(chunk);
+          continue;
+        }
+        const mark = document.createElement("mark");
+        mark.append(chunk);
+        mark.tabIndex = 0;
+        mark.setAttribute("role", "button");
+        mark.className =
+          "note-highlight" + (covering.some((n) => n.unread) ? " unread" : "");
+        mark.dataset.note = covering[0].id;
+        marks.set(mark, covering);
+        mark.title = covering
+          .map((n) => n.messages.at(-1)?.body ?? n.quote)
+          .join("\n");
+        const showPreview = () => {
+          preview.textContent = mark.title;
+          preview.hidden = false;
+        };
+        mark.onpointerenter = mark.onfocus = showPreview;
+        mark.onpointerleave = mark.onblur = () => {
+          preview.hidden = true;
+        };
+        const activate = () => {
+          const note = covering[0];
+          open(note, note);
+          for (const other of covering.slice(1))
+            control(editor, other.quote, "↗", () => open(other, other));
+        };
+        mark.onclick = (e) => {
+          if (getSelection()?.isCollapsed) {
+            e.preventDefault();
+            activate();
+          }
+        };
+        mark.onkeydown = (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            e.stopPropagation();
+            activate();
+          }
+        };
+        fragment.append(mark);
       }
-      const mark = document.createElement("mark");
-      mark.textContent = chunk;
-      mark.tabIndex = 0;
-      mark.setAttribute("role", "button");
-      mark.className =
-        "note-highlight" + (covering.some((n) => n.unread) ? " unread" : "");
-      mark.dataset.note = covering[0].id;
-      marks.set(mark, covering);
-      mark.title = covering
-        .map((n) => n.messages.at(-1)?.body ?? n.quote)
-        .join("\n");
-      const showPreview = () => {
-        preview.textContent = mark.title;
-        preview.hidden = false;
-      };
-      mark.onpointerenter = mark.onfocus = showPreview;
-      mark.onpointerleave = mark.onblur = () => {
-        preview.hidden = true;
-      };
-      const activate = () => {
-        const note = covering[0];
-        open(note, note);
-        for (const other of covering.slice(1))
-          control(editor, other.quote, "↗", () => open(other, other));
-      };
-      mark.onclick = (e) => {
-        if (getSelection()?.isCollapsed) {
-          e.preventDefault();
-          activate();
-        }
-      };
-      mark.onkeydown = (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          e.stopPropagation();
-          activate();
-        }
-      };
-      el.append(mark);
+      leaf.replaceWith(fragment);
+    }
+    // A legacy selection may consist entirely of Markdown delimiters that no
+    // longer have visible glyphs. Keep its exchange reachable without moving it.
+    for (const note of records) {
+      if (![...marks.values()].some((covering) => covering.includes(note))) {
+        const fallback = document.createElement("button");
+        fallback.textContent = "✎ Note on formatting: " + note.quote;
+        fallback.onclick = () => open(note, note);
+        panel?.append(fallback);
+      }
     }
     function capture(range?: Range) {
       const selection = window.getSelection();
@@ -270,12 +301,30 @@ export function noteWidget(
         !el.contains(range.endContainer)
       )
         return;
-      const prefix = range.cloneRange();
-      prefix.selectNodeContents(el);
-      prefix.setEnd(range.startContainer, range.startOffset);
-      const start = prefix.toString().length,
-        quote = range.toString(),
-        end = start + quote.length;
+      const before = range.cloneRange();
+      before.selectNodeContents(el);
+      before.setEnd(range.startContainer, range.startOffset);
+      const visibleStart = before.toString().length;
+      const visibleEnd = visibleStart + range.toString().length;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let offset = 0,
+        start: number | undefined,
+        end: number | undefined;
+      while (walker.nextNode()) {
+        const leaf = walker.currentNode as Text;
+        const base = mapped.get(leaf);
+        if (
+          base !== undefined &&
+          offset < visibleEnd &&
+          offset + leaf.length > visibleStart
+        ) {
+          start ??= base + Math.max(0, visibleStart - offset);
+          end = base + Math.min(leaf.length, visibleEnd - offset);
+        }
+        offset += leaf.length;
+      }
+      if (start === undefined || end === undefined) return;
+      const quote = value.slice(start, end);
       if (!quote.trim()) return;
       const anchor = { moduleId, field, start, end, quote };
       const existing = records.find((n) => n.start === start && n.end === end);
@@ -294,6 +343,11 @@ export function noteWidget(
       }
       clearTimeout(timer);
       touch?.abort();
+    };
+    el.onpointermove = (e) => {
+      // Finish a drag at adjacent citations without retargeting simple highlight clicks.
+      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4)
+        el.setPointerCapture(e.pointerId);
     };
     el.onpointerup = (e) => {
       if (e.pointerType !== "touch") {

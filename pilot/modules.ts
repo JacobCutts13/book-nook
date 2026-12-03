@@ -63,7 +63,11 @@ type Attempt = {
   choiceIndex: number;
   attemptedAt: string;
 };
-export type ModuleBatch = { fingerprint: string; modules: Module[] };
+export type ModuleBatch = {
+  fingerprint: string;
+  modules: Module[];
+  continuedModuleIds?: string[];
+};
 export type ModuleLibrary = { batches: ModuleBatch[]; attempts: Attempt[] };
 export const modulesUri = "ui://supervisor/modules.html";
 
@@ -95,6 +99,14 @@ function present(module: Module, attempts: Attempt[]) {
   };
 }
 export type PresentedModule = ReturnType<typeof present>;
+// Older batches had no reveal position: retain access through their last saved answer.
+function continuedModules(batch: ModuleBatch, attempts: Attempt[]): string[] {
+  if (batch.continuedModuleIds) return batch.continuedModuleIds;
+  const lastAnswered = batch.modules.findLastIndex((m) =>
+    attempts.some((a) => a.moduleId === m.id),
+  );
+  return batch.modules.slice(0, Math.max(0, lastAnswered)).map((m) => m.id);
+}
 async function result(
   modules: Module[],
   session: Session,
@@ -103,22 +115,52 @@ async function result(
 ) {
   const library = session.modules;
   const attempts = library?.attempts ?? [];
-  const notes = access?.userId && process.env.DATABASE_URL ? await loadNotes(access.userId, modules.map(m => m.id)) : undefined;
+  const notes =
+    access?.userId && process.env.DATABASE_URL
+      ? await loadNotes(
+          access.userId,
+          modules.map((m) => m.id),
+        )
+      : undefined;
   const snapshot = {
     ...(notes && { notes }),
     modules: modules.map((m) => present(m, attempts)),
+    continuedModuleIds:
+      library?.batches.flatMap((b) => continuedModules(b, attempts)) ?? [],
     ...(includeHistory && { recentAttempts: recentAttempts(library) }),
   };
-  const evidenceUrls = Object.fromEntries(
-    modules.map((m) => [
-      m.id,
-      m.knowledgeSourceRefs.map((ref) =>
-        access?.evidenceUrl(ref.knowledgeSourceId, ref.anchor?.page),
-      ),
-    ]),
-  );
+  // Cache only within this authenticated response; never share sources across users.
+  const pages = new Map<string, ReturnType<SourceAccess["readPages"]>>();
+  const evidencePreviews = Object.fromEntries(await Promise.all(modules.map(async m => [
+    m.id, await Promise.all(m.knowledgeSourceRefs.map(async ref => {
+      if (!access) return null;
+      try {
+        const page = ref.anchor?.page ?? 1;
+        const key = ref.knowledgeSourceId + ":" + page;
+        let reading = pages.get(key);
+        if (!reading) {
+          reading = access.readPages(ref.knowledgeSourceId, page);
+          pages.set(key, reading);
+        }
+        const source = await reading;
+        const text = source.pages.find(p => p.page === page)?.text;
+        if (text === undefined) return null;
+        // A stored snippet may locate an excerpt, but only source text is displayed.
+        const start = ref.snippet ? Math.max(0, text.indexOf(ref.snippet)) : 0;
+        return { title: source.title, page, excerpt: text.slice(start, start + 1200) };
+      } catch { return null; }
+    })),
+  ])));
+  const evidenceUrls = Object.fromEntries(modules.map(m => [
+    m.id, m.knowledgeSourceRefs.map((ref, index) => evidencePreviews[m.id]?.[index]
+      ? access?.evidenceUrl(ref.knowledgeSourceId, ref.anchor?.page) : null),
+  ]));
   return {
-    _meta: { evidenceUrls, ...(notes && {noteWidgetKey: access?.noteWidgetKey}) },
+    _meta: {
+      evidencePreviews,
+      evidenceUrls,
+      ...(access?.noteWidgetKey && { noteWidgetKey: access.noteWidgetKey }),
+    },
     structuredContent: snapshot,
     content: [{ type: "text" as const, text: JSON.stringify(snapshot) }],
   };
@@ -161,7 +203,13 @@ export function registerModuleTools(
     "create_modules",
     {
       title: "Create modules",
-      annotations: { openWorldHint: false, title: "Create modules", idempotentHint: true, readOnlyHint: false, destructiveHint: true },
+      annotations: {
+        openWorldHint: false,
+        title: "Create modules",
+        idempotentHint: true,
+        readOnlyHint: false,
+        destructiveHint: true,
+      },
       description:
         "Saves and displays 1–12 summary or multipleChoice modules in the supplied order. Each module includes at least one source reference.",
       inputSchema: { modules: z.array(draft).min(1).max(12) },
@@ -200,6 +248,7 @@ export function registerModuleTools(
       const batch = {
         fingerprint,
         modules: modules.map((m) => ({ ...m, id: randomUUID() })),
+        continuedModuleIds: [],
       };
       const next = {
         ...session,
@@ -209,27 +258,113 @@ export function registerModuleTools(
       return result(batch.modules, next, access);
     },
   );
-  registerAppTool(server, "resume_study", {
-    description: "Resume the latest saved study modules and their responses. An empty library is shown honestly when no modules have been saved.",
-    inputSchema: {},
-    annotations: { openWorldHint: false, title: "Resume study", readOnlyHint: true },
-    _meta: meta,
-  }, async () => {
-    const { session } = await store.load();
-    return result(session.modules?.batches.at(-1)?.modules ?? [], session, access, true);
-  });
+  registerAppTool(
+    server,
+    "resume_study",
+    {
+      description:
+        "Resume the latest saved study modules and their responses. An empty library is shown honestly when no modules have been saved.",
+      inputSchema: {},
+      annotations: {
+        openWorldHint: false,
+        title: "Resume study",
+        readOnlyHint: true,
+      },
+      _meta: meta,
+    },
+    async () => {
+      const { session } = await store.load();
+      return result(
+        session.modules?.batches.at(-1)?.modules ?? [],
+        session,
+        access,
+        true,
+      );
+    },
+  );
   registerAppTool(
     server,
     "show_module",
     {
       title: "Show a module",
-      annotations: { openWorldHint: false, title: "Show a module", readOnlyHint: true },
+      annotations: {
+        openWorldHint: false,
+        title: "Show a module",
+        readOnlyHint: false,
+        idempotentHint: true,
+        destructiveHint: false,
+      },
       description:
         "Displays a saved module by ID, including saved responses, highlights and note messages. Without a module ID, displays the latest group in order.",
-      inputSchema: { moduleId: z.string().uuid().optional() },
+      inputSchema: {
+        moduleId: z.string().uuid().optional(),
+        continue: z.boolean().optional(),
+        widgetKey: z
+          .string()
+          .regex(/^[0-9a-f]{64}$/)
+          .optional(),
+      },
       _meta: meta,
     },
-    async ({ moduleId }) => {
+    async ({ moduleId, continue: advance, widgetKey }) => {
+      if (advance) {
+        if (
+          !moduleId ||
+          !access?.noteWidgetKey ||
+          widgetKey !== access.noteWidgetKey
+        )
+          throw Error("Open the module to continue.");
+        for (let retries = 0; ; retries++) {
+          const { session, etag } = await store.load();
+          const library = session.modules;
+          const batch: ModuleBatch | undefined = library?.batches.find(
+            (b): boolean => b.modules.some((m) => m.id === moduleId),
+          );
+          const index =
+            batch?.modules.findIndex((m) => m.id === moduleId) ?? -1;
+          if (!library || !batch || index < 0)
+            throw Error("Module unavailable.");
+          const continued: string[] = continuedModules(batch, library.attempts);
+          if (continued.includes(moduleId))
+            return result(batch.modules, session, access);
+          if (
+            batch.modules.slice(0, index).some((m) => !continued.includes(m.id))
+          )
+            throw Error("Continue the previous module first.");
+          if (
+            batch.modules[index].type === "multipleChoice" &&
+            !library.attempts.some((a) => a.moduleId === moduleId)
+          )
+            throw Error("Submit an answer first.");
+          const nextBatch = {
+            ...batch,
+            continuedModuleIds: [...continued, moduleId],
+          };
+          const next = {
+            ...session,
+            modules: {
+              ...library,
+              batches: library.batches.map((b) =>
+                b === batch ? nextBatch : b,
+              ),
+            },
+          };
+          try {
+            await store.save(next, etag);
+            const response = await result(nextBatch.modules, next, access);
+            return {
+              ...response,
+              _meta: {
+                ...response._meta,
+                requestContinuation: index === batch.modules.length - 1,
+              },
+            };
+          } catch (error) {
+            if (!(error instanceof BlobPreconditionFailedError) || retries >= 3)
+              throw error;
+          }
+        }
+      }
       const { session } = await store.load();
       const batches = session.modules?.batches ?? [];
       const modules = moduleId
@@ -261,13 +396,18 @@ export async function answerModule(
   for (let retries = 0; ; retries++) {
     const { session, etag } = await store.load();
     const library = session.modules;
-    const batch = library?.batches.find((b) => b.modules.some((m) => m.id === moduleId));
+    const batch = library?.batches.find((b) =>
+      b.modules.some((m) => m.id === moduleId),
+    );
     const module = batch?.modules.find((m) => m.id === moduleId);
     if (!library || !batch || module?.type !== "multipleChoice")
       throw Error("Question unavailable.");
     const existing = library.attempts.find((a) => a.id === attemptId);
     if (existing) {
-      if (existing.moduleId !== moduleId || existing.choiceIndex !== choiceIndex)
+      if (
+        existing.moduleId !== moduleId ||
+        existing.choiceIndex !== choiceIndex
+      )
         throw Error("Attempt ID already used with a different answer.");
       return result([module], session, access);
     }
@@ -295,11 +435,22 @@ export async function answerModule(
       throw error;
     }
     const reply = await result([module], next, access);
-    const completed = !previous && batch.modules.every((m) =>
-      m.id === moduleId || m.type === "summary" || library.attempts.some((a) => a.moduleId === m.id),
-    );
+    const completed =
+      !previous &&
+      batch.modules.every(
+        (m) =>
+          m.id === moduleId ||
+          m.type === "summary" ||
+          library.attempts.some((a) => a.moduleId === m.id),
+      );
     return completed
-      ? { ...reply, _meta: { ...reply._meta, completedBatch: batch.modules.map((m) => m.id) } }
+      ? {
+          ...reply,
+          _meta: {
+            ...reply._meta,
+            completedBatch: batch.modules.map((m) => m.id),
+          },
+        }
       : reply;
   }
 }

@@ -147,7 +147,11 @@ test("native PDF transfer through discovery, private staging, retry and readback
     if (!tool.annotations.readOnlyHint) {
       assert.equal(tool.annotations.idempotentHint ?? false, tool.name !== "upload_knowledge_source", tool.name);
     }
-    if (tool.name === "reply_to_note") {
+    if (tool.name === "show_module") {
+      assert.equal(tool.annotations.readOnlyHint, false);
+      assert.equal(tool.annotations.idempotentHint, true);
+      assert.equal(tool.annotations.destructiveHint, false);
+    } else if (tool.name === "reply_to_note") {
       assert.equal(tool.annotations.readOnlyHint, false);
       assert.equal(tool.annotations.destructiveHint, false);
       assert.deepEqual(tool._meta.ui.visibility, ["model"]);
