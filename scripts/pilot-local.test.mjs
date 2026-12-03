@@ -53,40 +53,16 @@ async function learner(t, access, html = "") {
   return { connect, store, saved: () => session };
 }
 
-test("a learner can retry a missed question and resume from a new client", async (t) => {
-  const { connect, saved } = await learner(t);
+test("fresh and legacy learners resume without unrelated sample content", async t => {
+  const { connect, store, saved } = await learner(t);
   const call = await connect();
-  const pair = saved().deck[0];
-  const source = [pair.first.quote, pair.retry.quote].join("\n");
-  const chapter = await call("save_chapter", { title: "Pilot", source, pairs: [pair] });
-  const secondTab = await connect();
-  const displayed = await secondTab("resume_study");
-  assert.deepEqual(displayed, chapter);
-  const wrong = {
-    sessionId: chapter.sessionId,
-    step: 0,
-    choice: (pair.first.correct + 1) % pair.first.options.length,
-  };
-  const retry = await call("answer_question", wrong);
-  assert.equal(retry.stem, pair.retry.stem, "a miss should open the follow-up question");
-  assert.deepEqual(await call("answer_question", wrong), retry);
-  assert.deepEqual(saved().answers, [wrong.choice], "a replay should persist one answer");
-  await assert.rejects(
-    secondTab("answer_question", {
-      sessionId: displayed.sessionId,
-      step: displayed.step,
-      choice: pair.first.correct,
-    }),
-    /Answer no longer applies/,
-    "a stale tab must reject a different answer for the same step",
-  );
-  assert.deepEqual(await secondTab("resume_study"), retry);
-  assert.deepEqual(await call("resume_study"), retry);
-  assert.deepEqual(saved().answers, [wrong.choice]);
-  const resume = await connect();
-  assert.deepEqual(await resume("resume_study"), retry);
-  const done = await resume("answer_question", { ...wrong, step: 1, choice: pair.retry.correct });
-  assert.equal(done.complete, true);
+  assert.deepEqual((await call("resume_study")).modules, []);
+  assert.deepEqual(saved().deck, []);
+  const legacy = { title: "Saved chapter", deck: [], answers: [] };
+  await store.save(legacy);
+  assert.deepEqual((await call("resume_study")).modules, []);
+  assert.deepEqual(saved(), legacy);
+  assert.ok(!(await call.listTools()).includes("save_chapter"));
 });
 
 test("a learner can resume a follow-up and their agent can discover the previous mistake", async t => {
@@ -129,7 +105,7 @@ test("a learner can resume a follow-up and their agent can discover the previous
   const followup = { ...question, content: { ...question.content, prompt: "Which year includes one extra day?" } };
   const next = await call("create_modules", { modules: [followup] });
   const fresh = await connect();
-  const resume = await fresh("show_module");
+  const resume = await fresh("resume_study");
   assert.equal(resume.modules[0].id, next.modules[0].id);
   assert.equal(resume.modules[0].attempts.length, 0);
   assert.equal(resume.recentAttempts.length, 1);

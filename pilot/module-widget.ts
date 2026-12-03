@@ -83,7 +83,7 @@ export function mountModules(app: App, root: HTMLElement, connect: () => Promise
   function render(focusModuleId?: string) {
     root.replaceChildren();
     if (!modules.length)
-      root.textContent = "Ask Claude to create a module from your material.";
+      root.textContent = "No study modules have been saved yet. Ask for a Supervisor browser upload link, upload your PDF there, then return to chat. A chat attachment alone does not confirm an upload. Earlier chapter records remain saved but are not displayed as modules.";
     let practice: HTMLElement | undefined;
     let questionIndex = 0;
     const questions = modules.filter(module => module.type === "multipleChoice");

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { sample, type Pair } from "../src/sample.js";
+import { type Pair } from "../src/sample.js";
 const question = z
   .object({
     skill: z.string().min(1).max(200),
@@ -21,7 +21,7 @@ export const chapterInput = {
 };
 export type Session = { title: string; deck: Pair[]; answers: number[]; modules?: import("./modules.js").ModuleLibrary };
 export function initial(): Session {
-  return { title: "A clear nursing handoff", deck: sample, answers: [] };
+  return { title: "", deck: [], answers: [] };
 }
 export function view(s: Session) {
   let index = 0,
