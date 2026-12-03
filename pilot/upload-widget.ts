@@ -1,3 +1,4 @@
+import { actionButton } from "./ui";
 import type { App } from "@modelcontextprotocol/ext-apps";
 import { moduleMessaging } from "./module-messaging";
 
@@ -17,14 +18,8 @@ export function mountUpload(app: App, root: HTMLElement, connect: () => Promise<
   input.type = "file";
   input.accept = ".pdf,application/pdf";
   input.hidden = true;
-  const choose = document.createElement("button");
-  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  icon.setAttribute("viewBox", "0 0 24 24");
-  icon.setAttribute("width", "16");
-  icon.setAttribute("height", "16");
-  icon.setAttribute("aria-hidden", "true");
-  icon.innerHTML = '<path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
-  choose.append(icon, " Choose PDF");
+  const choose = actionButton("Choose PDF", "↑");
+  choose.classList.add("primary");
   choose.disabled = true;
   choose.onclick = () => input.click();
   const status = document.createElement("p");
@@ -56,6 +51,7 @@ export function mountUpload(app: App, root: HTMLElement, connect: () => Promise<
       return;
     }
     busy = true;
+    choose.setAttribute("aria-busy", "true");
     choose.disabled = true;
     status.textContent = "Uploading and checking PDF…";
     try {
@@ -67,6 +63,7 @@ export function mountUpload(app: App, root: HTMLElement, connect: () => Promise<
       status.textContent = (error instanceof Error ? error.message + " " : "") + "Upload not confirmed. Choose the same PDF to retry, or choose another PDF if validation failed.";
     } finally {
       busy = false;
+      choose.removeAttribute("aria-busy");
       choose.disabled = false;
       input.value = "";
     }

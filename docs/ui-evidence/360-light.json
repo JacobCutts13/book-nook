@@ -1,0 +1,19 @@
+{
+  "measurements": {
+    "scoped": true,
+    "font": "Inter, system-ui, sans-serif",
+    "fontLoaded": true,
+    "size": "14px",
+    "theme": "light",
+    "viewport": true
+  },
+  "geometry": {
+    "height": 28,
+    "radius": "6px",
+    "padding": "5px 8px 5px 6px",
+    "keyHeight": "16px",
+    "keySize": "10px"
+  },
+  "multilineHeight": 116,
+  "saveCount": 1
+}

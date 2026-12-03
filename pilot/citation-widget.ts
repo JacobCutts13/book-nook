@@ -1,3 +1,4 @@
+import { actionButton } from "./ui";
 import type { App } from "@modelcontextprotocol/ext-apps";
 export type SourcePreview = { title: string; page: number; excerpt: string };
 
@@ -31,16 +32,7 @@ export function citations(app: App, refs: readonly { anchor?: { page: number } }
     excerpt.textContent = preview?.excerpt || "Exact excerpt unavailable.";
     const status = document.createElement("p");
     status.setAttribute("role", "status");
-    function action(label: string, icon: string) {
-      const button = document.createElement("button");
-      button.type = "button";
-      const glyph = document.createElement("span");
-      glyph.setAttribute("aria-hidden", "true");
-      glyph.textContent = icon;
-      button.append(glyph, " " + label);
-      return button;
-    }
-    const open = action("Open original", "↗");
+    const open = actionButton("Open original", "↗");
     const url = urls?.[index];
     open.disabled = !url || !preview;
     open.onclick = async () => {
@@ -50,7 +42,7 @@ export function citations(app: App, refs: readonly { anchor?: { page: number } }
         if (result.isError) throw Error();
       } catch { status.textContent = "Could not open source. Reopen the module to refresh its link."; }
     };
-    const close = action("Close", "×");
+    const close = actionButton("Close", "×");
     panel.append(title, page, excerpt, open, close, status);
     let restoringFocus = false;
     let pointerFocus = false;

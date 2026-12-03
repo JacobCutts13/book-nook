@@ -2,15 +2,15 @@ html[data-theme="dark"] { color-scheme: dark; }
 html[data-theme="light"] { color-scheme: light; }
 body:has(main[data-modules]) {
   margin: 0;
-  background: light-dark(#f8f8fa, #191a20);
+  background: var(--color-background-secondary, light-dark(#f9f9fc, #121113));
   color: var(--color-text-primary, light-dark(#1f1f28, #eeeef0));
   font: 400 14px/20px var(--font-sans, Inter), system-ui, sans-serif;
   font-feature-settings: "calt", "liga", "ss01", "ss03";
 }
 main[data-modules] {
   --surface: var(--color-background-primary, light-dark(#fff, #1a191b));
-  --line: light-dark(#e7e7ef, #2b292d);
-  --accent: light-dark(#525cdb, #5159e5);
+  --line: var(--color-border-primary, light-dark(#e7e7ef, #2b292d));
+  --accent: var(--color-text-info, light-dark(#525cdb, #a0a7ff));
   max-width: 48rem;
   padding: 12px;
   overflow-wrap: anywhere;
@@ -67,23 +67,10 @@ main[data-modules] :is(button:focus-visible, [tabindex]:focus-visible) { outline
 @media (forced-colors: active) {
   main[data-modules] input { appearance: auto; }
 }
-main[data-modules] .correct { background: light-dark(#f0faf3, #1e3529); border-color: light-dark(#79b88c, #527b60); }
-main[data-modules] .incorrect { background: light-dark(#fff4f4, #3d282c); border-color: light-dark(#d69b9b, #94666c); }
+main[data-modules] .correct { background: var(--color-background-success, light-dark(#f0faf3, #1e3529)); border-color: var(--color-border-success, light-dark(#79b88c, #527b60)); }
+main[data-modules] .incorrect { background: var(--color-background-danger, light-dark(#fff4f4, #3d282c)); border-color: var(--color-border-danger, light-dark(#d69b9b, #94666c)); }
 main[data-modules] p:is(.correct,.incorrect) { border-radius: 8px; padding: 12px; }
 main[data-modules] p:empty { display: none; }
-main[data-modules] button {
-  display: inline-block;
-  width: auto;
-  margin: 8px 6px 0 0;
-  padding: 6px 12px;
-  font: inherit;
-  font-weight: 550;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  cursor: pointer;
-}
-main[data-modules] button.primary { background: light-dark(#30313a, #e6e7ed); color: var(--surface); }
-main[data-modules] button:disabled { opacity: .65; cursor: default; }
 main[data-modules] article {
   margin: 8px 0 16px;
   border: 1px solid var(--line);
@@ -137,9 +124,6 @@ main[data-modules] label.incorrect small { background: light-dark(#fbe1e1, #5636
 .note-editor { margin-block: 0.75rem; }
 .note-editor blockquote { margin: 0 0 .5rem; padding-inline-start: .6rem; border-inline-start: 2px dashed currentColor; }
 .note-editor textarea { display: block; box-sizing: border-box; width: 100%; min-height: 4rem; font: inherit; }
-.note-editor button { margin: .25rem; }
-.note-editor kbd { font-size: .8em; opacity: .75; }
-@media (hover:none) and (pointer:coarse) { .note-editor kbd { display: none; } }
 ::highlight(note-selection) { background: color-mix(in srgb, currentColor 15%, transparent); text-decoration: underline dashed; }
 .note-preview { display: block; font-size: .875rem; overflow-wrap: anywhere; }
 .note-preview[hidden], .note-editor[hidden] { display: none; }
@@ -150,16 +134,14 @@ main[data-modules] .markdown > :first-child { margin-top: 0; }
 main[data-modules] .markdown :is(ul,ol) { padding-inline-start: 24px; margin-block: 12px; }
 main[data-modules] .markdown li > p { margin-block: 4px; }
 main[data-modules] .markdown a { color: var(--accent); }
-main[data-modules] button { min-height: 44px; }
+
 main[data-modules] section:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
 .citations { user-select: none; }
-main[data-modules] .citation-marker { display: inline-flex; align-items: center; justify-content: center; width: 32px; min-width: 32px; min-height: 44px; padding: 0; margin: 0; vertical-align: baseline; border: 0; background: transparent; color: var(--accent); }
+main[data-modules] .citation-marker { display: inline-flex; align-items: center; justify-content: center; width: 24px; min-width: 24px; min-height: 24px; padding: 0; margin: 0; vertical-align: baseline; border: 0; background: transparent; color: var(--accent); }
 .citation-marker::before { content: '[' attr(data-number) ']'; }
 .citation-preview { margin: 0; inset: auto; box-sizing: border-box; width: 32rem; max-width: min(32rem, calc(100vw - 48px)); max-height: calc(100vh - 48px); overflow: auto; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; }
 .citation-preview blockquote { white-space: pre-wrap; margin: 12px 0; }
 
 .citation-preview blockquote { user-select: text; }
 .citation-marker:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
-@media (pointer: coarse) { main[data-modules] .citation-marker { width: 44px; min-width: 44px; } }
-main[data-modules] .citation-preview button { min-height: 44px; }
-main[data-modules] .citation-marker { color: light-dark(#525cdb, #a0a7ff); }
+@media (pointer: coarse) { main[data-modules] .citation-marker { width: 44px; min-width: 44px; min-height: 44px; } }

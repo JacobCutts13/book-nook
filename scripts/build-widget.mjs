@@ -18,5 +18,6 @@ export async function buildWidget() {
 body{font:16px Georgia;color:light-dark(#20392e,#eff5ef);background:light-dark(#fffcf3,#1a191b)}
 html{color-scheme:light dark}main{max-width:40em;margin:auto;padding:12px}
 button{display:block;padding:12px;margin:6px 0;width:100%;text-align:left;color:inherit;background:transparent;border:1px solid}
-${css}</style><main aria-live="polite">Opening Supervisor…</main><script>${source}</script>`;
+${css}
+${readFileSync(new URL("../pilot/ui.css", import.meta.url), "utf8")}</style><main aria-live="polite">Opening Supervisor…</main><script>${source}</script>`;
 }

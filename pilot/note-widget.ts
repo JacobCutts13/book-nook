@@ -1,3 +1,4 @@
+import { actionButton } from "./ui";
 import type { Note, NoteMessage, Passage } from "./notes.js";
 
 export type NoteChange = {
@@ -23,12 +24,7 @@ export function noteWidget(
     action: () => void,
     shortcut?: string,
   ) {
-    const button = document.createElement("button");
-    button.type = "button";
-    const glyph = document.createElement("span");
-    glyph.setAttribute("aria-hidden", "true");
-    glyph.textContent = icon;
-    button.append(glyph, " " + caption);
+    const button = actionButton(caption, icon);
     if (shortcut) {
       const key = document.createElement("kbd");
       key.textContent = shortcut;
@@ -98,16 +94,23 @@ export function noteWidget(
       box.placeholder = "Add a note, or save just the highlight.";
       box.value = drafts.get(key) ?? edit?.body ?? "";
       box.oninput = () => drafts.set(key, box.value);
-      editor.append(box);
+      const composer = document.createElement("div");
+      composer.className = "ui-composer";
+      const toolbar = document.createElement("div");
+      toolbar.className = "ui-toolbar";
+      composer.append(box, toolbar);
+      editor.append(composer);
       const status = document.createElement("span");
       status.setAttribute("role", "status");
       const submit = control(
-        editor,
+        toolbar,
         "Save",
         "✓",
         async () => {
           if (submit.disabled) return;
           saving = true;
+          submit.classList.add("primary");
+      submit.setAttribute("aria-busy", "true");
           box.readOnly = true;
           cancel.disabled = true;
           submit.disabled = true;
@@ -145,6 +148,7 @@ export function noteWidget(
             submit.disabled = false;
           } finally {
             saving = false;
+            submit.removeAttribute("aria-busy");
           }
         },
         mac ? "⌘ ↵" : "Ctrl ↵",
@@ -154,7 +158,7 @@ export function noteWidget(
         mac ? "Meta+Enter" : "Control+Enter",
       );
       const cancel = control(
-        editor,
+        toolbar,
         "Cancel",
         "×",
         () => {

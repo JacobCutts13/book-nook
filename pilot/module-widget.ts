@@ -1,3 +1,4 @@
+import { actionButton } from "./ui";
 import { markdown } from "./markdown";
 import { citations, type SourcePreview } from "./citation-widget";
 import type { App } from "@modelcontextprotocol/ext-apps";
@@ -89,17 +90,7 @@ export function mountModules(
     if (!receivedResult) throw Error("Could not load modules.");
   }
   function button(label: string, parent: HTMLElement, onClick: () => void) {
-    const el = document.createElement("button");
-    const icon = document.createElement("span");
-    icon.setAttribute("aria-hidden", "true");
-    icon.textContent = label.startsWith("Check")
-      ? "✓ "
-      : label.startsWith("Try") || label.startsWith("Reload")
-        ? "↻ "
-        : label.startsWith("Open")
-          ? "↗ "
-          : "";
-    el.append(icon, label);
+    const el = actionButton(label, label.startsWith("Check") ? "✓" : label.startsWith("Try") || label.startsWith("Reload") ? "↻" : "→");
     el.onclick = onClick;
     parent.append(el);
     return el;
@@ -258,6 +249,7 @@ export function mountModules(
             pending.add(module.id);
             choices.disabled = true;
             check.disabled = true;
+            check.setAttribute("aria-busy", "true");
             try {
               const response = await app.callServerTool({
                 name: "answer_question",
@@ -285,7 +277,7 @@ export function mountModules(
               if (!event.repeat) check.click();
             }
           };
-          check.className = "primary";
+          check.classList.add("primary");
           check.disabled = choices.disabled;
         }
         const failure = failures.get(module.id);
@@ -321,6 +313,7 @@ export function mountModules(
             if (continuing.has(module.id)) return;
             continuing.add(module.id);
             advance.disabled = true;
+            advance.setAttribute("aria-busy", "true");
             try {
               const response = await app.callServerTool({
                 name: "show_module",
@@ -368,9 +361,10 @@ export function mountModules(
             } finally {
               continuing.delete(module.id);
               advance.disabled = false;
+              advance.removeAttribute("aria-busy");
             }
           });
-          advance.className = "primary";
+          advance.classList.add("primary");
           advance.disabled = continuing.has(module.id);
         } else if (!next) {
           const footer = document.createElement("footer");

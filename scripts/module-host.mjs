@@ -25,7 +25,7 @@ export async function mountActivity(page, html, toolArgs, result, onCall, onMess
   });
   await page.route("https://learner.test/", route => route.fulfill({
     contentType: "text/html",
-    body: '<iframe title="Supervisor" sandbox="allow-scripts" style="width:100%;height:780px"></iframe>',
+    body: '<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}iframe{display:block;border:0}</style><iframe title="Supervisor" sandbox="allow-scripts" style="width:100%;height:780px"></iframe>',
   }));
   if (onOpenLink) await page.exposeFunction("openSource", onOpenLink);
   if (onMessage) await page.exposeFunction("receiveMessage", onMessage);
