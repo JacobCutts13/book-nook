@@ -353,7 +353,7 @@ export function mountModules(
                 notices.set(
                   module.id,
                   sent
-                    ? "Request sent to chat. Waiting for the next modules."
+                    ? "Request sent to chat. If it appears in the composer, press Send. A tutor reply has not been confirmed."
                     : "These modules are saved. Say “continue” in chat; the host could not confirm the request.",
                 );
                 render();

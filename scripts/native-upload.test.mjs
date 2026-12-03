@@ -357,7 +357,7 @@ test("native PDF transfer through discovery, private staging, retry and readback
       await ui.getByRole("status").filter({ hasText: /fetch/i }).waitFor();
     }
     await ui.locator('input[type="file"]').setInputFiles({ name: "Chapter.pdf", mimeType: "application/pdf", buffer: bytes });
-    await ui.getByText(mode === "accepted" ? /Continuation requested in chat/ : /Could not confirm delivery to chat/).waitFor();
+    await ui.getByText(mode === "accepted" ? /If it appears in the composer, press Send/ : /Could not confirm delivery to chat/).waitFor();
     assert.equal(messages.length, supported ? 1 : 0);
     assert.equal(await ui.locator("html").getAttribute("data-theme"), supported ? "light" : "dark");
     assert.ok(await ui.locator("main").evaluate(el => el.scrollWidth <= el.clientWidth));
