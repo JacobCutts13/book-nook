@@ -1,13 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import {
-  CallToolRequestSchema,
-  ListToolsRequestSchema,
-  ListResourcesRequestSchema,
-  ReadResourceRequestSchema,
-} from "@modelcontextprotocol/sdk/types.js";
+import { createRelay } from "./server.js";
 async function main() {
   const remote = new Client({ name: "supervisor-desktop", version: "0.1.0" });
   await remote.connect(
@@ -20,20 +14,7 @@ async function main() {
       },
     ),
   );
-  const server = new Server(
-    { name: "Supervisor", version: "0.1.0" },
-    { capabilities: { tools: {}, resources: {} } },
-  );
-  server.setRequestHandler(ListToolsRequestSchema, () => remote.listTools());
-  server.setRequestHandler(ListResourcesRequestSchema, () =>
-    remote.listResources(),
-  );
-  server.setRequestHandler(ReadResourceRequestSchema, (r) =>
-    remote.readResource(r.params),
-  );
-  server.setRequestHandler(CallToolRequestSchema, (r) =>
-    remote.callTool(r.params),
-  );
+  const server = createRelay(remote);
   await server.connect(new StdioServerTransport());
 }
 main().catch(() => {
