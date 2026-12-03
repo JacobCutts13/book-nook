@@ -135,7 +135,8 @@ try {
   });
   await call(client, "answer_question", lostAttempt);
   await rejected(client, "answer_question", { ...lostAttempt, choiceIndex: 1 });
-  await frame.getByRole("button", { name: "Open page 3" }).first().click();
+  await frame.getByRole("button", { name: "Source 1", exact: true }).first().click();
+  await frame.getByRole("dialog").getByRole("button", { name: "Open original" }).click();
   await page.waitForFunction(() => Boolean(window.openedSource));
   const evidence = new URL(await page.evaluate(() => window.openedSource));
   await page.close();

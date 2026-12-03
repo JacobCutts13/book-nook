@@ -599,7 +599,11 @@ test("select the second passage, save a note, then reopen the agent reply in a f
   await reopened.getByText("Agent · Compare both occurrences.").waitFor();
   await reopened.locator("mark:not(.unread)").waitFor();
   assert.equal((await fresh("show_module",{moduleId})).notes[0].unread,false);
-  const text = reopened.locator("section p").first();
+  await reopened.getByRole("textbox").press("Escape");
+  await mark.click();
+  await reopened.getByRole("textbox").waitFor();
+  await reopened.getByRole("textbox").press("Escape");
+  const text = reopened.getByText("Study it. Study it.",{exact:true});
   async function selectFirst() {
     await text.focus();
     await text.evaluate(el => {
@@ -638,4 +642,141 @@ test("select the second passage, save a note, then reopen the agent reply in a f
   assert.equal((await afterRead()).unread,false);
   assert.ok(await shared.evaluate(mark => mark.classList.contains("unread")));
   assert.ok(await text.evaluate(el => el.ownerDocument.documentElement.scrollWidth <= innerWidth));
+});
+
+test("citations show only owned PDF text and preserve multiple same-page references", async t => {
+  const { chromium } = await import("playwright-core");
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent('<p style="break-after:page">First page.</p><p>Exact stored passage. Another exact passage.</p>');
+  const bytes = await page.pdf();
+  const userId = randomUUID(), sourceId = randomUUID();
+  let available = true;
+  const storage = {
+    listIds: async who => who === userId && available ? [sourceId] : [],
+    getFile: async (who, id) => who === userId && id === sourceId && available
+      ? { file: { title: "Citation source" }, bytes } : null,
+  };
+  const dir = await mkdtemp(join(process.cwd(), ".pilot-test-"));
+  t.after(() => rm(dir, {recursive:true,force:true}));
+  await build({entryPoints:["pilot/sources.ts"],bundle:true,packages:"external",platform:"node",format:"esm",outdir:dir});
+  const {createSourceAccess} = await import(pathToFileURL(join(dir,"sources.js")));
+  const own = await learner(t, createSourceAccess(userId,"test","https://example.test",storage));
+  const {client} = await own.connect();
+  const refs = [
+    {knowledgeSourceId:sourceId, anchor:{type:"pdf",page:2},snippet:"Exact stored passage."},
+    {knowledgeSourceId:sourceId, anchor:{type:"pdf",page:2},snippet:"Another exact passage."},
+  ];
+  const result = await client.callTool({name:"create_modules",arguments:{modules:[
+    {type:"summary",content:{text:"An authored paraphrase, not source evidence."},knowledgeSourceRefs:refs},
+  ]}});
+  assert.ok(!result.isError);
+  const moduleId = result.structuredContent.modules[0].id;
+  assert.deepEqual(result.structuredContent.modules[0].knowledgeSourceRefs,refs);
+  assert.deepEqual(result._meta.evidencePreviews[moduleId],[
+    {title:"Citation source",page:2,excerpt:"Exact stored passage. Another exact passage."},
+    {title:"Citation source",page:2,excerpt:"Another exact passage."},
+  ]);
+  assert.ok(result._meta.evidenceUrls[moduleId].every(url => new URL(url).hash === "#page=2"));
+  assert.ok(!JSON.stringify(result.content).includes("grant="));
+  assert.ok(!JSON.stringify(result.structuredContent).includes("grant="));
+  // Even a stale module containing another learner's source IDs reveals no evidence.
+  const other = await learner(t,createSourceAccess(randomUUID(),"test","https://example.test",storage));
+  await other.store.save(own.saved());
+  const otherResult = await (await other.connect()).client.callTool({name:"show_module",arguments:{}});
+  assert.deepEqual(otherResult._meta.evidencePreviews[moduleId],[null,null]);
+  assert.deepEqual(otherResult._meta.evidenceUrls[moduleId],[null,null]);
+  available = false;
+  const missing = await client.callTool({name:"show_module",arguments:{}});
+  assert.deepEqual(missing._meta.evidencePreviews[moduleId],[null,null]);
+  assert.deepEqual(missing._meta.evidenceUrls[moduleId],[null,null]);
+});
+
+test("citation previews support keyboard, touch, resizing, themes and source failures without altering passage text", {timeout:60000}, async t => {
+  const { chromium } = await import("playwright-core");
+  const { mountActivity } = await import("./module-host.mjs");
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const html = await buildWidget();
+  const sourceId = randomUUID();
+  const refs = Array.from({length:3}, () => ({knowledgeSourceId:sourceId,anchor:{type:"pdf",page:2}}));
+  const module = {id:randomUUID(),type:"summary",content:{text:"Study it. Study it."},knowledgeSourceRefs:refs,attempts:[]};
+  const result = {content:[],structuredContent:{modules:[module]},_meta:{
+    evidencePreviews:{[module.id]:[{title:"Exact document",page:2,excerpt:"Stored exact text."},{title:"Blank page",page:2,excerpt:""},null]},
+    evidenceUrls:{[module.id]:["https://example.test/original#page=2","https://example.test/original#page=2",null]},
+  }};
+  for (const width of [360,640]) {
+    const page = await browser.newPage({viewport:{width,height:800},hasTouch:true,colorScheme:"dark"});
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    let failOpen = false;
+    const frame = await mountActivity(page,html,{},result,async () => result,undefined,{theme:"light"},async () => ({isError:failOpen}));
+    const first = frame.getByRole("button",{name:"Source 1",exact:true});
+    const second = frame.getByRole("button",{name:"Source 2",exact:true});
+    const third = frame.getByRole("button",{name:"Source 3",exact:true});
+    const dialog = frame.getByRole("dialog");
+    await first.waitFor();
+    const passage = frame.getByText(module.content.text,{exact:true});
+    assert.equal(await passage.evaluate(el => {
+      const range = document.createRange(); range.selectNodeContents(el);
+      const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+      return selection.toString();
+    }),module.content.text);
+    await first.hover();
+    await dialog.waitFor();
+    assert.equal(await dialog.locator("blockquote").textContent(),"Stored exact text.");
+    await page.mouse.move(0,0);
+    await dialog.waitFor({state:"hidden"});
+    await first.focus();
+    await dialog.waitFor();
+    await first.press("Tab");
+    assert.ok(await dialog.getByRole("button",{name:"Open original"}).evaluate(el => document.activeElement === el));
+    await dialog.getByRole("button",{name:"Open original"}).press("Shift+Tab");
+    await first.press("Escape");
+    await dialog.waitFor({state:"hidden"});
+    assert.ok(await first.evaluate(el => document.activeElement === el));
+    await first.press("Enter");
+    assert.ok(await dialog.getByRole("button",{name:"Open original"}).evaluate(el => document.activeElement === el));
+    await second.hover();
+    assert.equal(await dialog.locator("strong").textContent(),"Exact document");
+    await dialog.getByRole("button",{name:"Open original"}).click();
+    await page.waitForFunction(() => Boolean(window.openedSource));
+    assert.equal(await page.evaluate(() => window.openedSource),"https://example.test/original#page=2");
+    failOpen = true;
+    await dialog.getByRole("button",{name:"Open original"}).click();
+    await dialog.getByRole("status").filter({hasText:"Could not open source"}).waitFor();
+    for (const theme of ["dark","light"]) {
+      await page.evaluate(theme => window.changeTheme(theme),theme);
+      await page.waitForTimeout(30);
+      assert.equal(await first.evaluate(el => el.ownerDocument.documentElement.dataset.theme),theme);
+      const bounds = await dialog.boundingBox();
+      assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width);
+      assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= 800);
+      const colors = await dialog.evaluate(el => ({bg:getComputedStyle(el).backgroundColor,fg:getComputedStyle(el).color}));
+      assert.notEqual(colors.bg,colors.fg);
+    }
+    await page.setViewportSize({width:width===360?640:360,height:400});
+    await page.locator("iframe").evaluate(el => { el.style.height = "380px"; });
+    const bounds = await dialog.boundingBox();
+    assert.ok(bounds.width <= page.viewportSize().width && bounds.height <= 400);
+    await dialog.getByRole("button",{name:"Close",exact:true}).focus();
+    await dialog.getByRole("button",{name:"Close",exact:true}).press("Escape");
+    await dialog.waitFor({state:"hidden"});
+    assert.ok(await first.evaluate(el => document.activeElement === el));
+    await second.tap();
+    assert.equal(await dialog.locator("blockquote").textContent(),"Exact excerpt unavailable.");
+    assert.ok(await dialog.getByRole("button",{name:"Open original"}).isEnabled());
+    const size = await second.boundingBox();
+    assert.ok(size.width>=44 && size.height>=44);
+    await dialog.getByRole("button",{name:"Close",exact:true}).tap();
+    await third.tap();
+    assert.equal(await dialog.locator("strong").textContent(),"Source unavailable");
+    assert.ok(await dialog.getByRole("button",{name:"Open original"}).isDisabled());
+    assert.ok(await dialog.getByRole("button",{name:"Close",exact:true}).evaluate(el => document.activeElement === el));
+    await dialog.getByRole("button",{name:"Close",exact:true}).tap();
+    assert.equal(await passage.textContent(),module.content.text);
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
 });

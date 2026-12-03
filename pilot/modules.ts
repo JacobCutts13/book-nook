@@ -109,23 +109,32 @@ async function result(
     modules: modules.map((m) => present(m, attempts)),
     ...(includeHistory && { recentAttempts: recentAttempts(library) }),
   };
-  const evidenceUrls = Object.fromEntries(
-    modules.map((m) => [
-      m.id,
-      m.knowledgeSourceRefs.map((ref) =>
-        access?.evidenceUrl(ref.knowledgeSourceId, ref.anchor?.page),
-      ),
-    ]),
-  );
+  // Cache only within this authenticated response; never share sources across users.
+  const pages = new Map<string, ReturnType<SourceAccess["readPages"]>>();
   const evidencePreviews = Object.fromEntries(await Promise.all(modules.map(async m => [
     m.id, await Promise.all(m.knowledgeSourceRefs.map(async ref => {
       if (!access) return null;
       try {
-        const source = await access.readPages(ref.knowledgeSourceId, ref.anchor?.page ?? 1);
-        return { title: source.title, page: source.pages[0]?.page, excerpt: source.pages[0]?.text.slice(0, 1200) ?? "" };
+        const page = ref.anchor?.page ?? 1;
+        const key = ref.knowledgeSourceId + ":" + page;
+        let reading = pages.get(key);
+        if (!reading) {
+          reading = access.readPages(ref.knowledgeSourceId, page);
+          pages.set(key, reading);
+        }
+        const source = await reading;
+        const text = source.pages.find(p => p.page === page)?.text;
+        if (text === undefined) return null;
+        // A stored snippet may locate an excerpt, but only source text is displayed.
+        const start = ref.snippet ? Math.max(0, text.indexOf(ref.snippet)) : 0;
+        return { title: source.title, page, excerpt: text.slice(start, start + 1200) };
       } catch { return null; }
     })),
   ])));
+  const evidenceUrls = Object.fromEntries(modules.map(m => [
+    m.id, m.knowledgeSourceRefs.map((ref, index) => evidencePreviews[m.id]?.[index]
+      ? access?.evidenceUrl(ref.knowledgeSourceId, ref.anchor?.page) : null),
+  ]));
   return {
     _meta: { evidencePreviews, evidenceUrls, ...(notes && {noteWidgetKey: access?.noteWidgetKey}) },
     structuredContent: snapshot,

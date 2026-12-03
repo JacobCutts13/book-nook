@@ -98,8 +98,11 @@ export function mountModules(app: App, root: HTMLElement, connect: () => Promise
     for (const module of modules) {
       const card = document.createElement("section");
       const heading = document.createElement("h2");
-      heading.textContent =
-        module.type === "summary" ? "Summary" : module.content.prompt;
+      const prompt = document.createElement("span");
+      prompt.textContent = module.type === "summary" ? "Summary" : module.content.prompt;
+      heading.append(prompt);
+      heading.setAttribute("aria-label", prompt.textContent);
+      let citationPassage: HTMLElement = prompt;
       if (module.type === "summary" || !practice) {
         const panel = document.createElement("article");
         const header = document.createElement("header");
@@ -123,7 +126,7 @@ export function mountModules(app: App, root: HTMLElement, connect: () => Promise
         const position = document.createElement("small");
         position.textContent = ++questionIndex + " of " + questions.length;
         card.append(position, heading);
-        passage(heading, module.id, "prompt");
+        passage(prompt, module.id, "prompt");
       }
       if (module.id === focusModuleId) {
         heading.tabIndex = -1;
@@ -132,9 +135,12 @@ export function mountModules(app: App, root: HTMLElement, connect: () => Promise
       const status = document.createElement("p");
       status.setAttribute("role", "status");
       if (module.type === "summary") {
-        const text = document.createElement("p");
+        const paragraph = document.createElement("p");
+        const text = document.createElement("span");
         text.textContent = module.content.text;
-        card.append(text);
+        paragraph.append(text);
+        card.append(paragraph);
+        citationPassage = text;
         passage(text, module.id, "text");
         const footer = document.createElement("footer");
         card.append(footer);
@@ -306,11 +312,7 @@ export function mountModules(app: App, root: HTMLElement, connect: () => Promise
         message.append(detail);
         card.append(message);
       }
-      const content = module.type === "summary" ? card.querySelector("p") : heading;
-      if (content) {
-        content.style.display = "inline";
-        content.after(citations(app, module.knowledgeSourceRefs, evidencePreviews.get(module.id), evidenceUrls.get(module.id)));
-      }
+      citationPassage.after(citations(app, module.knowledgeSourceRefs, evidencePreviews.get(module.id), evidenceUrls.get(module.id)));
     }
   }
   app.ontoolresult = (r) => {

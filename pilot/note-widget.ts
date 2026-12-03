@@ -295,6 +295,11 @@ export function noteWidget(
       clearTimeout(timer);
       touch?.abort();
     };
+    el.onpointermove = (e) => {
+      // Finish a drag at adjacent citations without retargeting simple highlight clicks.
+      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4)
+        el.setPointerCapture(e.pointerId);
+    };
     el.onpointerup = (e) => {
       if (e.pointerType !== "touch") {
         if (

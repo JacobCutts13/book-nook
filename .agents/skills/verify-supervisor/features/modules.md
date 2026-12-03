@@ -27,3 +27,11 @@ For passage notes, apply the search and notes SQL files to disposable PostgreSQL
 ## Resume compatibility
 
 `resume_study` and `show_module` display the latest saved modules using the same renderer, including notes and attempts. A fresh or failed-upload session has an empty module library and browser-upload guidance; it never receives sample nursing material. `save_chapter` is retired. Existing chapter decks and answers remain stored unchanged, and old answer requests remain compatible, but chapter quizzes are no longer rendered. No source references are fabricated to migrate them.
+
+## Module source citations
+
+At the end of the summary or question prompt, hover or focus a numbered source marker for a preview; click or tap to keep it open. Tab reaches **Open original** and **Close**; Escape closes and returns focus. The preview shows the document title, physical page and up to 1,200 characters taken directly from that stored PDF page. A validated stored snippet locates the excerpt when present; module prose is never used as evidence. Blank excerpts and inaccessible sources have explicit unavailable states. Original-link failures stay in the preview. Multiple references, including references to the same page, remain separate markers.
+
+`npm test` covers owned PDF provenance, duplicate-page references, stale foreign source IDs, deleted sources, widget-only signed links, keyboard focus/Tab/Escape, hover versus persistent previews, touch targets, 360/640 px, host theme changes, resized host frames, missing excerpts and failed link opening. With disposable PostgreSQL, the repeated-passage note test verifies offsets 10–19, copied quote, mouse/keyboard highlight reopening, unread replies and a fresh MCP session with citation controls present. `npm run test:mvp` additionally downloads the signed original and checks page 3 and the original PDF bytes; it requires the deployment signing key and a deployed revision containing these changes.
+
+For Markdown integration, render citations as siblings of the note-bound text span, inside the content block, never inside the text used for passage offsets. The metadata maps `evidencePreviews` and `evidenceUrls` use module ID and existing reference order. Citation controls have no text nodes containing their number, so the visual decoration does not enter copied passage text.
