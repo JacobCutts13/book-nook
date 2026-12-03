@@ -20,6 +20,7 @@ export function mountModules(
   let noteRevision = 0;
   let continued = new Set<string>();
   const continuing = new Set<string>();
+  const savedAnswers = new Set<string>();
   const waitingForFeedback = new Set<string>();
   let navigation = 0;
   root.addEventListener("pointerdown", () => navigation++);
@@ -53,6 +54,11 @@ export function mountModules(
   const evidenceUrls = new Map<string, (string | null)[]>();
   function rememberLinks(meta?: Record<string, unknown>) {
     if (typeof meta?.noteWidgetKey === "string") widgetKey = meta.noteWidgetKey;
+    if (meta?.grading && typeof meta.grading === "object") {
+      for (const [id, value] of Object.entries(meta.grading)) {
+        if (value && typeof value === "object" && "correctIndex" in value && typeof value.correctIndex === "number" && "rationale" in value && typeof value.rationale === "string") grading.set(id, { correctIndex: value.correctIndex, rationale: value.rationale });
+      }
+    }
     const previews = meta?.evidencePreviews;
     if (previews && typeof previews === "object") {
       for (const [id, values] of Object.entries(previews)) {
@@ -65,6 +71,8 @@ export function mountModules(
       if (Array.isArray(links)) evidenceUrls.set(id, links);
     }
   }
+  const grading = new Map<string, { correctIndex: number; rationale: string }>();
+  const retries = new Map<string, () => Promise<void>>();
   const selections = new Map<string, number>();
   const pending = new Set<string>();
   const failures = new Map<string, string>();
@@ -119,7 +127,7 @@ export function mountModules(
     );
     failures.delete(moduleId);
     selections.delete(moduleId);
-    render(moduleId);
+    render(grading.has(moduleId) ? undefined : moduleId);
   }
   let deferredRender: ReturnType<typeof setTimeout> | undefined;
   function render(focusModuleId?: string) {
@@ -202,20 +210,26 @@ export function mountModules(
         choices.disabled =
           Boolean(graded) || pending.has(module.id) || failures.has(module.id);
         card.append(choices);
+        let submitAnswer: () => Promise<void> = async () => {};
         module.content.choices.forEach((text, index) => {
-          const row = document.createElement("label");
-          const radio = document.createElement("input");
-          radio.type = "radio";
-          radio.name = module.id;
-          radio.checked =
-            index === (graded?.choiceIndex ?? selections.get(module.id));
-          radio.onchange = () => {
+          const row = document.createElement("div");
+          row.setAttribute("role", "button");
+          row.tabIndex = choices.disabled ? -1 : 0;
+          row.setAttribute("aria-disabled", String(choices.disabled));
+          const submit = () => {
+            if (choices.disabled || getSelection()?.toString()) return;
             selections.set(module.id, index);
-            status.textContent = "";
+            void submitAnswer();
+          };
+          row.onclick = submit;
+          row.onkeydown = event => {
+            if ((event.key === "Enter" || event.key === " ") && !event.repeat && !getSelection()?.toString()) {
+              event.preventDefault(); submit();
+            }
           };
           const label = document.createElement("span");
           label.textContent = text;
-          row.append(radio, label);
+          row.append(label);
           if (
             graded &&
             (index === graded.correctIndex || index === graded.choiceIndex)
@@ -230,6 +244,9 @@ export function mountModules(
           passage(label, module.id, ("choice" + index) as Passage["field"]);
         });
         card.append(status);
+        if (pending.has(module.id)) {
+          const saving = document.createElement("p"); saving.setAttribute("role", "status"); saving.textContent = "Saving answer…"; card.append(saving);
+        }
         if (graded) {
           status.className = graded.correct ? "correct" : "incorrect";
           status.textContent = graded.correct
@@ -244,7 +261,7 @@ export function mountModules(
             status.focus();
           }
         } else {
-          const check = button("Check answer", card, async () => {
+          submitAnswer = async () => {
             if (pending.has(module.id)) return;
             const choiceIndex = selections.get(module.id);
             if (choiceIndex === undefined) {
@@ -255,26 +272,42 @@ export function mountModules(
             const attemptId = crypto.randomUUID();
             pending.add(module.id);
             choices.disabled = true;
-            check.disabled = true;
-            check.setAttribute("aria-busy", "true");
+
             status.textContent = "Saving answer…";
-            try {
+            const local = widgetKey ? grading.get(module.id) : undefined;
+            const next = modules[modules.indexOf(module) + 1];
+            if (local) {
+              module.attempts.push({ id: attemptId, moduleId: module.id, attemptedAt: new Date().toISOString(), choiceIndex, correctIndex: local.correctIndex, rationale: local.rationale, correct: choiceIndex === local.correctIndex });
+              waitingForFeedback.add(module.id);
+              render();
+              const reveal = () => {
+                if (!root.isConnected) return;
+                if (root.querySelector(".note-editor:not([hidden])")) { setTimeout(reveal, 100); return; }
+                if (next) {
+                  continued.add(module.id); waitingForFeedback.delete(module.id); render();
+                  root.querySelector<HTMLElement>('[data-module-id="' + next.id + '"]')?.classList.add("module-reveal");
+                }
+              };
+              setTimeout(reveal, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650);
+            }
+            const save = async () => {
+              pending.add(module.id); failures.delete(module.id); render();
+              try {
               const response = await app.callServerTool({
                 name: "answer_question",
-                arguments: {
-                  moduleId: module.id,
-                  attemptId,
-                  choiceIndex,
-                },
+                arguments: { moduleId: module.id, attemptId, choiceIndex, ...(local && { continue: true, widgetKey }) },
               });
               pending.delete(module.id);
-              waitingForFeedback.add(module.id);
               applyAnswer(response, module.id);
+              retries.delete(module.id);
+              if (local) savedAnswers.add(module.id);
+              if (local && next) return;
+              waitingForFeedback.add(module.id);
               const feedbackNavigation = navigation;
               const feedbackFocus = document.activeElement;
               const advanceAfterFeedback = () => {
                 if (!root.isConnected || continued.has(module.id)) { waitingForFeedback.delete(module.id); return; }
-                if (root.querySelector(".note-editor:not([hidden])")) {
+                if (pending.size || failures.size || root.querySelector(".note-editor:not([hidden])")) {
                   setTimeout(advanceAfterFeedback, 250);
                   return;
                 }
@@ -294,18 +327,10 @@ export function mountModules(
               failures.set(module.id, "Could not confirm the saved answer.");
               render(module.id);
             }
-          });
-          choices.onkeydown = (event) => {
-            if (
-              event.key === "Enter" &&
-              event.target instanceof HTMLInputElement
-            ) {
-              event.preventDefault();
-              if (!event.repeat) check.click();
-            }
+            };
+            retries.set(module.id, save);
+            await save();
           };
-          check.classList.add("primary");
-          check.disabled = choices.disabled;
         }
         const failure = failures.get(module.id);
         if (failure) {
@@ -313,6 +338,7 @@ export function mountModules(
           message.setAttribute("role", "status");
           message.textContent = failure;
           card.append(message);
+          if (retries.has(module.id)) button("Retry saving answer", card, () => { void retries.get(module.id)?.(); });
           button("Reload saved progress", card, async () => {
             const progressNavigation = navigation;
             const progressNoteRevision = noteRevision;
@@ -347,10 +373,12 @@ export function mountModules(
             const progressNavigation = navigation;
             const progressNoteRevision = noteRevision;
             try {
-              const response = await app.callServerTool({
-                name: "show_module",
-                arguments: { moduleId: module.id, continue: true, widgetKey },
-              });
+              const response = savedAnswers.has(module.id)
+                ? { structuredContent: { modules, continuedModuleIds: [...continued, module.id] }, _meta: { requestContinuation: !next }, isError: false }
+                : await app.callServerTool({
+                  name: "show_module",
+                  arguments: { moduleId: module.id, continue: true, widgetKey },
+                });
               rememberLinks(response._meta);
               if (response.isError) throw Error();
               notices.delete(module.id);

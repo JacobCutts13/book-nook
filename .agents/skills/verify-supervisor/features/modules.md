@@ -45,3 +45,9 @@ Questions save and render their grade, correct answer and rationale before a 650
 `module-interactions.test.mjs` exercises the production bundle through AppBridge at 360/640 in both themes: every note field, raw Markdown anchors with visible quotes, unchanged section geometry, viewport clamping, Undo, overlapping unread acknowledgements, copy and draft protection. It gates delayed answer saves and measures grade-to-advance ordering for correct/incorrect answers and reduced motion. `pilot-local.test.mjs` covers real MCP lost responses, fresh sessions and final host handoff; PostgreSQL runs must have zero skips. Citation excerpts scroll within a bounded explicit-activation popover.
 
 `progression-note-race.test.mjs` checks delayed progress success/failure while editing notes, preserving drafts and Undo, and eventual reveal or retry after closing or saving.
+
+### Immediate answer feedback
+
+Choice rows submit on click, Enter or Space; there are no radio circles or separate Check answer action. Selecting passage text still opens notes without submitting. Widget-only grading metadata supplies immediate feedback while `Saving answer…` remains visible. The next card reveals after the feedback dwell independently of persistence, except while a note editor is open. A failed acknowledgement offers `Retry saving answer` with the same attempt ID. Fresh resume uses server-persisted attempts and progression. Final chat continuation waits for outstanding saves and retains the existing composer-Send wording.
+
+Run `node --test scripts/answer-latency.test.mjs` for gated persistence, rapid answers and lost-response retry behavior. The server idempotency and fresh-resume case lives in `scripts/pilot-local.test.mjs`. Run `node scripts/benchmark-interactions.mjs` separately from tests/builds for the synthetic AppBridge timing report. Actual Claude-host latency is unmeasured by this harness.

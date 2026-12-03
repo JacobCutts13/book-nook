@@ -20,7 +20,7 @@ for (const width of [360,640]) for (const theme of ['light','dark']) {
       const note = {id:args.noteId,...args.passage,messages:args.message?[{...args.message,author:'user'}]:[],unread:false};
       notes.push(note); return {content:[],structuredContent:{note}};
     },undefined,{theme});
-    const targets = ['div.markdown h3','div.markdown p','div.markdown li','h2 .markdown','label .markdown','p[role=status] > .markdown'];
+    const targets = ['div.markdown h3','div.markdown p','div.markdown li','h2 .markdown','[role=button] .markdown','p[role=status] > .markdown'];
     for (const selector of targets) {
       const field = frame.locator(selector).first(); await field.waitFor(); await field.scrollIntoViewIfNeeded();
       const geometry = await frame.locator('section').evaluateAll(els => els.map(el=>el.getBoundingClientRect().height));
@@ -55,7 +55,7 @@ for (const width of [360,640]) for (const theme of ['light','dark']) {
     assert.equal(writes.length,6);
     assert.deepEqual(new Set(writes.map(w=>w.passage.field)),new Set(['text','prompt','choice0','rationale']));
     assert.ok(writes.some(w=>w.passage.quote.includes('**')),'persistence retains Markdown offsets');
-    assert.equal(await frame.getByRole('radio').first().isChecked(),true);
+    assert.equal(await frame.getByRole('radio').count(),0);
   });
 }
 
@@ -75,11 +75,9 @@ for (const [correct,reduced] of [[true,false],[false,false],[true,true]]) test(`
     }
     if(args.continue){advanceCalls++;advanceAt=performance.now();continued.push('q');}return snapshot();
   });
-  await frame.getByRole('radio',{name:correct?'A':'B',exact:true}).check();
-  await frame.getByRole('button',{name:'Check answer',exact:true}).click();
+  await frame.getByRole('button',{name:correct?'A':'B',exact:true}).click();
   await frame.getByText('Saving answer…',{exact:true}).waitFor();
   assert.equal(await frame.getByText('Next saved module',{exact:true}).count(),0);
-  assert.equal(await frame.getByRole('button',{name:'Check answer',exact:true}).isDisabled(),true);
   resolveAnswer();
   await frame.getByText('Saved rationale',{exact:true}).waitFor();
   if (!reduced && correct) {
@@ -145,13 +143,13 @@ test('dragging an ungraded choice opens a note without selecting the radio',asyn
   const page=await browser.newPage({viewport:{width:360,height:800}});page.setDefaultTimeout(5000);
   const result={content:[],structuredContent:{modules:[{id:'q',type:'multipleChoice',content:{prompt:'Choose an answer',choices:['Select these words','Another choice']},attempts:[],knowledgeSourceRefs:[]}]},_meta:{noteWidgetKey:'a'.repeat(64)}};
   const frame=await mountActivity(page,await buildWidget(),{},result,async ()=>result);
-  const label=frame.locator('label .markdown').first();await label.waitFor();
+  const label=frame.locator('[role=button] .markdown').first();await label.waitFor();
   const bounds=await label.boundingBox();
   await page.mouse.move(bounds.x+2,bounds.y+bounds.height/2);
   await page.mouse.down();await page.mouse.move(bounds.x+bounds.width-2,bounds.y+bounds.height/2,{steps:12});await page.mouse.up();
   await frame.getByRole('textbox').waitFor();
-  assert.equal(await frame.getByRole('radio').first().isChecked(),false);
+  assert.equal(await frame.getByRole('radio').count(),0);
   await frame.getByRole('textbox').press('Escape');
-  await frame.getByRole('radio').first().check();
-  assert.equal(await frame.getByRole('radio').first().isChecked(),true);
+  await frame.locator('fieldset [role=button]').first().click();
+  assert.equal(await frame.getByRole('radio').count(),0);
 });

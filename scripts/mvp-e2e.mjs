@@ -126,8 +126,7 @@ try {
   assert.equal(await frame.getByRole("heading", { name: "Summary", exact: true }).count(), 1);
   assert.equal(await frame.getByRole("heading", { name: prompt, exact: true }).count(), 1);
   assert.equal(await frame.getByText(rationale, { exact: false }).count(), 0);
-  await frame.getByRole("radio", { name: "365", exact: true }).check();
-  await frame.getByRole("button", { name: "Check answer" }).click();
+  await frame.getByRole("button", { name: "365", exact: true }).click();
   const reload = frame.getByRole("button", { name: "Reload saved progress" });
   await reload.waitFor();
   assert.ok(lostAttempt, answerError ?? "The selected answer must be saved before simulating a lost response");

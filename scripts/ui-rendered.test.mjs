@@ -222,11 +222,7 @@ for (const theme of ['light', 'dark']) test(`grading retains feedback without le
     }
     return snapshot();
   }, undefined, { theme });
-  const check = frame.getByRole('button', { name: 'Check answer', exact: true });
-  await check.click();
-  await frame.getByText('Choose an answer, then check it.').waitFor();
-  await frame.getByRole('radio', { name: 'Unsupported guess', exact: true }).check();
-  await check.click();
+  await frame.getByRole('button', { name: 'Unsupported guess', exact: true }).click();
   await frame.getByText('Your answer', { exact: true }).waitFor();
   await frame.getByText('Correct answer', { exact: true }).waitFor();
   assert.equal(await frame.getByRole('button', { name: 'Try again', exact: true }).count(), 0);

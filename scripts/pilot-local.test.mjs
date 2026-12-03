@@ -345,8 +345,7 @@ test("Continue reveals one module, survives lost replies and fresh resume, and r
   assert.equal(await frame.locator("section").count(), 2);
   assert.ok(await frame.locator("section").last().evaluate(el => el === document.activeElement));
   assert.equal(await frame.getByRole("button", { name: "Continue →", exact: true }).count(), 0);
-  await frame.getByRole("radio", { name: "B", exact: true }).check();
-  await frame.getByRole("button", { name: "Check answer", exact: true }).dblclick();
+  await frame.getByRole("button", { name: "B", exact: true }).click();
   await frame.getByText("Could not confirm the saved answer.").waitFor();
   await frame.getByRole("button", { name: "Reload saved progress", exact: true }).click();
   await frame.getByText("Answer: A. Saved feedback.").waitFor();
@@ -366,8 +365,7 @@ test("Continue reveals one module, survives lost replies and fresh resume, and r
   await reopened.frame.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   assert.equal(await reopened.page.evaluate(() => window.openedSource), "https://example.test/file");
   const second = reopened.frame.locator("section").last();
-  await second.getByRole("radio", { name: "A", exact: true }).check();
-  await second.getByRole("button", { name: "Check answer", exact: true }).click();
+  await second.getByRole("button", { name: "A", exact: true }).click();
   await second.getByText("Correct. Saved feedback.").waitFor();
   assert.equal(await second.getByRole("button", { name: "Continue →", exact: true }).count(), 0);
   await reopened.frame.getByText(/If it appears in the composer, press Send/).waitFor();
@@ -384,7 +382,7 @@ test("Continue reveals one module, survives lost replies and fresh resume, and r
   await page.close();
 });
 
-test("radio cards wrap and retain the selection and saved grade across host theme changes", { timeout: 60000 }, async t => {
+test("choice actions wrap and retain the saved grade across host theme changes", { timeout: 60000 }, async t => {
   const { chromium } = await import("playwright-core");
   const { mountActivity } = await import("./module-host.mjs");
   const { connect } = await learner(t, { validateRefs: async () => {}, readPages: async () => ({ title: "Source", pages: [{ page: 3, text: "Stored source passage" }] }), evidenceUrl: () => "https://example.test/file" }, await buildWidget());
@@ -404,35 +402,20 @@ test("radio cards wrap and retain the selection and saved grade across host them
       {}, await client.callTool({ name: "resume_study", arguments: {} }), request => client.callTool(request), undefined, { theme: initialTheme });
     await page.locator("iframe").evaluate((element, width) => element.style.width = width + "px", width);
     const background = { dark: "rgb(26, 25, 27)", light: "rgb(255, 255, 255)" };
-    const row = frame.locator("label").first();
+    const row = frame.locator("[role=button]").first();
     const checkTheme = async theme => {
       await frame.locator('html[data-theme="' + theme + '"]').waitFor();
       assert.equal(await frame.locator("section").evaluate(el => getComputedStyle(el).backgroundColor), background[theme]);
     };
     await checkTheme(initialTheme);
-    await frame.getByRole("button", { name: "Check answer" }).click();
-    await frame.getByText("Choose an answer, then check it.").waitFor();
-    const radio = frame.getByRole("radio").first();
-    await radio.press("Space");
-    await radio.press("ArrowDown");
-    await frame.getByRole("radio").last().press("ArrowUp");
+    const action = frame.locator('fieldset [role=button]').first();
+    await action.press("Space");
+    await frame.getByText("Correct. The separate device retains a copy.").waitFor();
     await page.evaluate(theme => window.changeTheme(theme), otherTheme);
     await checkTheme(otherTheme);
-    assert.ok(await radio.isChecked());
-    assert.equal(await row.evaluate(el => getComputedStyle(el).padding), "16px");
-    assert.equal(await row.evaluate(el => getComputedStyle(el).backgroundColor),
-      otherTheme === "dark" ? "rgb(28, 33, 78)" : "rgb(238, 242, 255)");
     assert.ok(await row.evaluate(el => el.ownerDocument.documentElement.scrollWidth <= innerWidth));
     const saved = () => client.callTool({ name: "show_module", arguments: { moduleId: created.structuredContent.modules[0].id } });
-    assert.equal((await saved()).structuredContent.modules[0].attempts.length, 0);
-    await radio.press("Enter");
-    const verdict = frame.getByText("Correct. The separate device retains a copy.");
-    await verdict.waitFor();
-    assert.ok(await verdict.evaluate(el => el === el.ownerDocument.activeElement));
-    await page.evaluate(theme => window.changeTheme(theme), initialTheme);
-    await checkTheme(initialTheme);
-    assert.ok(await radio.isChecked());
-    assert.ok(await radio.isDisabled());
+    await frame.getByText("Saving answer…", {exact:true}).waitFor({state:'hidden'});
     assert.equal((await saved()).structuredContent.modules[0].attempts.length, 1);
     const fallback = await browser.newPage({ colorScheme: otherTheme });
     const osFrame = await mountActivity(fallback, (await client.readResource({ uri: "ui://supervisor/modules.html" })).contents[0].text,
@@ -853,4 +836,21 @@ test("citation previews support keyboard, touch, resizing, themes and source fai
     assert.deepEqual(errors,[]);
     await page.close();
   }
+});
+
+test('widget answer atomically persists progress and safely replays a lost acknowledgement',async t=>{
+ const key='a'.repeat(64);
+ const {connect,store}=await learner(t,{noteWidgetKey:key,validateRefs:async()=>{},evidenceUrl:()=>null});
+ const call=await connect();
+ const created=await call('create_modules',{modules:[{type:'multipleChoice',content:{prompt:'Synthetic',choices:['A','B'],correctIndex:0,rationale:'Because'},knowledgeSourceRefs:[{knowledgeSourceId:randomUUID()}]}]});
+ const args={moduleId:created.modules[0].id,attemptId:randomUUID(),choiceIndex:1,continue:true,widgetKey:key};
+ const denied=await call.client.callTool({name:'answer_question',arguments:{...args,widgetKey:'b'.repeat(64)}});assert.equal(denied.isError,true);
+ const before=(await store.load()).etag;
+ const result=await call.client.callTool({name:'answer_question',arguments:args});assert.ok(!result.isError);
+ assert.equal(result.structuredContent.modules[0].attempts[0].correct,false);
+ assert.equal(result._meta?.evidencePreviews,undefined);
+ const saved=(await store.load()).etag;assert.notEqual(saved,before);
+ await call('answer_question',args);assert.equal((await store.load()).etag,saved);
+ const fresh=await connect();const resumed=await fresh('resume_study');
+ assert.deepEqual(resumed.continuedModuleIds,[args.moduleId]);assert.equal(resumed.modules[0].attempts.length,1);
 });

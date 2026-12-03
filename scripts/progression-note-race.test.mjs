@@ -23,11 +23,9 @@ for (const save of [false,true]) test(`delayed progression preserves note draft 
     }
     if(args.continue){advanceCalls++;advanceAt=performance.now();await progressGate;if(failed)return {isError:true,content:[]};continued.push('q');}return snapshot();
   });
-  await frame.getByRole('radio',{name:correct?'A':'B',exact:true}).check();
-  await frame.getByRole('button',{name:'Check answer',exact:true}).click();
+  await frame.getByRole('button',{name:correct?'A':'B',exact:true}).click();
   await frame.getByText('Saving answer…',{exact:true}).waitFor();
   assert.equal(await frame.getByText('Next saved module',{exact:true}).count(),0);
-  assert.equal(await frame.getByRole('button',{name:'Check answer',exact:true}).isDisabled(),true);
   resolveAnswer();
   await frame.getByText('Saved rationale',{exact:true}).waitFor();
   while (!advanceCalls) await page.waitForTimeout(20);

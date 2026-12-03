@@ -157,6 +157,7 @@ async function result(
   ]));
   return {
     _meta: {
+      grading: Object.fromEntries(modules.filter(m => m.type === "multipleChoice").map(m => [m.id, m.type === "multipleChoice" ? { correctIndex: m.content.correctIndex, rationale: m.content.rationale } : undefined])),
       evidencePreviews,
       evidenceUrls,
       ...(access?.noteWidgetKey && { noteWidgetKey: access.noteWidgetKey }),
@@ -381,6 +382,8 @@ export const moduleAnswer = z
     attemptId: z.string().uuid(),
     choiceIndex: z.number().int().nonnegative(),
     previousAttemptId: z.string().uuid().optional(),
+    continue: z.boolean().optional(),
+    widgetKey: z.string().optional(),
   })
   .strict();
 export async function answerModule(
@@ -391,10 +394,22 @@ export async function answerModule(
     attemptId,
     choiceIndex,
     previousAttemptId,
+    continue: advance,
+    widgetKey,
   }: z.infer<typeof moduleAnswer>,
 ) {
+  if (advance && (!access?.noteWidgetKey || widgetKey !== access.noteWidgetKey)) throw Error("Widget unavailable.");
+  const timings = { correlationId: attemptId, loadMs: 0, saveMs: 0 };
+  const replyFor = async (module: Module, session: Session) => {
+    const response = advance
+      ? { content: [{ type: "text" as const, text: "Answer saved." }], structuredContent: { modules: [present(module, session.modules?.attempts ?? [])] }, _meta: {} }
+      : await result([module], session, access);
+    return { ...response, _meta: { ...response._meta, timings } };
+  };
   for (let retries = 0; ; retries++) {
+    const loadStarted = performance.now();
     const { session, etag } = await store.load();
+    timings.loadMs += performance.now() - loadStarted;
     const library = session.modules;
     const batch = library?.batches.find((b) =>
       b.modules.some((m) => m.id === moduleId),
@@ -409,7 +424,7 @@ export async function answerModule(
         existing.choiceIndex !== choiceIndex
       )
         throw Error("Attempt ID already used with a different answer.");
-      return result([module], session, access);
+      return replyFor(module, session);
     }
     const previous = library.attempts
       .filter((a) => a.moduleId === moduleId)
@@ -426,15 +441,18 @@ export async function answerModule(
     };
     const next = {
       ...session,
-      modules: { ...library, attempts: [...library.attempts, attempt] },
+      modules: { ...library, attempts: [...library.attempts, attempt],
+        batches: advance ? library.batches.map(b => b === batch ? { ...b, continuedModuleIds: [...new Set([...continuedModules(b, library.attempts), moduleId])] } : b) : library.batches,
+      },
     };
     try {
-      await store.save(next, etag);
+      const saveStarted = performance.now();
+      try { await store.save(next, etag); } finally { timings.saveMs += performance.now() - saveStarted; }
     } catch (error) {
       if (error instanceof BlobPreconditionFailedError && retries < 3) continue;
       throw error;
     }
-    const reply = await result([module], next, access);
+    const reply = await replyFor(module, next);
     const completed =
       !previous &&
       batch.modules.every(

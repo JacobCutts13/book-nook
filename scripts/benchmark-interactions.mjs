@@ -8,7 +8,7 @@ import { mountActivity } from './module-host.mjs';
 
 const samples = Number(process.env.BENCH_SAMPLES ?? 30);
 if (!Number.isInteger(samples) || samples < 1) throw new Error('Invalid BENCH_SAMPLES');
-const html = await buildWidget();
+const html = await buildWidget(process.env.BENCH_WIDGET_ENTRY);
 const browser = await chromium.launch();
 const runs = [];
 try {
@@ -21,7 +21,7 @@ try {
       const question = { id: 'q', type: 'multipleChoice', content: { prompt: 'Synthetic question?', choices: ['A', 'B'] }, knowledgeSourceRefs: [], attempts: [] };
       const next = { id: 'next', type: 'summary', content: { text: 'Synthetic next module' }, knowledgeSourceRefs: [], attempts: [] };
       const continued = [];
-      const snapshot = () => ({ content: [], structuredContent: { modules: [question, next], continuedModuleIds: continued }, _meta: { noteWidgetKey: 'a'.repeat(64) } });
+      const snapshot = () => ({ content: [], structuredContent: { modules: [question, next], continuedModuleIds: continued }, _meta: { noteWidgetKey: 'a'.repeat(64), grading: { q: {correctIndex:0,rationale:'Synthetic grade'} } } });
       try {
         const frame = await mountActivity(page, html, {}, snapshot(), async ({ name, arguments: args }) => {
           const request = { name, start: performance.now() }; run.requests.push(request);
@@ -31,11 +31,12 @@ try {
           request.end = performance.now();
           return snapshot();
         });
-        await frame.getByRole('radio', { name: 'A', exact: true }).check();
+        const legacy = await frame.getByRole('radio').count() > 0;
+        if (legacy) await frame.getByRole('radio', {name:'A',exact:true}).check();
         await frame.locator('main').evaluate(main => {
           window.benchmark = {};
           document.addEventListener('click', event => {
-            if (event.target.closest('button')?.textContent.includes('Check answer')) window.benchmark.activation = performance.now();
+            if (event.target.closest('[role=button]') || event.target.closest('button')?.textContent.includes('Check answer')) window.benchmark.activation = performance.now();
           }, true);
           function observe() {
             const now = performance.now();
@@ -51,26 +52,29 @@ try {
           }
           requestAnimationFrame(observe);
         });
-        await frame.getByRole('button', { name: 'Check answer', exact: true }).click();
+        await frame.getByRole('button', { name: legacy ? 'Check answer' : 'A', exact: true }).click();
         await frame.getByText('Synthetic next module', { exact: true }).waitFor();
         await frame.locator('main').evaluate(() => new Promise(resolve => {
           function done() { if (window.benchmark.next) resolve(); else requestAnimationFrame(done); }
           requestAnimationFrame(done);
         }));
         run.frames = await frame.locator('main').evaluate(() => window.benchmark);
+        run.feedbackDwell = 650;
+        run.requestCount = run.requests.length;
         for (const key of ['pending', 'grade', 'next']) if (typeof run.frames[key] === 'number') run[key] = run.frames[key] - run.frames.activation;
+        run.afterDwell = run.next - run.grade - run.feedbackDwell;
       } catch (error) { run.failure = String(error); }
       finally { await page.close(); }
     }
   }
   const summary = [0,100,500].map(latency => {
     const selected = runs.filter(run => run.latency === latency && run.condition === 'warm-browser');
-    return { latency, samples: selected.length, failures: selected.filter(run => run.failure).length, ...Object.fromEntries(['pending','grade','next'].map(key => {
+    return { latency, samples: selected.length, failures: selected.filter(run => run.failure).length, ...Object.fromEntries(['pending','grade','next','afterDwell','requestCount'].map(key => {
       const values = selected.map(run => run[key]).filter(Number.isFinite).sort((a,b) => a-b);
       return [key, { observed: values.length, p50: values[Math.ceil(values.length*.5)-1], p95: values[Math.ceil(values.length*.95)-1], max: values.at(-1) }];
     })) };
   });
-  const report = { sha: execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(), browser: browser.version(), environment: { platform: os.platform(), release: os.release(), arch: os.arch(), node: process.version }, viewport: {width:640,height:800}, network: 'in-process synthetic round-trip delay; no production network', limitations: ['Frame opportunities are proxies, not compositor presentation timestamps.', 'New page each sample; warm browser only. No cold process measurement.', '650ms intentional feedback dwell included in next.', 'No server, durable save, scroll-settled, or actual Claude-host measurements.'], runs, summary };
+  const report = { widgetEntry: process.env.BENCH_WIDGET_ENTRY ?? 'pilot/widget.ts', sha: execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(), browser: browser.version(), environment: { platform: os.platform(), release: os.release(), arch: os.arch(), node: process.version }, viewport: {width:640,height:800}, network: 'in-process synthetic round-trip delay; no production network', limitations: ['Frame opportunities are proxies, not compositor presentation timestamps.', 'New page each sample; warm browser only. No cold process measurement.', '650ms intentional feedback dwell included in next.', 'No server, durable save, scroll-settled, or actual Claude-host measurements.'], runs, summary };
   writeFileSync(process.env.BENCH_OUTPUT ?? '/tmp/supervisor-interactions.json', JSON.stringify(report,null,2));
   console.log(JSON.stringify(summary,null,2));
 } finally { await browser.close(); }

@@ -1,14 +1,15 @@
 import { build } from "esbuild";
 import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 
-export async function buildWidget() {
+export async function buildWidget(entry = "pilot/widget.ts") {
   const widget = await build({
-    entryPoints: ["pilot/widget.ts"],
+    entryPoints: [entry],
     bundle: true,
     write: false,
     minify: true,
   });
-  const css = readFileSync(new URL("../pilot/module-widget.css", import.meta.url), "utf8");
+  const css = readFileSync(resolve(dirname(entry), "module-widget.css"), "utf8");
   const font = new URL(import.meta.resolve("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"));
   const license = readFileSync(new URL("../LICENSE", font), "utf8");
   const source = widget.outputFiles[0].text.replaceAll("</script", "<\\/script");
