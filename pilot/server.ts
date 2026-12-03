@@ -29,6 +29,14 @@ export function createServer(
   if (access && process.env.DATABASE_URL) registerNoteTools(server, store, access);
   registerModuleTools(server, store, access);
   if (access) registerSourceTools(server, access, store);
+  if (access) registerAppResource(server, "Upload a knowledge source", "ui://supervisor/upload_knowledge_source.html", {}, async () => ({
+    contents: [{
+      uri: "ui://supervisor/upload_knowledge_source.html",
+      mimeType: RESOURCE_MIME_TYPE,
+      text: html.replace("<main ", '<main data-upload="true" '),
+      _meta: { ui: { csp: { connectDomains: [new URL(access.origin).origin] } } },
+    }],
+  }));
   registerAppResource(server, "Modules", modulesUri, {}, async () => ({
     contents: [
       {

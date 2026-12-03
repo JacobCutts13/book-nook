@@ -6,7 +6,7 @@ Upload and reopen a PDF.
 
 ## How to get to it (user POV)
 
-Ask Claude to teach from a PDF, open the upload link, choose a chapter, and return to chat.
+Ask Claude to teach from a PDF, choose a chapter in the upload card, and wait for the continuation request in chat. Hosts without MCP Apps can use the browser upload link.
 
 ## Driving it with the harness
 
@@ -29,3 +29,15 @@ For live acceptance, install the approved directory listing in a transfer-enable
 Directory review also checks titles and permission hints on every listed tool. The local native upload test checks both tool lists and exercises the browser form with omitted and null file arguments.
 
 For signed-in acceptance use a new synthetic learner and a uniquely marked one-page PDF. Record its filename, page-one marker and SHA-256 before attaching it. Ask “Use Supervisor to teach me from the attached PDF. Save a summary with a page reference.” Approve the tool and file transfer when prompted and record the consent shown. Check the marker in the summary, open the source on page one, download the original and hash it. Start a fresh chat on the same account and ask “Use Supervisor to reopen my latest saved module and show its source.” Match the module, page and marker without attaching anything again. Keep tokens and signed links out of evidence.
+
+## In-chat picker
+
+With no file supplied, `upload_knowledge_source` exposes the upload MCP App. It uses the shared module stylesheet and host theme integration. Choose PDF is keyboard accessible; dropping a PDF starts the same upload. The original signed `/api/source` POST saves and validates the PDF before the card requests continuation through `moduleMessaging`.
+
+The app declares the upload origin in resource CSP. The signed endpoint permits credential-free CORS; the grant still determines the learner and source. Native host file transfer and the ordinary browser form remain available. The status GET uses the same grant and reports only finalized sources. A reopened app displays a saved source without automatically sending another message. An external browser completion does not notify an already-open card or wake an idle host: return to chat explicitly. An expired grant requires reopening from chat; saved sources remain readable by their ID through authenticated MCP.
+
+The card attempts continuation once after its own successful upload. Host rejection, missing messaging capability and transport uncertainty keep the source saved and show its ID for continuing in chat. Acceptance is not evidence of a generated response. No continuation is sent for failed validation.
+
+`node --test scripts/native-upload.test.mjs` drives the picker through an SDK host bridge and actual source HTTP handler with isolated in-memory Blob storage. This is scripted evidence, not live Claude acceptance. Database-backed checks use `SUPERVISOR_SEARCH_TEST_URL`; never use a personal learner for acceptance.
+
+Local browser coverage includes 360/640 widths, light/dark host themes, keyboard file selection, empty/oversize/invalid PDFs, interrupted-request retry, accepted/declined/uncertain/unsupported messaging and fresh-card reopen without duplicate notification. The local Chromium harness disables loopback-network checks solely to reach its disposable HTTP server.

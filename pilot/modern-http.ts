@@ -39,7 +39,7 @@ export function modernHandler(
         const { tools } = await (await connect()).listTools();
         return {
           tools: tools.map((tool) =>
-            tool.name === uploadName ? uploadTool : tool,
+            tool.name === uploadName ? { ...uploadTool, _meta: tool._meta } : tool,
           ) as Tool[],
           ttlMs: 0,
           cacheScope: "private",
