@@ -152,3 +152,14 @@ main[data-modules] .markdown li > p { margin-block: 4px; }
 main[data-modules] .markdown a { color: var(--accent); }
 main[data-modules] button { min-height: 44px; }
 main[data-modules] section:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.citations { user-select: none; }
+main[data-modules] .citation-marker { display: inline-flex; align-items: center; justify-content: center; width: 32px; min-width: 32px; min-height: 44px; padding: 0; margin: 0; vertical-align: baseline; border: 0; background: transparent; color: var(--accent); }
+.citation-marker::before { content: '[' attr(data-number) ']'; }
+.citation-preview { margin: 0; inset: auto; box-sizing: border-box; width: 32rem; max-width: min(32rem, calc(100vw - 48px)); max-height: calc(100vh - 48px); overflow: auto; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; }
+.citation-preview blockquote { white-space: pre-wrap; margin: 12px 0; }
+
+.citation-preview blockquote { user-select: text; }
+.citation-marker:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
+@media (pointer: coarse) { main[data-modules] .citation-marker { width: 44px; min-width: 44px; } }
+main[data-modules] .citation-preview button { min-height: 44px; }
+main[data-modules] .citation-marker { color: light-dark(#525cdb, #a0a7ff); }

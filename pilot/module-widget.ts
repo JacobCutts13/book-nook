@@ -1,4 +1,5 @@
 import { markdown } from "./markdown";
+import { citations, type SourcePreview } from "./citation-widget";
 import type { App } from "@modelcontextprotocol/ext-apps";
 import type { PresentedModule } from "./modules";
 
@@ -40,9 +41,16 @@ export function mountModules(
     if (widgetKey) bindNote(el, moduleId, field, notes, source, positions);
   }
   let receivedResult = false;
+  const evidencePreviews = new Map<string, (SourcePreview | null)[]>();
   const evidenceUrls = new Map<string, (string | null)[]>();
   function rememberLinks(meta?: Record<string, unknown>) {
     if (typeof meta?.noteWidgetKey === "string") widgetKey = meta.noteWidgetKey;
+    const previews = meta?.evidencePreviews;
+    if (previews && typeof previews === "object") {
+      for (const [id, values] of Object.entries(previews)) {
+        if (Array.isArray(values)) evidencePreviews.set(id, values);
+      }
+    }
     const urls = meta?.evidenceUrls;
     if (!urls || typeof urls !== "object") return;
     for (const [id, links] of Object.entries(urls)) {
@@ -135,8 +143,11 @@ export function mountModules(
       card.dataset.moduleId = module.id;
       card.tabIndex = -1;
       const heading = document.createElement("h2");
-      heading.textContent =
-        module.type === "summary" ? "Summary" : module.content.prompt;
+      const prompt = document.createElement("span");
+      prompt.textContent = module.type === "summary" ? "Summary" : module.content.prompt;
+      heading.append(prompt);
+      heading.setAttribute("aria-label", prompt.textContent);
+      let citationPassage: HTMLElement = prompt;
       if (module.type === "summary" || !practice) {
         const panel = document.createElement("article");
         const header = document.createElement("header");
@@ -163,7 +174,7 @@ export function mountModules(
         const position = document.createElement("small");
         position.textContent = ++questionIndex + " of " + questions.length;
         card.append(position, heading);
-        passage(heading, module.id, "prompt");
+        passage(prompt, module.id, "prompt");
       }
       if (module.id === focusModuleId) {
         heading.tabIndex = -1;
@@ -172,9 +183,12 @@ export function mountModules(
       const status = document.createElement("p");
       status.setAttribute("role", "status");
       if (module.type === "summary") {
+        const paragraph = document.createElement("div");
         const text = document.createElement("div");
         text.textContent = module.content.text;
-        card.append(text);
+        paragraph.append(text);
+        card.append(paragraph);
+        citationPassage = text;
         passage(text, module.id, "text");
       } else {
         const previous = module.attempts.at(-1);
@@ -390,26 +404,7 @@ export function mountModules(
         message.append(detail);
         card.append(message);
       }
-      for (const [index, ref] of module.knowledgeSourceRefs.entries()) {
-        const url = evidenceUrls.get(module.id)?.[index];
-        if (!url) continue;
-        const source = button(
-          ref.anchor ? "Open page " + ref.anchor.page : "Open source",
-          card,
-          async () => {
-            try {
-              const opened = await app.openLink({ url });
-              if (opened.isError) throw Error();
-            } catch {
-              status.textContent =
-                "Could not open the source. Reopen the module to refresh its link.";
-              card.append(status);
-            }
-          },
-        );
-        const footer = card.querySelector("footer");
-        if (footer) card.insertBefore(source, footer);
-      }
+      citationPassage.after(citations(app, module.knowledgeSourceRefs, evidencePreviews.get(module.id), evidenceUrls.get(module.id)));
     }
   }
   app.ontoolresult = (r) => {
