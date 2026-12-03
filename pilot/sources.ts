@@ -1,3 +1,4 @@
+import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { createHmac, randomUUID } from "node:crypto";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -35,6 +36,7 @@ export function createSourceAccess(
     };
   }
   return {
+    origin,
     userId,
     noteWidgetKey: createHmac("sha256", key).update("module-note-widget:" + userId).digest("hex"),
     async search(query: string, library?: ModuleLibrary) {
@@ -154,14 +156,16 @@ export function registerSourceTools(
         result(await access.search(query, (await store.load()).session.modules)),
     );
   }
-  server.registerTool(
+  registerAppTool(
+    server,
     "upload_knowledge_source",
     {
       title: "Upload a knowledge source",
       annotations: { openWorldHint: false, title: "Upload a knowledge source", readOnlyHint: false, destructiveHint: true },
       description:
-        "Returns a private browser upload link and a source ID for a PDF.",
+        "Opens a PDF upload app, with a private browser upload link as fallback.",
       inputSchema: {},
+      _meta: { ui: { resourceUri: "ui://supervisor/upload_knowledge_source.html" } },
     },
     async () => result(access.beginUpload()),
   );

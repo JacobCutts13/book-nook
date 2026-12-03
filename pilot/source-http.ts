@@ -30,6 +30,10 @@ export default async function handler(
   req: IncomingMessage & { body?: unknown },
   res: ServerResponse,
 ) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "content-type, x-file-name");
+  if (req.method === "OPTIONS") { res.writeHead(204).end(); return; }
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -73,6 +77,12 @@ export default async function handler(
       return json(400, { error: "The upload could not be stored." });
     }
     return;
+  }
+  if (req.method === "GET" && url.searchParams.get("status") === "1") {
+    try {
+      const saved = await sourceStore.getFile(grant.userId, grant.id);
+      return json(200, saved ? { knowledgeSourceId: grant.id, title: saved.file.title, pageCount: saved.file.pageCount } : { pending: true });
+    } catch { return json(503, { error: "Could not check the saved source. Reopen this upload in chat." }); }
   }
   if (req.method === "GET") {
     res
