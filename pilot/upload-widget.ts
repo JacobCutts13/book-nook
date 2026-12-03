@@ -45,7 +45,7 @@ export function mountUpload(app: App, root: HTMLElement, connect: () => Promise<
     status.textContent = "Source saved. Requesting continuation in chat…";
     const sent = await messaging.sendMessage(`The PDF ${JSON.stringify(data.title)} is saved as knowledge source ${sourceId} (${data.pageCount} pages). Read this source with read_knowledge_source and use its passages and physical page references to generate grounded study modules.`);
     status.textContent = sent
-      ? "Source saved. Continuation requested in chat; a reply has not been confirmed. If needed, continue in chat with source ID " + sourceId + "."
+      ? "Source saved. Request sent to chat. If it appears in the composer, press Send. A tutor reply has not been confirmed. If needed, continue in chat with source ID " + sourceId + "."
       : "Could not confirm delivery to chat. " + fallback();
   }
   async function upload(file?: File) {

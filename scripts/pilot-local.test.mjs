@@ -372,7 +372,7 @@ test("Continue reveals one module, survives lost replies and fresh resume, and r
   await second.getByText("Correct. Saved feedback.").waitFor();
   assert.equal(messages.length, 0);
   await second.getByRole("button", { name: "Continue →", exact: true }).dblclick();
-  await reopened.frame.getByText("Request sent to chat. Waiting for the next modules.").waitFor();
+  await reopened.frame.getByText(/If it appears in the composer, press Send/).waitFor();
   assert.equal(messages.length, 1);
   for (const id of ids) assert.ok(messages[0].content[0].text.includes(id));
   const completed = await open(await fresh.client.callTool({ name: "resume_study", arguments: {} }));

@@ -175,7 +175,7 @@ export function noteWidget(
       cancel.setAttribute("aria-keyshortcuts", "Escape");
       editor.append(status);
       box.onkeydown = (e) => {
-        if (e.isComposing) return;
+        if (e.isComposing || e.repeat) return;
         if (e.key === "Escape") cancel.click();
         if (
           e.key === "Enter" &&
