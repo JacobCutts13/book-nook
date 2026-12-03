@@ -115,6 +115,7 @@ async function result(
 ) {
   const library = session.modules;
   const attempts = library?.attempts ?? [];
+  const notesStarted = performance.now();
   const notes =
     access?.userId && process.env.DATABASE_URL
       ? await loadNotes(
@@ -122,6 +123,7 @@ async function result(
           modules.map((m) => m.id),
         )
       : undefined;
+  const notesMs = performance.now() - notesStarted;
   const snapshot = {
     ...(notes && { notes }),
     modules: modules.map((m) => present(m, attempts)),
@@ -130,6 +132,7 @@ async function result(
     ...(includeHistory && { recentAttempts: recentAttempts(library) }),
   };
   // Cache only within this authenticated response; never share sources across users.
+  const citationsStarted = performance.now();
   const pages = new Map<string, ReturnType<SourceAccess["readPages"]>>();
   const evidencePreviews = Object.fromEntries(await Promise.all(modules.map(async m => [
     m.id, await Promise.all(m.knowledgeSourceRefs.map(async ref => {
@@ -157,6 +160,7 @@ async function result(
   ]));
   return {
     _meta: {
+      timings: { notesMs, citationsMs: performance.now() - citationsStarted },
       grading: Object.fromEntries(modules.filter(m => m.type === "multipleChoice").map(m => [m.id, m.type === "multipleChoice" ? { correctIndex: m.content.correctIndex, rationale: m.content.rationale } : undefined])),
       evidencePreviews,
       evidenceUrls,
@@ -402,9 +406,9 @@ export async function answerModule(
   const timings = { correlationId: attemptId, loadMs: 0, saveMs: 0 };
   const replyFor = async (module: Module, session: Session) => {
     const response = advance
-      ? { content: [{ type: "text" as const, text: "Answer saved." }], structuredContent: { modules: [present(module, session.modules?.attempts ?? [])] }, _meta: {} }
+      ? { content: [{ type: "text" as const, text: "Answer saved." }], structuredContent: { modules: [present(module, session.modules?.attempts ?? [])] }, _meta: { timings: { notesMs: 0, citationsMs: 0 } } }
       : await result([module], session, access);
-    return { ...response, _meta: { ...response._meta, timings } };
+    return { ...response, _meta: { ...response._meta, timings: { ...response._meta.timings, ...timings } } };
   };
   for (let retries = 0; ; retries++) {
     const loadStarted = performance.now();

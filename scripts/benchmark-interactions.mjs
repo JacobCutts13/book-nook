@@ -26,7 +26,7 @@ try {
         const frame = await mountActivity(page, html, {}, snapshot(), async ({ name, arguments: args }) => {
           const request = { name, start: performance.now() }; run.requests.push(request);
           await new Promise(resolve => setTimeout(resolve, latency));
-          if (name === 'answer_question') question.attempts.push({ id: 'a', choiceIndex: 0, correctIndex: 0, correct: true, rationale: 'Synthetic grade' });
+          if (name === 'answer_question') question.attempts.push({ id: args.attemptId, choiceIndex: 0, correctIndex: 0, correct: true, rationale: 'Synthetic grade' });
           if (args.continue) continued.push('q');
           request.end = performance.now();
           return snapshot();

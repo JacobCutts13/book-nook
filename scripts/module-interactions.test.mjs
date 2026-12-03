@@ -138,18 +138,22 @@ test('overlapping unread notes preview without acknowledging, preserve drafts an
   assert.equal(await box.inputValue(),'Keep this draft');
 });
 
-test('dragging an ungraded choice opens a note without selecting the radio',async t=>{
+test('dragging an ungraded choice opens a note without submitting',async t=>{
   const browser=await chromium.launch();t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:360,height:800}});page.setDefaultTimeout(5000);
   const result={content:[],structuredContent:{modules:[{id:'q',type:'multipleChoice',content:{prompt:'Choose an answer',choices:['Select these words','Another choice']},attempts:[],knowledgeSourceRefs:[]}]},_meta:{noteWidgetKey:'a'.repeat(64)}};
-  const frame=await mountActivity(page,await buildWidget(),{},result,async ()=>result);
+  let submissions=0;
+  const frame=await mountActivity(page,await buildWidget(),{},result,async ({name})=>{if(name==='answer_question') submissions++;return result;});
   const label=frame.locator('[role=button] .markdown').first();await label.waitFor();
   const bounds=await label.boundingBox();
   await page.mouse.move(bounds.x+2,bounds.y+bounds.height/2);
   await page.mouse.down();await page.mouse.move(bounds.x+bounds.width-2,bounds.y+bounds.height/2,{steps:12});await page.mouse.up();
   await frame.getByRole('textbox').waitFor();
   assert.equal(await frame.getByRole('radio').count(),0);
+  assert.equal(submissions,0);
   await frame.getByRole('textbox').press('Escape');
   await frame.locator('fieldset [role=button]').first().click();
+  await frame.getByText('Saving answer…',{exact:true}).waitFor({state:'hidden'});
+  assert.equal(submissions,1);
   assert.equal(await frame.getByRole('radio').count(),0);
 });

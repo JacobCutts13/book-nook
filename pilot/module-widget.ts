@@ -21,6 +21,7 @@ export function mountModules(
   let continued = new Set<string>();
   const continuing = new Set<string>();
   const savedAnswers = new Set<string>();
+  const optimisticAttempts = new Map<string, string>();
   const waitingForFeedback = new Set<string>();
   let navigation = 0;
   root.addEventListener("pointerdown", () => navigation++);
@@ -104,7 +105,7 @@ export function mountModules(
     if (!receivedResult) throw Error("Could not load modules.");
   }
   function button(label: string, parent: HTMLElement, onClick: () => void) {
-    const el = actionButton(label, label.startsWith("Check") ? "✓" : label.startsWith("Try") || label.startsWith("Reload") ? "↻" : "→");
+    const el = actionButton(label, label.startsWith("Try") || label.startsWith("Reload") ? "↻" : "→");
     el.onclick = onClick;
     parent.append(el);
     return el;
@@ -119,6 +120,9 @@ export function mountModules(
       | PresentedModule
       | undefined;
     if (updated?.id !== moduleId) throw Error();
+    const expected = optimisticAttempts.get(moduleId);
+    if (expected && !updated.attempts.some(attempt => attempt.id === expected)) throw Error();
+    optimisticAttempts.delete(moduleId);
     rememberLinks(response._meta);
     modules = modules.map((m) =>
       m.id === moduleId && updated.attempts.length >= m.attempts.length
@@ -221,7 +225,18 @@ export function mountModules(
             selections.set(module.id, index);
             void submitAnswer();
           };
-          row.onclick = submit;
+          let pointerStart: { x: number; y: number } | undefined;
+          let selectedText = false;
+          row.addEventListener("pointerdown", event => {
+            pointerStart = { x: event.clientX, y: event.clientY };
+            selectedText = false;
+          }, true);
+          row.addEventListener("pointerup", event => {
+            selectedText = Boolean(getSelection()?.toString()) || Boolean(pointerStart &&
+              Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 4);
+            pointerStart = undefined;
+          }, true);
+          row.onclick = () => { if (!selectedText) submit(); selectedText = false; };
           row.onkeydown = event => {
             if ((event.key === "Enter" || event.key === " ") && !event.repeat && !getSelection()?.toString()) {
               event.preventDefault(); submit();
@@ -265,8 +280,7 @@ export function mountModules(
             if (pending.has(module.id)) return;
             const choiceIndex = selections.get(module.id);
             if (choiceIndex === undefined) {
-              status.textContent = "Choose an answer, then check it.";
-              choices.querySelector("input")?.focus();
+              status.textContent = "Choose an answer.";
               return;
             }
             const attemptId = crypto.randomUUID();
@@ -277,15 +291,22 @@ export function mountModules(
             const local = widgetKey ? grading.get(module.id) : undefined;
             const next = modules[modules.indexOf(module) + 1];
             if (local) {
+              optimisticAttempts.set(module.id, attemptId);
               module.attempts.push({ id: attemptId, moduleId: module.id, attemptedAt: new Date().toISOString(), choiceIndex, correctIndex: local.correctIndex, rationale: local.rationale, correct: choiceIndex === local.correctIndex });
               waitingForFeedback.add(module.id);
               render();
+              const revealNavigation = navigation;
               const reveal = () => {
                 if (!root.isConnected) return;
                 if (root.querySelector(".note-editor:not([hidden])")) { setTimeout(reveal, 100); return; }
                 if (next) {
                   continued.add(module.id); waitingForFeedback.delete(module.id); render();
-                  root.querySelector<HTMLElement>('[data-module-id="' + next.id + '"]')?.classList.add("module-reveal");
+                  const target = root.querySelector<HTMLElement>('[data-module-id="' + next.id + '"]');
+                  target?.classList.add("module-reveal");
+                  if (navigation === revealNavigation) {
+                    target?.focus({ preventScroll: true });
+                    target?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
+                  }
                 }
               };
               setTimeout(reveal, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650);
@@ -298,6 +319,7 @@ export function mountModules(
                 arguments: { moduleId: module.id, attemptId, choiceIndex, ...(local && { continue: true, widgetKey }) },
               });
               pending.delete(module.id);
+              waitingForFeedback.add(module.id);
               applyAnswer(response, module.id);
               retries.delete(module.id);
               if (local) savedAnswers.add(module.id);
@@ -325,7 +347,7 @@ export function mountModules(
               pending.delete(module.id);
               waitingForFeedback.delete(module.id);
               failures.set(module.id, "Could not confirm the saved answer.");
-              render(module.id);
+              render(local ? undefined : module.id);
             }
             };
             retries.set(module.id, save);
@@ -347,7 +369,10 @@ export function mountModules(
                 name: "show_module",
                 arguments: { moduleId: module.id },
               });
+              const saved = (response.structuredContent?.modules as PresentedModule[] | undefined)?.[0];
+              if (!response.isError && saved?.id === module.id && saved.attempts.length) optimisticAttempts.delete(module.id);
               applyAnswer(response, module.id);
+              retries.delete(module.id);
               render();
             } catch {
               failures.set(module.id, "Still unable to load progress.");

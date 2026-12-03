@@ -4,15 +4,17 @@ import {chromium} from 'playwright-core';
 import {buildWidget} from './build-widget.mjs';
 import {mountActivity} from './module-host.mjs';
 
-for (const lost of [false,true]) test(`local grading and next answer do not wait for persistence; lost=${lost}`,async t=>{
+for (const fault of [null,'lost','failed']) test(`local grading and next answer do not wait for persistence; fault=${fault}`,async t=>{
  const browser=await chromium.launch();t.after(()=>browser.close());
  const page=await browser.newPage({reducedMotion:'reduce'});page.setDefaultTimeout(5000);
  const modules=['q1','q2','q3'].map(id=>({id,type:'multipleChoice',content:{prompt:id,choices:['A','B']},attempts:[],knowledgeSourceRefs:[]}));
  const calls=[];let release;const gate=new Promise(r=>release=r);const durable=new Map();
  const frame=await mountActivity(page,await buildWidget(),{}, {content:[],structuredContent:{modules},_meta:{noteWidgetKey:'a'.repeat(64),grading:Object.fromEntries(modules.map(m=>[m.id,{correctIndex:0,rationale:'Local rationale'}]))}},async ({name,arguments:args})=>{
   assert.equal(name,'answer_question'); calls.push(args);await gate;
+  const first = calls.filter(c=>c.attemptId===args.attemptId).length===1;
+  if(fault==='failed' && first) throw Error('Write failed');
   durable.set(args.attemptId,args);
-  if(lost && calls.filter(c=>c.attemptId===args.attemptId).length===1) throw Error('Lost response after commit');
+  if(fault==='lost' && first) throw Error('Lost response after commit');
   return {content:[],structuredContent:{modules:[{...modules.find(m=>m.id===args.moduleId),attempts:[{id:args.attemptId,choiceIndex:args.choiceIndex,correctIndex:0,correct:true,rationale:'Local rationale'}]}]}};
  });
  await frame.getByRole('button',{name:'A',exact:true}).click();
@@ -25,12 +27,12 @@ for (const lost of [false,true]) test(`local grading and next answer do not wait
  assert.equal(await frame.getByRole('radio').count(),0);
  assert.equal(await frame.getByRole('button',{name:'Check answer'}).count(),0);
  release();
- if(lost){
+ if(fault){
   await frame.getByText('Could not confirm the saved answer.',{exact:true}).first().waitFor();
   await frame.getByRole('button',{name:'Retry saving answer',exact:true}).first().click();
   await frame.getByRole('button',{name:'Retry saving answer',exact:true}).last().click();
  }
  await frame.getByText('Saving answer…',{exact:true}).waitFor({state:'hidden'});
- assert.equal(durable.size,2);assert.equal(calls.length,lost?4:2);
+ assert.equal(durable.size,2);assert.equal(calls.length,fault?4:2);
  assert.equal(new Set(calls.map(c=>c.attemptId)).size,2);
 });
