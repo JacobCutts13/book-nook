@@ -53,6 +53,31 @@ async function learner(t, access, html = "") {
   return { connect, store, saved: () => session };
 }
 
+test("pre-existing chapter answers retain replay, stale rejection and completion across module writes", async t => {
+  const { connect, store, saved } = await learner(t, { validateRefs: async () => {}, evidenceUrl: () => "https://example.test/source" });
+  const q = { skill: "Recall", stem: "Choose A", options: ["A", "B"], correct: 0, why: "A is supported", quote: "A" };
+  const deck = [{ first: q, retry: { ...q, stem: "Try A again" } }];
+  await store.save({ title: "Existing chapter", deck, answers: [] });
+  const { createHash } = await import("node:crypto");
+  const sessionId = createHash("sha256").update(JSON.stringify(["Existing chapter", deck])).digest("hex");
+  const call = await connect();
+  const wrong = { sessionId, step: 0, choice: 1 };
+  const retry = await call("answer_question", wrong);
+  assert.equal(retry.stem, deck[0].retry.stem);
+  assert.deepEqual(await call("answer_question", wrong), retry);
+  assert.deepEqual(saved().answers, [1]);
+  const fresh = await connect();
+  await assert.rejects(fresh("answer_question", { ...wrong, choice: 0 }), /Answer no longer applies/);
+  await call("create_modules", { modules: [{ type: "summary", content: { text: "A" }, knowledgeSourceRefs: [{ knowledgeSourceId: randomUUID() }] }] });
+  assert.deepEqual(saved().deck, deck);
+  assert.deepEqual(saved().answers, [1]);
+  const done = await fresh("answer_question", { sessionId, step: 1, choice: 0 });
+  assert.equal(done.complete, true);
+  assert.deepEqual(await (await connect())("answer_question", { sessionId, step: 1, choice: 0 }), done);
+  assert.deepEqual(saved().answers, [1, 0]);
+  assert.equal((await fresh("resume_study")).modules.length, 1);
+});
+
 test("fresh and legacy learners resume without unrelated sample content", async t => {
   const { connect, store, saved } = await learner(t);
   const call = await connect();
