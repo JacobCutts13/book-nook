@@ -120,8 +120,9 @@ main[data-modules] label.correct small { background: light-dark(#d9f3e1, #264b33
 main[data-modules] label.incorrect small { background: light-dark(#fbe1e1, #56363a); }
 
 .note-highlight { color: inherit; background: color-mix(in srgb, currentColor 9%, transparent); border-bottom: 1px dotted currentColor; cursor: pointer; position: relative; }
-.note-highlight.unread::after { content: ""; position: absolute; top: 0; right: -2px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
-.note-editor { margin-block: 0.75rem; }
+.note-highlight.unread::after { content: ""; position: absolute; top: -4px; left: -7px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.note-editor, .note-preview { position: fixed; z-index: 20; box-sizing: border-box; width: min(320px, calc(100vw - 16px)); padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / 16%); overflow: auto; }
+.note-preview { user-select: none; }
 .note-editor blockquote { margin: 0 0 .5rem; padding-inline-start: .6rem; border-inline-start: 2px dashed currentColor; }
 .note-editor textarea { display: block; box-sizing: border-box; width: 100%; min-height: 4rem; font: inherit; }
 ::highlight(note-selection) { background: color-mix(in srgb, currentColor 15%, transparent); text-decoration: underline dashed; }
@@ -135,13 +136,21 @@ main[data-modules] .markdown :is(ul,ol) { padding-inline-start: 24px; margin-blo
 main[data-modules] .markdown li > p { margin-block: 4px; }
 main[data-modules] .markdown a { color: var(--accent); }
 
-main[data-modules] section:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+main[data-modules] section[tabindex]:focus { outline: none; }
+@keyframes module-reveal { from { opacity: 0; } to { opacity: 1; } }
+.module-reveal { animation: module-reveal 240ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .module-reveal { animation: none; } }
 .citations { user-select: none; }
 main[data-modules] .citation-marker { display: inline-flex; align-items: center; justify-content: center; width: 24px; min-width: 24px; min-height: 24px; padding: 0; margin: 0; vertical-align: baseline; border: 0; background: transparent; color: var(--accent); }
 .citation-marker::before { content: '[' attr(data-number) ']'; }
 .citation-preview { margin: 0; inset: auto; box-sizing: border-box; width: 32rem; max-width: min(32rem, calc(100vw - 48px)); max-height: calc(100vh - 48px); overflow: auto; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; }
-.citation-preview blockquote { white-space: pre-wrap; margin: 12px 0; }
+.citation-preview:popover-open { display: flex; flex-wrap: wrap; gap: 6px; }
+.citation-preview > :is(strong,p,blockquote) { flex-basis: 100%; margin: 0; }
+.citation-preview blockquote { white-space: pre-wrap; margin: 8px 0; overflow: auto; max-height: min(180px, 25vh); min-height: 0; }
 
 .citation-preview blockquote { user-select: text; }
 .citation-marker:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
 @media (pointer: coarse) { main[data-modules] .citation-marker { width: 44px; min-width: 44px; min-height: 44px; } }
+main[data-modules] .ui-button[hidden] { display: none; }
+
+.note-editor .ui-toolbar { justify-content: flex-end; }

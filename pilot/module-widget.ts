@@ -17,8 +17,14 @@ export function mountModules(
   const notices = new Map<string, string>();
   let modules: PresentedModule[] = [];
   let notes: Note[] = [];
+  let noteRevision = 0;
   let continued = new Set<string>();
   const continuing = new Set<string>();
+  const waitingForFeedback = new Set<string>();
+  let navigation = 0;
+  root.addEventListener("pointerdown", () => navigation++);
+  root.addEventListener("keydown", () => navigation++);
+  root.addEventListener("wheel", () => navigation++, { passive: true });
   let widgetKey: string | undefined;
   const bindNote = noteWidget(
     async (change) => {
@@ -31,6 +37,7 @@ export function mountModules(
         throw Error("Could not save. Reopen the note and try again.");
       const updated = response.structuredContent?.note as Note | undefined;
       if (!updated) throw Error("Could not confirm the saved note.");
+      noteRevision++;
       notes = [...notes.filter((n) => n.id !== updated.id), updated];
       return updated;
     },
@@ -61,15 +68,14 @@ export function mountModules(
   const selections = new Map<string, number>();
   const pending = new Set<string>();
   const failures = new Map<string, string>();
-  const retrying = new Set<string>();
-  function apply(snapshot: Record<string, unknown> | undefined) {
+  function apply(snapshot: Record<string, unknown> | undefined, revision = noteRevision) {
     if (!Array.isArray(snapshot?.modules)) return false;
     if (Array.isArray(snapshot.continuedModuleIds))
       continued = new Set([
         ...continued,
         ...(snapshot.continuedModuleIds as string[]),
       ]);
-    if (Array.isArray(snapshot.notes)) notes = snapshot.notes as Note[];
+    if (revision === noteRevision && Array.isArray(snapshot.notes)) notes = snapshot.notes as Note[];
     modules = (snapshot.modules as PresentedModule[]).map((incoming) => {
       const current = modules.find((m) => m.id === incoming.id);
       return current && current.attempts.length > incoming.attempts.length
@@ -113,16 +119,24 @@ export function mountModules(
     );
     failures.delete(moduleId);
     selections.delete(moduleId);
-    retrying.delete(moduleId);
     render(moduleId);
   }
+  let deferredRender: ReturnType<typeof setTimeout> | undefined;
   function render(focusModuleId?: string) {
+    if (root.querySelector(".note-editor:not([hidden])")) {
+      if (deferredRender === undefined) deferredRender = setTimeout(() => {
+        deferredRender = undefined;
+        if (root.isConnected) render();
+      }, 100);
+      return;
+    }
+    if (deferredRender !== undefined) clearTimeout(deferredRender);
+    deferredRender = undefined;
     root.replaceChildren();
     if (!modules.length)
       root.textContent =
         "No study modules have been saved yet. Ask for a Supervisor browser upload link, upload your PDF there, then return to chat. A chat attachment alone does not confirm an upload. Earlier chapter records remain saved but are not displayed as modules.";
     let practice: HTMLElement | undefined;
-    let questionIndex = 0;
     const questions = modules.filter(
       (module) => module.type === "multipleChoice",
     );
@@ -162,9 +176,7 @@ export function mountModules(
         practice.append(card);
       }
       if (module.type === "multipleChoice") {
-        const position = document.createElement("small");
-        position.textContent = ++questionIndex + " of " + questions.length;
-        card.append(position, heading);
+        card.append(heading);
         passage(prompt, module.id, "prompt");
       }
       if (module.id === focusModuleId) {
@@ -183,8 +195,7 @@ export function mountModules(
         passage(text, module.id, "text");
       } else {
         const previous = module.attempts.at(-1);
-        const graded =
-          previous && !retrying.has(module.id) ? previous : undefined;
+        const graded = previous;
         const choices = document.createElement("fieldset");
         heading.id = "question-" + module.id;
         choices.setAttribute("aria-labelledby", heading.id);
@@ -232,10 +243,6 @@ export function mountModules(
             status.tabIndex = -1;
             status.focus();
           }
-          button("Try again", card, () => {
-            retrying.add(module.id);
-            render(module.id);
-          });
         } else {
           const check = button("Check answer", card, async () => {
             if (pending.has(module.id)) return;
@@ -250,6 +257,7 @@ export function mountModules(
             choices.disabled = true;
             check.disabled = true;
             check.setAttribute("aria-busy", "true");
+            status.textContent = "Saving answer…";
             try {
               const response = await app.callServerTool({
                 name: "answer_question",
@@ -257,13 +265,32 @@ export function mountModules(
                   moduleId: module.id,
                   attemptId,
                   choiceIndex,
-                  ...(previous && { previousAttemptId: previous.id }),
                 },
               });
               pending.delete(module.id);
+              waitingForFeedback.add(module.id);
               applyAnswer(response, module.id);
+              const feedbackNavigation = navigation;
+              const feedbackFocus = document.activeElement;
+              const advanceAfterFeedback = () => {
+                if (!root.isConnected || continued.has(module.id)) { waitingForFeedback.delete(module.id); return; }
+                if (root.querySelector(".note-editor:not([hidden])")) {
+                  setTimeout(advanceAfterFeedback, 250);
+                  return;
+                }
+                const advance = root.querySelector<HTMLButtonElement>(
+                  '[data-module-id="' + module.id + '"] [data-auto-advance]',
+                );
+                if (advance) {
+                  waitingForFeedback.delete(module.id);
+                  advance.dataset.moveFocus = String(document.activeElement === feedbackFocus && navigation === feedbackNavigation);
+                  advance.click();
+                }
+              };
+              setTimeout(advanceAfterFeedback, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650);
             } catch {
               pending.delete(module.id);
+              waitingForFeedback.delete(module.id);
               failures.set(module.id, "Could not confirm the saved answer.");
               render(module.id);
             }
@@ -287,12 +314,15 @@ export function mountModules(
           message.textContent = failure;
           card.append(message);
           button("Reload saved progress", card, async () => {
+            const progressNavigation = navigation;
+            const progressNoteRevision = noteRevision;
             try {
               const response = await app.callServerTool({
                 name: "show_module",
                 arguments: { moduleId: module.id },
               });
               applyAnswer(response, module.id);
+              render();
             } catch {
               failures.set(module.id, "Still unable to load progress.");
               render(module.id);
@@ -303,17 +333,19 @@ export function mountModules(
       if (
         module.type === "summary" ||
         (module.attempts.length > 0 &&
-          !retrying.has(module.id) &&
           !pending.has(module.id) &&
           !failures.has(module.id))
       ) {
         const next = modules[modules.indexOf(module) + 1];
         if (!continued.has(module.id)) {
-          const advance = button("Continue →", card, async () => {
+          const advance = button(module.type === "summary" ? "Continue →" : "Retry saving progress", card, async () => {
             if (continuing.has(module.id)) return;
             continuing.add(module.id);
             advance.disabled = true;
+            advance.textContent = "Saving progress…";
             advance.setAttribute("aria-busy", "true");
+            const progressNavigation = navigation;
+            const progressNoteRevision = noteRevision;
             try {
               const response = await app.callServerTool({
                 name: "show_module",
@@ -322,20 +354,24 @@ export function mountModules(
               rememberLinks(response._meta);
               if (response.isError) throw Error();
               notices.delete(module.id);
-              if (!apply(response.structuredContent)) throw Error();
+              const preserveInteraction = navigation !== progressNavigation ||
+                !!root.querySelector(".note-editor:not([hidden])");
+              if (!apply(response.structuredContent, progressNoteRevision)) throw Error();
               if (next) {
                 const target = root.querySelector<HTMLElement>(
                   '[data-module-id="' + next.id + '"]',
                 );
-                target?.focus();
-                target?.scrollIntoView({
-                  behavior: matchMedia("(prefers-reduced-motion: reduce)")
-                    .matches
-                    ? "instant"
-                    : "smooth",
-                  block: "start",
-                });
-              } else if (response._meta?.requestContinuation) {
+                if (advance.dataset.resume !== "true") target?.classList.add("module-reveal");
+                if (!preserveInteraction && advance.dataset.moveFocus !== "false") {
+                  target?.focus({ preventScroll: true });
+                  target?.scrollIntoView({
+                    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                      ? "instant"
+                      : "smooth",
+                    block: "start",
+                  });
+                }
+              } else if (response._meta?.requestContinuation && advance.dataset.resume !== "true") {
                 notices.set(module.id, "Requesting the next modules…");
                 render();
                 const sent = await messaging.sendMessage(
@@ -354,7 +390,7 @@ export function mountModules(
             } catch {
               notices.set(
                 module.id,
-                "Could not confirm progress. Continue again to retry safely.",
+                "Could not confirm progress. Retry saving progress safely.",
               );
               continuing.delete(module.id);
               render();
@@ -364,6 +400,15 @@ export function mountModules(
               advance.removeAttribute("aria-busy");
             }
           });
+          if (module.type === "multipleChoice") {
+            advance.dataset.autoAdvance = "true";
+            advance.hidden = !notices.has(module.id);
+            if (module.id !== focusModuleId && !waitingForFeedback.has(module.id) && !notices.has(module.id)) {
+              advance.dataset.moveFocus = "false";
+              advance.dataset.resume = "true";
+              queueMicrotask(() => { if (advance.isConnected) advance.click(); });
+            }
+          }
           advance.classList.add("primary");
           advance.disabled = continuing.has(module.id);
         } else if (!next) {
