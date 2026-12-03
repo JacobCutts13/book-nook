@@ -1,0 +1,352 @@
+import type { Note, NoteMessage, Passage } from "./notes.js";
+
+export type NoteChange = {
+  noteId: string;
+  passage?: Passage;
+  message?: { id: string; body: string; previousBody?: string };
+  observedReplyId?: string;
+};
+
+export function noteWidget(
+  save: (change: NoteChange) => Promise<Note>,
+  refresh: () => void,
+) {
+  const drafts = new Map<string, string>();
+  const ids = new Map<string, string>();
+  let saving = false;
+  let active: HTMLElement | undefined;
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+  function control(
+    parent: HTMLElement,
+    caption: string,
+    icon: string,
+    action: () => void,
+    shortcut?: string,
+  ) {
+    const button = document.createElement("button");
+    button.type = "button";
+    const glyph = document.createElement("span");
+    glyph.setAttribute("aria-hidden", "true");
+    glyph.textContent = icon;
+    button.append(glyph, " " + caption);
+    if (shortcut) {
+      const key = document.createElement("kbd");
+      key.textContent = shortcut;
+      button.append(" ", key);
+    }
+    button.onclick = action;
+    parent.append(button);
+    return button;
+  }
+
+  function bind(
+    el: HTMLElement,
+    moduleId: string,
+    field: Passage["field"],
+    notes: Note[],
+  ) {
+    const value = el.textContent ?? "";
+    const records = notes.filter(
+      (n) => n.moduleId === moduleId && n.field === field,
+    );
+    const marks = new Map<HTMLElement, Note[]>();
+    const editor = document.createElement("aside");
+    editor.className = "note-editor";
+    editor.hidden = true;
+    const preview = document.createElement("span");
+    preview.className = "note-preview";
+    preview.hidden = true;
+    preview.setAttribute("role", "tooltip");
+    const panel = el.closest("section");
+    panel?.append(editor, preview);
+    el.tabIndex = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    function open(anchor: Passage, note?: Note, edit?: NoteMessage) {
+      if (saving) return;
+      preview.hidden = true;
+      active?.setAttribute("hidden", "");
+      active = editor;
+      editor.replaceChildren();
+      editor.hidden = false;
+      const key = JSON.stringify([
+        moduleId,
+        field,
+        anchor.start,
+        anchor.end,
+        edit?.id,
+      ]);
+      const id = note?.id ?? ids.get(key) ?? crypto.randomUUID();
+      ids.set(key, id);
+      const messageId =
+        edit?.id ?? ids.get(key + ":message") ?? crypto.randomUUID();
+      ids.set(key + ":message", messageId);
+      const quote = document.createElement("blockquote");
+      quote.textContent = anchor.quote;
+      editor.append(quote);
+      for (const entry of note?.messages ?? []) {
+        const line = document.createElement("p");
+        line.textContent =
+          (entry.author === "agent" ? "Agent · " : "You · ") + entry.body;
+        editor.append(line);
+        if (entry.author === "user")
+          control(line, "Edit", "✎", () => open(anchor, note, entry));
+      }
+      const box = document.createElement("textarea");
+      box.setAttribute("aria-label", edit ? "Edit your note" : "Add a note");
+      box.placeholder = "Add a note, or save just the highlight.";
+      box.value = drafts.get(key) ?? edit?.body ?? "";
+      box.oninput = () => drafts.set(key, box.value);
+      editor.append(box);
+      const status = document.createElement("span");
+      status.setAttribute("role", "status");
+      const submit = control(
+        editor,
+        "Save",
+        "✓",
+        async () => {
+          if (submit.disabled) return;
+          saving = true;
+          box.readOnly = true;
+          cancel.disabled = true;
+          submit.disabled = true;
+          try {
+            const body = box.value.trim();
+            if (edit && !body) throw Error("Enter text to edit this message.");
+            await save({
+              noteId: id,
+              passage: {
+                moduleId,
+                field,
+                start: anchor.start,
+                end: anchor.end,
+                quote: anchor.quote,
+              },
+              ...(body && {
+                message: {
+                  id: messageId,
+                  body,
+                  ...(edit && { previousBody: edit.body }),
+                },
+              }),
+            });
+            drafts.delete(key);
+            ids.delete(key + ":message");
+            CSS.highlights?.delete("note-selection");
+            refresh();
+          } catch (error) {
+            status.textContent =
+              error instanceof Error
+                ? error.message
+                : "Could not save. Try again.";
+            box.readOnly = false;
+            cancel.disabled = false;
+            submit.disabled = false;
+          } finally {
+            saving = false;
+          }
+        },
+        mac ? "⌘ ↵" : "Ctrl ↵",
+      );
+      submit.setAttribute(
+        "aria-keyshortcuts",
+        mac ? "Meta+Enter" : "Control+Enter",
+      );
+      const cancel = control(
+        editor,
+        "Cancel",
+        "×",
+        () => {
+          const draft = box.value;
+          drafts.delete(key);
+          CSS.highlights?.delete("note-selection");
+          editor.replaceChildren(status);
+          status.textContent = "Nothing saved";
+          if (draft)
+            control(editor, "Undo", "↶", () => {
+              drafts.set(key, draft);
+              open(anchor, note, edit);
+            });
+          el.focus();
+        },
+        "Esc",
+      );
+      cancel.setAttribute("aria-keyshortcuts", "Escape");
+      editor.append(status);
+      box.onkeydown = (e) => {
+        if (e.isComposing) return;
+        if (e.key === "Escape") cancel.click();
+        if (
+          e.key === "Enter" &&
+          (mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey)
+        ) {
+          e.preventDefault();
+          submit.click();
+        }
+      };
+      box.oncopy = (e) => {
+        if (!box.value && e.clipboardData) {
+          e.clipboardData.setData("text/plain", anchor.quote);
+          e.preventDefault();
+        }
+      };
+      box.focus();
+      const observed = note?.messages.findLast((m) => m.author === "agent");
+      if (note?.unread && observed) {
+        void save({ noteId: id, observedReplyId: observed.id })
+          .then((updated) => {
+            Object.assign(note, updated);
+            for (const [mark, covering] of marks) {
+              mark.classList.toggle("unread", covering.some((n) => n.unread));
+            }
+          })
+          .catch(() => {
+            status.textContent = "Could not mark the reply as read.";
+          });
+      }
+    }
+    const offsets = [
+      ...new Set([
+        0,
+        value.length,
+        ...records.flatMap((n) => [n.start, n.end]),
+      ]),
+    ].sort((a, b) => a - b);
+    el.replaceChildren();
+    for (let i = 1; i < offsets.length; i++) {
+      const start = offsets[i - 1],
+        end = offsets[i];
+      const covering = records.filter((n) => n.start <= start && n.end >= end);
+      const chunk = value.slice(start, end);
+      if (!covering.length) {
+        el.append(chunk);
+        continue;
+      }
+      const mark = document.createElement("mark");
+      mark.textContent = chunk;
+      mark.tabIndex = 0;
+      mark.setAttribute("role", "button");
+      mark.className =
+        "note-highlight" + (covering.some((n) => n.unread) ? " unread" : "");
+      mark.dataset.note = covering[0].id;
+      marks.set(mark, covering);
+      mark.title = covering
+        .map((n) => n.messages.at(-1)?.body ?? n.quote)
+        .join("\n");
+      const showPreview = () => {
+        preview.textContent = mark.title;
+        preview.hidden = false;
+      };
+      mark.onpointerenter = mark.onfocus = showPreview;
+      mark.onpointerleave = mark.onblur = () => {
+        preview.hidden = true;
+      };
+      const activate = () => {
+        const note = covering[0];
+        open(note, note);
+        for (const other of covering.slice(1))
+          control(editor, other.quote, "↗", () => open(other, other));
+      };
+      mark.onclick = (e) => {
+        if (getSelection()?.isCollapsed) {
+          e.preventDefault();
+          activate();
+        }
+      };
+      mark.onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.stopPropagation();
+          activate();
+        }
+      };
+      el.append(mark);
+    }
+    function capture(range?: Range) {
+      const selection = window.getSelection();
+      if (!range && selection?.rangeCount) range = selection.getRangeAt(0);
+      if (!range || range.collapsed) return;
+      if (
+        !el.contains(range.startContainer) ||
+        !el.contains(range.endContainer)
+      )
+        return;
+      const prefix = range.cloneRange();
+      prefix.selectNodeContents(el);
+      prefix.setEnd(range.startContainer, range.startOffset);
+      const start = prefix.toString().length,
+        quote = range.toString(),
+        end = start + quote.length;
+      if (!quote.trim()) return;
+      const anchor = { moduleId, field, start, end, quote };
+      const existing = records.find((n) => n.start === start && n.end === end);
+      if (typeof Highlight !== "undefined")
+        CSS.highlights.set("note-selection", new Highlight(range.cloneRange()));
+      open(anchor, existing);
+    }
+    let touch: AbortController | undefined;
+    let down: { range: Range; x: number; y: number } | undefined;
+    el.onpointerdown = (e) => {
+      down = undefined;
+      if (e.pointerType === "mouse" && e.button === 0) {
+        const range = document.caretRangeFromPoint?.(e.clientX, e.clientY);
+        if (range && el.contains(range.startContainer))
+          down = { range, x: e.clientX, y: e.clientY };
+      }
+      clearTimeout(timer);
+      touch?.abort();
+    };
+    el.onpointerup = (e) => {
+      if (e.pointerType !== "touch") {
+        if (
+          down &&
+          window.getSelection()?.isCollapsed &&
+          Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4
+        ) {
+          const end = document.caretRangeFromPoint?.(e.clientX, e.clientY);
+          if (end && el.contains(end.startContainer)) {
+            const [first, last] =
+              down.range.compareBoundaryPoints(Range.START_TO_START, end) <= 0
+                ? [down.range, end]
+                : [end, down.range];
+            const range = first.cloneRange();
+            range.setEnd(last.startContainer, last.startOffset);
+            capture(range);
+          }
+        } else capture();
+        down = undefined;
+        return;
+      }
+      touch = new AbortController();
+      const settle = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          touch?.abort();
+          if (el.isConnected) capture();
+        }, 600);
+      };
+      document.addEventListener("selectionchange", settle, {
+        signal: touch.signal,
+      });
+      settle();
+    };
+    el.onkeydown = (e) => {
+      const selection = window.getSelection();
+      if (!selection || e.target !== el) return;
+      if (e.key === "Enter" && !selection.isCollapsed) {
+        e.preventDefault();
+        capture();
+        return;
+      }
+      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key))
+        return;
+      e.preventDefault();
+      if (!el.contains(selection.focusNode)) selection.collapse(el, 0);
+      selection.modify(
+        e.shiftKey ? "extend" : "move",
+        ["ArrowLeft", "ArrowUp"].includes(e.key) ? "backward" : "forward",
+        ["ArrowLeft", "ArrowRight"].includes(e.key) ? "word" : "sentence",
+      );
+    };
+  }
+  return bind;
+}

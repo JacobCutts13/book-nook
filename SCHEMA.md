@@ -41,3 +41,9 @@ Store module refs as an ordered JSON array of { knowledgeSourceId, anchor?, snip
 The proposed `search_knowledge` tool searches source titles, chunk text and the learner-facing text of active modules. Group chunk hits by source and return the best snippets and anchors. Also retrieve modules whose refs overlap a matching passage. A shared textbook alone is weak evidence of relevance. Return modules by ID once, alongside their refs. The agent can expand a sparse keyword query with related terms and use recent attempts to choose among relevant practice modules.
 
 For URL imports, save the fetched PDF or a sanitized article snapshot and reader assets in private storage. Index the saved copy and keep origin_url for reopening the live original.
+
+## Highlights and notes on modules
+
+Apply `sql/notes.sql` after the existing search schema and before deploying the notes-enabled server. The migration is additive and can be reapplied. Rolling the application back leaves saved notes in place. Continue using the notes-aware erasure command for blocked accounts after rollback. Existing modules acquire annotations on demand.
+
+A note belongs to an authenticated user and a module. Its field, start and end offsets (UTF-16, end exclusive), and exact quote identify a rendered passage. A bare highlight has zero messages. The first user comment and every subsequent message live in `note_messages`. Writes lock the owning note before assigning message order. Opening an exchange advances its read cursor to the observed agent message. Account erasure removes the user's notes and cascades to their messages.

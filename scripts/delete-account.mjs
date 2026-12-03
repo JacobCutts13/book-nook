@@ -22,7 +22,10 @@ export async function eraseStudyData(userId, storage, eraseSearch) {
 
 export async function eraseSearchData(sql, userId) {
   const { table, column } = await documentChunks(sql);
-  await sql`delete from ${sql(table)} where ${sql(column)} = ${userId}`;
+  await sql.begin(async tx => {
+    await tx`delete from notes where user_id = ${userId}`;
+    await tx`delete from ${tx(table)} where ${tx(column)} = ${userId}`;
+  });
   const rows = await sql`select 1 from ${sql(table)} where ${sql(column)} = ${userId} limit 1`;
   if (rows.length) throw Error("Search data remains.");
 }

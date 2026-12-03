@@ -22,6 +22,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: psql "$SUPERVISOR_SEARCH_TEST_URL" -v ON_ERROR_STOP=1 -f sql/search-knowledge.sql
+      - run: psql "$SUPERVISOR_SEARCH_TEST_URL" -v ON_ERROR_STOP=1 -f sql/search-knowledge.sql -f sql/notes.sql
       - run: npm test
       - run: npm run build

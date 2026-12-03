@@ -131,3 +131,15 @@ main[data-modules] header small { color: light-dark(#585866, #bab8c2); font-weig
 main[data-modules] label small { flex: none; padding: 1px 6px; border-radius: 4px; font-weight: 550; }
 main[data-modules] label.correct small { background: light-dark(#d9f3e1, #264b33); }
 main[data-modules] label.incorrect small { background: light-dark(#fbe1e1, #56363a); }
+
+.note-highlight { color: inherit; background: color-mix(in srgb, currentColor 9%, transparent); border-bottom: 1px dotted currentColor; cursor: pointer; position: relative; }
+.note-highlight.unread::after { content: ""; position: absolute; top: 0; right: -2px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.note-editor { margin-block: 0.75rem; }
+.note-editor blockquote { margin: 0 0 .5rem; padding-inline-start: .6rem; border-inline-start: 2px dashed currentColor; }
+.note-editor textarea { display: block; box-sizing: border-box; width: 100%; min-height: 4rem; font: inherit; }
+.note-editor button { margin: .25rem; }
+.note-editor kbd { font-size: .8em; opacity: .75; }
+@media (hover:none) and (pointer:coarse) { .note-editor kbd { display: none; } }
+::highlight(note-selection) { background: color-mix(in srgb, currentColor 15%, transparent); text-decoration: underline dashed; }
+.note-preview { display: block; font-size: .875rem; overflow-wrap: anywhere; }
+.note-preview[hidden], .note-editor[hidden] { display: none; }

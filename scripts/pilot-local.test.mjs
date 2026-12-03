@@ -224,7 +224,7 @@ test("search saved passages and modules across retries and learners", { skip: !p
   assert.deepEqual(rebuilt.modules, results.modules);
   assert.deepEqual(rebuilt.sources.find(s => s.knowledgeSourceId === id).passages[0].anchor, ref.anchor);
   assert.deepEqual((await call("show_module", {moduleId: created[0].id})).modules[0].knowledgeSourceRefs, [ref]);
-  const empty = {sources: [], modules: [], unavailableSourceIds: []};
+  const empty = {notes: [], sources: [], modules: [], unavailableSourceIds: []};
   assert.deepEqual(await search("astronomy"), empty);
   // Eleven identical PDFs exceed both display limits. Physical page five
   // starts with a quote split between the first two chunks.
@@ -456,4 +456,153 @@ test("radio cards wrap and retain the selection and saved grade across host them
     await page.close();
     await fallback.close();
   }
+});
+
+test("select the second passage, save a note, then reopen the agent reply in a fresh module", {
+  skip: !process.env.SUPERVISOR_SEARCH_TEST_URL,
+}, async t => {
+  const dbUrl = process.env.DATABASE_URL;
+  process.env.DATABASE_URL = process.env.SUPERVISOR_SEARCH_TEST_URL;
+  t.after(() => {
+    if (dbUrl) process.env.DATABASE_URL = dbUrl;
+    else delete process.env.DATABASE_URL;
+  });
+  const { chromium } = await import("playwright-core");
+  const { mountActivity } = await import("./module-host.mjs");
+  const {default: postgres} = await import("postgres");
+  const userId = randomUUID();
+  const db = postgres(process.env.DATABASE_URL);
+  t.after(async () => { await db`delete from notes where user_id=${userId}`; await db.end(); });
+  const html = await buildWidget();
+  const dir = await mkdtemp(join(process.cwd(), ".pilot-test-"));
+  t.after(() => rm(dir,{recursive:true,force:true}));
+  await build({entryPoints:["pilot/sources.ts"],bundle:true,packages:"external",platform:"node",format:"esm",outdir:dir});
+  const {createSourceAccess} = await import(pathToFileURL(join(dir,"sources.js")));
+  const accessFor = id => ({
+    ...createSourceAccess(id, "test", "https://example.test", {listIds:async () => []}),
+    validateRefs:async () => {},
+  });
+  const {connect} = await learner(t, accessFor(userId), html);
+  const {client} = await connect();
+  const created = await client.callTool({name:"create_modules", arguments:{modules:[
+    {type:"summary",content:{text:"Study it. Study it."},knowledgeSourceRefs:[{knowledgeSourceId:randomUUID()}]},
+  ]}});
+  const moduleId = created.structuredContent.modules[0].id;
+  const browser = await chromium.launch({channel:"chrome"});
+  t.after(() => browser.close());
+  const resource = await client.readResource({uri:"ui://supervisor/modules.html"});
+  async function open(client, result, theme, call = params => client.callTool(params)) {
+    const page = await browser.newPage({viewport:{width:360,height:800}});
+    const frame = await mountActivity(page, resource.contents[0].text, {}, result, call,
+      () => { assert.fail("Saving a note requested a chat turn"); }, {theme});
+    return {frame,page};
+  }
+  let releaseSave;
+  const pendingSave = new Promise(resolve => { releaseSave = resolve; });
+  const {frame,page} = await open(client,created,"light", async params => {
+    if (params.name === "save_note") await pendingSave;
+    return client.callTool(params);
+  });
+  const passage = frame.getByText("Study it. Study it.",{exact:true});
+  await passage.waitFor();
+  const origin = await page.locator("iframe").evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return {x:rect.left+el.clientLeft,y:rect.top+el.clientTop};
+  });
+  const offsets = await passage.evaluate(el => {
+    const range = document.createRange();
+    range.setStart(el.firstChild,10);
+    range.setEnd(el.firstChild,19);
+    const rect = range.getBoundingClientRect();
+    return {start:rect.left,end:rect.right,y:rect.top+rect.height/2};
+  });
+  await page.mouse.move(origin.x+offsets.start+.1,origin.y+offsets.y);
+  await page.mouse.down();
+  await page.mouse.move(origin.x+offsets.end-.1,origin.y+offsets.y,{steps:12});
+  await page.mouse.up();
+  const box = frame.getByRole("textbox");
+  assert.ok(await box.evaluate(el => document.activeElement === el));
+  assert.equal(await box.evaluate(el => {
+    const clipboardData = new DataTransfer();
+    el.dispatchEvent(new ClipboardEvent("copy",{bubbles:true,cancelable:true,clipboardData}));
+    return clipboardData.getData("text/plain");
+  }),"Study it.");
+  await box.pressSequentially("Explain this example.");
+  await box.press("Escape");
+  await frame.getByRole("button",{name:/Undo/}).click();
+  assert.equal(await box.inputValue(),"Explain this example.");
+  await frame.getByRole("button",{name:/Save/}).click();
+  assert.equal(await box.isEditable(),false);
+  assert.equal(await frame.getByRole("button",{name:/Cancel/}).isDisabled(),true);
+  await box.press("Escape");
+  assert.equal(await box.inputValue(),"Explain this example.");
+  releaseSave();
+  await frame.locator("mark").waitFor();
+  const next = await connect();
+  const snapshot = await next("show_module",{moduleId});
+  const [note] = snapshot.notes;
+  assert.deepEqual([note.start,note.end,note.quote],[10,19,"Study it."]);
+  assert.deepEqual(note.messages.map(m => m.body),["Explain this example."]);
+  assert.equal((await next("search_knowledge",{query:"explain"})).notes[0].id,note.id);
+  const second = await (await learner(t,accessFor(randomUUID()),html)).connect();
+  assert.deepEqual((await second("search_knowledge",{query:"explain"})).notes,[]);
+  assert.equal((await second.client.callTool({name:"show_module",arguments:{moduleId}})).isError,true);
+  const tools = (await next.client.listTools()).tools;
+  const replyTool = tools.find(tool => tool.title === "Reply to a note");
+  assert.equal((await second.client.callTool({name:replyTool.name,arguments:{noteId:note.id,message:{id:randomUUID(),body:"guessed"}}})).isError,true);
+  assert.equal(replyTool.name,"reply_to_note");
+  const denied = await next.client.callTool({name:"save_note",arguments:{noteId:note.id,widgetKey:"0".repeat(64),message:{id:randomUUID(),body:"forged"}}});
+  assert.equal(denied.isError,true);
+  await next(replyTool.name,{noteId:note.id,message:{id:randomUUID(),body:"Compare both occurrences."}});
+  const fresh = await connect();
+  const result = await fresh.client.callTool({name:"show_module",arguments:{moduleId}});
+  assert.equal(result.structuredContent.notes[0].unread,true);
+  const {frame: reopened} = await open(fresh.client,result,"dark");
+  const mark = reopened.getByRole("button",{name:"Study it."});
+  await mark.focus();
+  await reopened.getByRole("tooltip").waitFor();
+  assert.equal((await fresh("show_module",{moduleId})).notes[0].unread,true);
+  await mark.press("Enter");
+  await reopened.getByText("Agent · Compare both occurrences.").waitFor();
+  await reopened.locator("mark:not(.unread)").waitFor();
+  assert.equal((await fresh("show_module",{moduleId})).notes[0].unread,false);
+  const text = reopened.locator("section p").first();
+  async function selectFirst() {
+    await text.focus();
+    await text.evaluate(el => {
+      const range = document.createRange();
+      range.setStart(el.firstChild,0);
+      range.setEnd(el.firstChild,9);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+    });
+    await text.press("Enter");
+  }
+  await selectFirst();
+  const add = reopened.getByRole("textbox");
+  await add.press("Escape");
+  assert.equal((await fresh("show_module",{moduleId})).notes.length,1);
+  await selectFirst();
+  const save = reopened.getByRole("button",{name:/Save/});
+  const chord = await save.getAttribute("aria-keyshortcuts");
+  await add.press(chord);
+  await reopened.locator("mark").nth(1).waitFor();
+  const bare = (await fresh("show_module",{moduleId})).notes.find(n => n.start === 0);
+  assert.deepEqual([bare.messages.length,bare.unread],[0,false]);
+  const overlapId = randomUUID();
+  await fresh("save_note",{widgetKey:created._meta.noteWidgetKey,noteId:overlapId,
+    passage:{moduleId,field:note.field,start:6,end:14,quote:"it. Stud"}});
+  for (const noteId of [overlapId,note.id]) {
+    await fresh(replyTool.name,{noteId,message:{id:randomUUID(),body:"Another reply."}});
+  }
+  const overlapping = await fresh.client.callTool({name:"show_module",arguments:{moduleId}});
+  const {frame: overlapFrame} = await open(fresh.client,overlapping,"light");
+  const shared = overlapFrame.locator("mark").filter({hasText:/^Stud$/});
+  await shared.press("Enter");
+  const firstId = await shared.getAttribute("data-note");
+  const afterRead = async () => (await fresh("show_module",{moduleId})).notes.find(n => n.id === firstId);
+  for (let i=0; i<100 && (await afterRead()).unread; i++) await new Promise(resolve => setTimeout(resolve,20));
+  assert.equal((await afterRead()).unread,false);
+  assert.ok(await shared.evaluate(mark => mark.classList.contains("unread")));
+  assert.ok(await text.evaluate(el => el.ownerDocument.documentElement.scrollWidth <= innerWidth));
 });

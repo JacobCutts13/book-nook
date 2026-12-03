@@ -121,12 +121,14 @@ test("native PDF transfer through discovery, private staging, retry and readback
   else process.env.DATABASE_URL = previousDatabaseUrl;
 
   const legacyDescriptions = {
+    save_note: "Saves a highlight, writes or edits your note message, or marks an observed reply as read.",
+    reply_to_note: "Adds an agent reply to a saved passage by note ID. Reuse the same message ID when retrying.",
     create_modules: "Saves and displays 1–12 summary or multipleChoice modules in the supplied order. Each module includes at least one source reference.",
-    show_module: "Displays a saved module by ID, including its saved responses. Without a module ID, displays the latest group in order.",
+    show_module: "Displays a saved module by ID, including saved responses, highlights and note messages. Without a module ID, displays the latest group in order.",
     resume_study: "Displays the saved chapter quiz and its progress, or the sample quiz for a new session.",
     save_chapter: "Saves a chapter quiz from pasted source text and supplied question pairs. Returns the quiz with its current progress. An existing quiz cannot be replaced.",
     answer_question: "Records a choice for a multipleChoice module or the current chapter quiz step and returns the updated progress.",
-    search_knowledge: "Searches saved PDF titles, passages and active modules by keyword. Results include page links for matching passages and IDs for matching modules.",
+    search_knowledge: "Searches saved notes and messages, PDF titles, passages and active modules by keyword. Results include page links for matching passages and IDs for matching modules.",
     upload_knowledge_source: "Returns a private browser upload link and a source ID for a PDF.",
     read_knowledge_source: "Returns text and physical page numbers from a saved PDF, starting at the requested page (default 1). The result includes nextPage when more pages are available.",
   };
@@ -140,12 +142,17 @@ test("native PDF transfer through discovery, private staging, retry and readback
     assert.deepEqual(Object.fromEntries(response.result.tools.map(tool => [tool.name, tool.description])), expected);
   }
   for (const tool of [...list.result.tools, ...legacyList.result.tools]) {
+    if (tool.name === "save_note") assert.deepEqual(tool._meta.ui.visibility, ["app"]);
     assert.ok(tool.annotations?.title, tool.name);
     assert.equal(tool.annotations.openWorldHint, false, tool.name);
     if (!tool.annotations.readOnlyHint) {
       assert.equal(tool.annotations.idempotentHint ?? false, tool.name !== "upload_knowledge_source", tool.name);
     }
-    if (["upload_knowledge_source", "save_chapter", "answer_question", "create_modules"].includes(tool.name)) {
+    if (tool.name === "reply_to_note") {
+      assert.equal(tool.annotations.readOnlyHint, false);
+      assert.equal(tool.annotations.destructiveHint, false);
+      assert.deepEqual(tool._meta.ui.visibility, ["model"]);
+    } else if (["save_note", "upload_knowledge_source", "save_chapter", "answer_question", "create_modules"].includes(tool.name)) {
       assert.equal(tool.annotations.destructiveHint, true, tool.name);
       assert.equal(tool.annotations.readOnlyHint, false, tool.name);
     } else {

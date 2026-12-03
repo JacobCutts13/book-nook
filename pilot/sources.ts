@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { extractPages, normalizeQuote } from "./source-pdf.js";
@@ -35,6 +35,8 @@ export function createSourceAccess(
     };
   }
   return {
+    userId,
+    noteWidgetKey: createHmac("sha256", key).update("module-note-widget:" + userId).digest("hex"),
     async search(query: string, library?: ModuleLibrary) {
       return searchKnowledge(
         userId,
@@ -145,7 +147,7 @@ export function registerSourceTools(
         title: "Search knowledge",
         annotations: { openWorldHint: false, title: "Search knowledge", readOnlyHint: true },
         description:
-          "Searches saved PDF titles, passages and active modules by keyword. Results include page links for matching passages and IDs for matching modules.",
+          "Searches saved notes and messages, PDF titles, passages and active modules by keyword. Results include page links for matching passages and IDs for matching modules.",
         inputSchema: { query: z.string().trim().min(1).max(300) },
       },
       async ({ query }) =>
