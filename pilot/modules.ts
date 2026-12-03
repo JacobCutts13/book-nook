@@ -209,6 +209,15 @@ export function registerModuleTools(
       return result(batch.modules, next, access);
     },
   );
+  registerAppTool(server, "resume_study", {
+    description: "Resume the latest saved study modules and their responses. An empty library is shown honestly when no modules have been saved.",
+    inputSchema: {},
+    annotations: { openWorldHint: false, title: "Resume study", readOnlyHint: true },
+    _meta: meta,
+  }, async () => {
+    const { session } = await store.load();
+    return result(session.modules?.batches.at(-1)?.modules ?? [], session, access, true);
+  });
   registerAppTool(
     server,
     "show_module",

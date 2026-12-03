@@ -23,3 +23,7 @@ The local Chrome tests exercise long answers at 360 and 640 px, opposite host an
 The local host test also holds two question reads at the same session revision and delivers the earlier save response last. Both grades must remain visible and persisted, with one continuation. An unconfirmed answer can reload its saved grade after another card redraws.
 
 For passage notes, apply the search and notes SQL files to disposable PostgreSQL and set `SUPERVISOR_SEARCH_TEST_URL` before running `npm test`. The local Chrome host opens a repeated passage at narrow width, saves the second occurrence, and reopens the exchange from a new MCP session. For native acceptance, save a note in the module, return to study in a fresh chat, and ask the agent to address it. Open the highlight and check the saved reply. Record which application revision the host used.
+
+## Resume compatibility
+
+`resume_study` and `show_module` display the latest saved modules using the same renderer, including notes and attempts. A fresh or failed-upload session has an empty module library and browser-upload guidance; it never receives sample nursing material. `save_chapter` is retired. Existing chapter decks and answers remain stored unchanged, and old answer requests remain compatible, but chapter quizzes are no longer rendered. No source references are fabricated to migrate them.

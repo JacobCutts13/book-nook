@@ -5,7 +5,7 @@ import {
   RESOURCE_MIME_TYPE,
 } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
-import { initial, view, chapterInput, type Session } from "./state.js";
+import { view, type Session } from "./state.js";
 import {
   registerModuleTools,
   modulesUri,
@@ -45,56 +45,6 @@ export function createServer(
       content: [{ type: "text" as const, text: JSON.stringify(snapshot) }],
     };
   };
-  registerAppTool(
-    server,
-    "resume_study",
-    {
-      title: "Resume study",
-      annotations: { openWorldHint: false, title: "Resume study", readOnlyHint: true },
-      description:
-        "Displays the saved chapter quiz and its progress, or the sample quiz for a new session.",
-      inputSchema: {},
-      _meta: meta,
-    },
-    async () => result((await store.load()).session),
-  );
-  registerAppTool(
-    server,
-    "save_chapter",
-    {
-      title: "Save a chapter",
-      annotations: { openWorldHint: false, title: "Save a chapter", idempotentHint: true, readOnlyHint: false, destructiveHint: true },
-      description:
-        "Saves a chapter quiz from pasted source text and supplied question pairs. Returns the quiz with its current progress. An existing quiz cannot be replaced.",
-      inputSchema: chapterInput,
-      _meta: meta,
-    },
-    async ({ title, source, pairs }) => {
-      if (
-        pairs.some(
-          (p) =>
-            [p.first, p.retry].some((q) => !source.includes(q.quote)) ||
-            p.first.stem === p.retry.stem ||
-            p.first.skill !== p.retry.skill,
-        )
-      )
-        throw Error(
-          "Use exact source quotes and distinct scenarios testing the same skill.",
-        );
-      const { etag, session } = await store.load();
-      if (etag) {
-        if (
-          session.title === title &&
-          JSON.stringify(session.deck) === JSON.stringify(pairs)
-        )
-          return result(session);
-        throw Error("A session already exists. Resume it.");
-      }
-      const next = { ...initial(), title, deck: pairs };
-      await store.save(next);
-      return result(next);
-    },
-  );
   const legacyAnswer = z
     .object({
       sessionId: z.string().length(64),

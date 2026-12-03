@@ -5,7 +5,7 @@ description: Verify Supervisor source upload, module interactions and fresh-chat
 
 ## Launch
 
-Use Node 22.12+ and run `npm ci`, `npm test`, then `npm run build`. Local tests start disposable in-memory MCP sessions. For deployed verification the MCP endpoint is already running. The Chrome harnesses and packaged relay use fresh synthetic learners. The native Desktop session is shared, so coordinate its use.
+Use Node 22.12+ and run `npm ci`, `npx playwright-core install chromium --only-shell`, `npm test`, then `npm run build`. Local tests start disposable in-memory MCP sessions. For deployed verification the MCP endpoint is already running. The Chrome harnesses and packaged relay use fresh synthetic learners. The native Desktop session is shared, so coordinate its use.
 
 ## Doctor
 
@@ -13,7 +13,7 @@ Check that an unauthenticated POST to the intended endpoint returns 401. Run `cu
 
 ## Drive
 
-Use the [feature map](features/README.md) to select the user path affected by a change. The deployed tests require Chrome and the matching ignored .invite-signing-key. For a PDF attached in Claude, follow the simulated transfer and live acceptance steps in [Upload and reopen a PDF](features/sources.md). Run `npm run test:mvp` for file and module changes and `npm run test:pilot` for the original chapter pilot and packaged relay. For host integration changes, also exercise the installed extension in a fresh Claude chat using PILOT.md. Report the native result separately.
+Use the [feature map](features/README.md) to select the user path affected by a change. The deployed tests require Chrome and the matching ignored .invite-signing-key. For a PDF attached in Claude, follow the simulated transfer and live acceptance steps in [Upload and reopen a PDF](features/sources.md). Run `npm run test:mvp` for file and module changes and `npm run test:pilot` for the empty module resume and packaged relay. For host integration changes, also exercise the installed extension in a fresh Claude chat using PILOT.md. Report the native result separately.
 
 ## Evidence
 

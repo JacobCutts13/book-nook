@@ -12,13 +12,11 @@ To send an attachment directly from chat, install Supervisor from its published 
 
 The PDF and module workflow is described in [MVP.md](MVP.md). In a fresh chat ask Supervisor for a PDF upload. Use a text-based chapter up to 3 MiB and 100 pages. Upload and evidence links expire after 30 minutes and grant access to whoever holds the link. Return to the same chat after uploading. Claude reads the source and creates a summary, questions, or both. In a later chat ask to show your saved modules and recent answers. If an existing desktop installation only lists the old chapter tools, restart Claude Desktop to refresh discovery.
 
-Run `npm test` for credential-free MCP behavior checks. After building, run `npm run test:mvp` for the deployed PDF, module, and browser flow and `npm run test:pilot` for the original chapter flow and packaged relay. The deployed checks require Chrome and the matching signing key and use synthetic learners.
+Run `npm test` for credential-free MCP behavior checks. After building, run `npm run test:mvp` for the deployed PDF, module, and browser flow and `npm run test:pilot` for the empty module resume and packaged relay. The deployed checks require Chrome and the matching signing key and use synthetic learners.
 
-## Original chapter pilot
+## Earlier chapter records
 
-One private study session per pilot credential. The host can generate a deck from chapter text supplied in the conversation and call `save_chapter` before the first saved answer. The sample is available immediately. A correct answer advances, a miss selects a fresh question on the same skill, and completion survives a restart. The standalone website is still a separate prototype.
-
-The remote endpoint is `https://supervisor-jacobcutts.vercel.app/api/mcp`. Its bearer credential identifies the learner. The server stores the deck, evidence quotes and selected answers in a private Vercel Blob. It discards the full input chapter after validation. Writes use conditional creation or ETag comparison. The widget reloads authoritative state after an ambiguous write. A revision and deck fingerprint keep stale tabs from answering a different question. The pilot has no background model calls.
+The chapter quiz creator and sample fallback are retired. Resume displays saved modules, or an honest empty state with browser-upload guidance. Earlier chapter decks and answers remain stored unchanged; they are not converted into modules because they lack uploaded-source references. Old answer requests remain compatible. No learner records are deleted by this change.
 
 ## Installation and test credentials
 
@@ -32,14 +30,10 @@ Run `npm run test:pilot` against the deployed pilot using the matching local sig
 
 | Scenario                                | Pass condition                                                                                                                                                                                                          |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Authentication and isolation            | Anonymous calls fail. A second credential opens its own untouched sample.                                                                                                                                               |
-| Chapter import                          | An exact supporting quote is required. A saved custom chapter opens in another client.                                                                                                                                  |
-| Duplicate, stale and concurrent answers | Retrying the same answer advances once. A stale choice, a changed deck or an invalid option cannot overwrite the result.                                                                                                |
-| Interrupted network                     | Drop the response after the server commits. Reload from the widget and land on the correct follow-up.                                                                                                                   |
-| Cold client and process                 | Close both HTTP clients, open the packaged stdio relay, finish the quiz, restart the relay, and retrieve the completed session.                                                                                         |
-| Server redeploy                         | Save a wrong answer with a dedicated probe token, deploy a new build, and resume the same pending retry in a fresh Claude conversation.                                                                                 |
-| Rendering                               | Load the served UI resource in a sandboxed iframe with the SDK host bridge, answer at phone width, destroy the iframe and resume.                                                                                       |
-| Desktop distribution                    | Validate the manifest, open the downloaded package in Claude Desktop, check the install preview, configure a dedicated token, then restart the app and resume. Record actual host results separately from SDK evidence. |
+| Authentication and isolation | Anonymous calls fail; another credential has an empty module library. |
+| Desktop distribution | Packaged relay discovers module tools and resumes an empty library across restart. |
+| Module interactions | Run test:mvp for source upload, saved answers and fresh-client module resume. |
+| Native host | Verify separately in Claude; SDK harness results do not establish host transfer approval. |
 
 ## Original pilot release gates
 
@@ -59,7 +53,7 @@ For a rolling upgrade on PostgreSQL 15+, apply `psql "$DATABASE_URL" -v ON_ERROR
 
 To roll back, redeploy the previous application and scripts. Leave the view in place while requests finish and for future redeployments. If removing it, wait until all callers using it have retired. Both versions issue the same signed source-link wire format and use the same digest and storage paths. No record rewrite or maintenance window is required.
 
-For local verification, start PostgreSQL, install Chrome (used to make a synthetic two-page PDF), then run:
+For local verification, start PostgreSQL, run `npx playwright-core install chromium --only-shell` (used to make synthetic PDFs), then run:
 
 ```sh
 createdb supervisor_search_test

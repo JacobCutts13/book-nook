@@ -53,40 +53,72 @@ async function learner(t, access, html = "") {
   return { connect, store, saved: () => session };
 }
 
-test("a learner can retry a missed question and resume from a new client", async (t) => {
-  const { connect, saved } = await learner(t);
+test("pre-existing chapter answers retain replay, stale rejection and completion across module writes", async t => {
+  const { connect, store, saved } = await learner(t, { validateRefs: async () => {}, evidenceUrl: () => "https://example.test/source" });
+  const q = { skill: "Recall", stem: "Choose A", options: ["A", "B"], correct: 0, why: "A is supported", quote: "A" };
+  const deck = [{ first: q, retry: { ...q, stem: "Try A again" } }];
+  await store.save({ title: "Existing chapter", deck, answers: [] });
+  const { createHash } = await import("node:crypto");
+  const sessionId = createHash("sha256").update(JSON.stringify(["Existing chapter", deck])).digest("hex");
   const call = await connect();
-  const pair = saved().deck[0];
-  const source = [pair.first.quote, pair.retry.quote].join("\n");
-  const chapter = await call("save_chapter", { title: "Pilot", source, pairs: [pair] });
-  const secondTab = await connect();
-  const displayed = await secondTab("resume_study");
-  assert.deepEqual(displayed, chapter);
-  const wrong = {
-    sessionId: chapter.sessionId,
-    step: 0,
-    choice: (pair.first.correct + 1) % pair.first.options.length,
-  };
+  const wrong = { sessionId, step: 0, choice: 1 };
   const retry = await call("answer_question", wrong);
-  assert.equal(retry.stem, pair.retry.stem, "a miss should open the follow-up question");
+  assert.equal(retry.stem, deck[0].retry.stem);
   assert.deepEqual(await call("answer_question", wrong), retry);
-  assert.deepEqual(saved().answers, [wrong.choice], "a replay should persist one answer");
-  await assert.rejects(
-    secondTab("answer_question", {
-      sessionId: displayed.sessionId,
-      step: displayed.step,
-      choice: pair.first.correct,
-    }),
-    /Answer no longer applies/,
-    "a stale tab must reject a different answer for the same step",
-  );
-  assert.deepEqual(await secondTab("resume_study"), retry);
-  assert.deepEqual(await call("resume_study"), retry);
-  assert.deepEqual(saved().answers, [wrong.choice]);
-  const resume = await connect();
-  assert.deepEqual(await resume("resume_study"), retry);
-  const done = await resume("answer_question", { ...wrong, step: 1, choice: pair.retry.correct });
+  assert.deepEqual(saved().answers, [1]);
+  const fresh = await connect();
+  await assert.rejects(fresh("answer_question", { ...wrong, choice: 0 }), /Answer no longer applies/);
+  await call("create_modules", { modules: [{ type: "summary", content: { text: "A" }, knowledgeSourceRefs: [{ knowledgeSourceId: randomUUID() }] }] });
+  assert.deepEqual(saved().deck, deck);
+  assert.deepEqual(saved().answers, [1]);
+  const done = await fresh("answer_question", { sessionId, step: 1, choice: 0 });
   assert.equal(done.complete, true);
+  assert.deepEqual(await (await connect())("answer_question", { sessionId, step: 1, choice: 0 }), done);
+  assert.deepEqual(saved().answers, [1, 0]);
+  assert.equal((await fresh("resume_study")).modules.length, 1);
+});
+
+test("fresh and legacy learners resume without unrelated sample content", async t => {
+  const { connect, store, saved } = await learner(t);
+  const call = await connect();
+  assert.deepEqual((await call("resume_study")).modules, []);
+  assert.deepEqual(saved().deck, []);
+  const legacy = { title: "Saved chapter", deck: [], answers: [] };
+  await store.save(legacy);
+  assert.deepEqual((await call("resume_study")).modules, []);
+  assert.deepEqual(saved(), legacy);
+  assert.ok(!(await call.listTools()).includes("save_chapter"));
+});
+
+test("resume renders empty, failed-source and legacy states without a sample", { timeout: 45000 }, async t => {
+  const { chromium } = await import("playwright-core");
+  const { mountActivity } = await import("./module-host.mjs");
+  const { connect, store, saved } = await learner(t, {
+    validateRefs: async () => { throw Error("Source unavailable: upload did not complete."); },
+  }, await buildWidget());
+  const { client } = await connect();
+  const browser = await chromium.launch({ timeout: 15000 });
+  t.after(() => browser.close());
+  const failed = await client.callTool({ name: "create_modules", arguments: { modules: [{
+    type: "summary", content: { text: "Unavailable source" }, knowledgeSourceRefs: [{ knowledgeSourceId: randomUUID() }],
+  }] } });
+  assert.equal(failed.isError, true);
+  const q = { skill: "Saved skill", stem: "Original chapter question", options: ["A", "B"], correct: 0, why: "Original evidence", quote: "Original quote" };
+  for (const legacy of [false, true]) {
+    if (legacy) await store.save({ title: "Earlier chapter", deck: [{ first: q, retry: { ...q, stem: "Retry" } }], answers: [1] });
+    const before = structuredClone(saved());
+    const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+    const result = await client.callTool({ name: "resume_study", arguments: {} });
+    const resource = await client.readResource({ uri: legacy ? "ui://supervisor/study.html" : "ui://supervisor/modules.html" });
+    const frame = await mountActivity(page, resource.contents[0].text, {}, result, request => client.callTool(request));
+    await frame.getByText(/No study modules have been saved/).waitFor();
+    await frame.getByText(/Earlier chapter records remain saved/).waitFor();
+    assert.equal(await frame.getByRole("radio").count(), 0);
+    assert.ok(await frame.locator("main").evaluate(el => getComputedStyle(el).fontFamily.includes("Inter")));
+    assert.deepEqual(saved(), before);
+    await page.screenshot({ path: `/tmp/supervisor-resume-${legacy ? "legacy" : "fresh"}.png` });
+    await page.close();
+  }
 });
 
 test("a learner can resume a follow-up and their agent can discover the previous mistake", async t => {
@@ -129,7 +161,7 @@ test("a learner can resume a follow-up and their agent can discover the previous
   const followup = { ...question, content: { ...question.content, prompt: "Which year includes one extra day?" } };
   const next = await call("create_modules", { modules: [followup] });
   const fresh = await connect();
-  const resume = await fresh("show_module");
+  const resume = await fresh("resume_study");
   assert.equal(resume.modules[0].id, next.modules[0].id);
   assert.equal(resume.modules[0].attempts.length, 0);
   assert.equal(resume.recentAttempts.length, 1);
@@ -156,7 +188,7 @@ test("search saved passages and modules across retries and learners", { skip: !p
   await build({ entryPoints: ["pilot/sources.ts"], bundle: true, packages: "external", platform: "node", format: "esm", outdir: dir });
   const { createSourceAccess } = await import(pathToFileURL(join(dir, "sources.js")));
   const { chromium } = await import("playwright-core");
-  const browser = await chromium.launch({ channel: "chrome" });
+  const browser = await chromium.launch({ timeout: 15000 });
   t.after(() => browser.close());
   const fact = "Cannulas appear in the equipment inventory.";
   const page = await browser.newPage();
@@ -266,13 +298,13 @@ test("search saved passages and modules across retries and learners", { skip: !p
   assert.deepEqual(await other("search_knowledge", {query: "cannulas"}), empty);
 });
 
-test("module actions reach the host and only the first batch completion asks to continue", async t => {
+test("module actions reach the host and only the first batch completion asks to continue", { timeout: 60000 }, async t => {
   const { chromium } = await import("playwright-core");
   const { mountActivity } = await import("./module-host.mjs");
   const html = await buildWidget();
   const { connect, store } = await learner(t, { validateRefs: async () => {}, evidenceUrl: () => "https://example.test/file" }, html);
   const { client } = await connect();
-  const browser = await chromium.launch({ channel: "chrome" });
+  const browser = await chromium.launch({ timeout: 15000 });
   t.after(() => browser.close());
   const refs = [{ knowledgeSourceId: randomUUID(), anchor: { type: "pdf", page: 3 } }];
   const summary = { type: "summary", content: { text: "Read this chapter." }, knowledgeSourceRefs: refs };
@@ -399,12 +431,12 @@ test("module actions reach the host and only the first batch completion asks to 
 
 });
 
-test("radio cards wrap and retain the selection and saved grade across host theme changes", async t => {
+test("radio cards wrap and retain the selection and saved grade across host theme changes", { timeout: 60000 }, async t => {
   const { chromium } = await import("playwright-core");
   const { mountActivity } = await import("./module-host.mjs");
   const { connect } = await learner(t, { validateRefs: async () => {}, evidenceUrl: () => "https://example.test/file" }, await buildWidget());
   const { client } = await connect();
-  const browser = await chromium.launch({ channel: "chrome" });
+  const browser = await chromium.launch({ timeout: 15000 });
   t.after(() => browser.close());
   for (const width of [360, 640]) {
     const page = await browser.newPage({ colorScheme: width === 360 ? "light" : "dark" });
@@ -416,7 +448,7 @@ test("radio cards wrap and retain the selection and saved grade across host them
       knowledgeSourceRefs: [{ knowledgeSourceId: randomUUID() }],
     }] } });
     const frame = await mountActivity(page, (await client.readResource({ uri: "ui://supervisor/modules.html" })).contents[0].text,
-      {}, created, request => client.callTool(request), undefined, { theme: initialTheme });
+      {}, await client.callTool({ name: "resume_study", arguments: {} }), request => client.callTool(request), undefined, { theme: initialTheme });
     await page.locator("iframe").evaluate((element, width) => element.style.width = width + "px", width);
     const background = { dark: "rgb(26, 25, 27)", light: "rgb(255, 255, 255)" };
     const row = frame.locator("label").first();
@@ -453,6 +485,7 @@ test("radio cards wrap and retain the selection and saved grade across host them
     const osFrame = await mountActivity(fallback, (await client.readResource({ uri: "ui://supervisor/modules.html" })).contents[0].text,
       {}, await saved(), request => client.callTool(request));
     assert.equal(await osFrame.locator("section").evaluate(el => getComputedStyle(el).backgroundColor), background[otherTheme]);
+    await page.screenshot({ path: `/tmp/supervisor-resume-${width}.png` });
     await page.close();
     await fallback.close();
   }
@@ -488,7 +521,7 @@ test("select the second passage, save a note, then reopen the agent reply in a f
     {type:"summary",content:{text:"Study it. Study it."},knowledgeSourceRefs:[{knowledgeSourceId:randomUUID()}]},
   ]}});
   const moduleId = created.structuredContent.modules[0].id;
-  const browser = await chromium.launch({channel:"chrome"});
+  const browser = await chromium.launch({ timeout: 15000 });
   t.after(() => browser.close());
   const resource = await client.readResource({uri:"ui://supervisor/modules.html"});
   async function open(client, result, theme, call = params => client.callTool(params)) {
