@@ -1,0 +1,3293 @@
+{
+  "widgetEntry": "/tmp/supervisor-benchmark-base/pilot/widget.ts",
+  "sha": "1864714cc6a01ad01513815039636ddcd4830b7d",
+  "browser": "159.0.8154.6",
+  "environment": {
+    "platform": "darwin",
+    "release": "25.6.0",
+    "arch": "arm64",
+    "node": "v22.22.2"
+  },
+  "viewport": {
+    "width": 640,
+    "height": 800
+  },
+  "network": "in-process synthetic round-trip delay; no production network",
+  "limitations": [
+    "Frame opportunities are proxies, not compositor presentation timestamps.",
+    "New page each sample; warm browser only. No cold process measurement.",
+    "650ms intentional feedback dwell included in next.",
+    "No server, durable save, scroll-settled, or actual Claude-host measurements."
+  ],
+  "runs": [
+    {
+      "latency": 0,
+      "sample": 0,
+      "condition": "first-page",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 622.196667,
+          "end": 622.629792
+        },
+        {
+          "name": "answer_question",
+          "start": 940.744209,
+          "end": 942.292292
+        },
+        {
+          "name": "show_module",
+          "start": 1611.355209,
+          "end": 1612.7365
+        }
+      ],
+      "frames": {
+        "activation": 366.4000000357628,
+        "pending": 389.19999998807907,
+        "grade": 404.9000000357628,
+        "next": 1069.6000000238419
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 22.799999952316284,
+      "grade": 38.5,
+      "next": 703.1999999880791,
+      "afterDwell": 14.699999988079071
+    },
+    {
+      "latency": 0,
+      "sample": 1,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 2238.116584,
+          "end": 2238.6185
+        },
+        {
+          "name": "answer_question",
+          "start": 2584.226,
+          "end": 2584.672584
+        },
+        {
+          "name": "show_module",
+          "start": 3240.099834,
+          "end": 3241.438792
+        }
+      ],
+      "frames": {
+        "activation": 367.19999998807907,
+        "pending": 393.5,
+        "grade": 436.5,
+        "next": 1076.8999999761581
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 26.30000001192093,
+      "grade": 69.30000001192093,
+      "next": 709.6999999880791,
+      "afterDwell": -9.600000023841858
+    },
+    {
+      "latency": 0,
+      "sample": 2,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 3841.522375,
+          "end": 3843.376834
+        },
+        {
+          "name": "answer_question",
+          "start": 4186.908959,
+          "end": 4188.653625
+        },
+        {
+          "name": "show_module",
+          "start": 4843.887542,
+          "end": 4845.208709
+        }
+      ],
+      "frames": {
+        "activation": 367.10000002384186,
+        "pending": 392.89999997615814,
+        "grade": 434.19999998807907,
+        "next": 1076.300000011921
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.799999952316284,
+      "grade": 67.09999996423721,
+      "next": 709.1999999880791,
+      "afterDwell": -7.899999976158142
+    },
+    {
+      "latency": 0,
+      "sample": 3,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 5441.322334,
+          "end": 5441.551
+        },
+        {
+          "name": "answer_question",
+          "start": 5789.086125,
+          "end": 5790.726584
+        },
+        {
+          "name": "show_module",
+          "start": 6447.716542,
+          "end": 6449.0665
+        }
+      ],
+      "frames": {
+        "activation": 368.2999999523163,
+        "pending": 392.0999999642372,
+        "grade": 436.0999999642372,
+        "next": 1092.0999999642372
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 23.80000001192093,
+      "grade": 67.80000001192093,
+      "next": 723.8000000119209,
+      "afterDwell": 6
+    },
+    {
+      "latency": 0,
+      "sample": 4,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 7052.247667,
+          "end": 7052.582459
+        },
+        {
+          "name": "answer_question",
+          "start": 7394.767417,
+          "end": 7396.389292
+        },
+        {
+          "name": "show_module",
+          "start": 8053.082375,
+          "end": 8054.421042
+        }
+      ],
+      "frames": {
+        "activation": 363.30000001192093,
+        "pending": 388.19999998807907,
+        "grade": 432.30000001192093,
+        "next": 1087.300000011921
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.899999976158142,
+      "grade": 69,
+      "next": 724,
+      "afterDwell": 5
+    },
+    {
+      "latency": 0,
+      "sample": 5,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 8642.902459,
+          "end": 8644.78875
+        },
+        {
+          "name": "answer_question",
+          "start": 8991.767084,
+          "end": 8993.532542
+        },
+        {
+          "name": "show_module",
+          "start": 9651.411959,
+          "end": 9652.759917
+        }
+      ],
+      "frames": {
+        "activation": 369.39999997615814,
+        "pending": 393.5,
+        "grade": 437,
+        "next": 1092.5
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.100000023841858,
+      "grade": 67.60000002384186,
+      "next": 723.1000000238419,
+      "afterDwell": 5.5
+    },
+    {
+      "latency": 0,
+      "sample": 6,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 10240.073125,
+          "end": 10240.610709
+        },
+        {
+          "name": "answer_question",
+          "start": 10570.128084,
+          "end": 10570.545084
+        },
+        {
+          "name": "show_module",
+          "start": 11226.958417,
+          "end": 11228.316625
+        }
+      ],
+      "frames": {
+        "activation": 350.69999998807907,
+        "pending": 376.80000001192093,
+        "grade": 418.30000001192093,
+        "next": 1059.3999999761581
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 26.100000023841858,
+      "grade": 67.60000002384186,
+      "next": 708.6999999880791,
+      "afterDwell": -8.900000035762787
+    },
+    {
+      "latency": 0,
+      "sample": 7,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 11816.914667,
+          "end": 11818.757625
+        },
+        {
+          "name": "answer_question",
+          "start": 12146.241292,
+          "end": 12146.536584
+        },
+        {
+          "name": "show_module",
+          "start": 12803.230042,
+          "end": 12804.583375
+        }
+      ],
+      "frames": {
+        "activation": 350.39999997615814,
+        "pending": 377.80000001192093,
+        "grade": 417.5999999642372,
+        "next": 1059.300000011921
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 27.400000035762787,
+      "grade": 67.19999998807907,
+      "next": 708.9000000357628,
+      "afterDwell": -8.299999952316284
+    },
+    {
+      "latency": 0,
+      "sample": 8,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 13395.72475,
+          "end": 13397.528042
+        },
+        {
+          "name": "answer_question",
+          "start": 13741.37925,
+          "end": 13741.771
+        },
+        {
+          "name": "show_module",
+          "start": 14397.822417,
+          "end": 14399.0975
+        }
+      ],
+      "frames": {
+        "activation": 366.80000001192093,
+        "pending": 392.10000002384186,
+        "grade": 434.60000002384186,
+        "next": 1075.300000011921
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.30000001192093,
+      "grade": 67.80000001192093,
+      "next": 708.5,
+      "afterDwell": -9.300000011920929
+    },
+    {
+      "latency": 0,
+      "sample": 9,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 14991.342,
+          "end": 14991.573542
+        },
+        {
+          "name": "answer_question",
+          "start": 15318.729,
+          "end": 15319.584417
+        },
+        {
+          "name": "show_module",
+          "start": 15976.574542,
+          "end": 15977.92925
+        }
+      ],
+      "frames": {
+        "activation": 349.10000002384186,
+        "pending": 375.9000000357628,
+        "grade": 417.30000001192093,
+        "next": 1060
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 26.80000001192093,
+      "grade": 68.19999998807907,
+      "next": 710.8999999761581,
+      "afterDwell": -7.300000011920929
+    },
+    {
+      "latency": 0,
+      "sample": 10,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 16570.722209,
+          "end": 16572.574459
+        },
+        {
+          "name": "answer_question",
+          "start": 16920.893375,
+          "end": 16922.579792
+        },
+        {
+          "name": "show_module",
+          "start": 17579.327084,
+          "end": 17580.682875
+        }
+      ],
+      "frames": {
+        "activation": 370.7000000476837,
+        "pending": 394.4000000357628,
+        "grade": 437.4000000357628,
+        "next": 1094.300000011921
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 23.69999998807907,
+      "grade": 66.69999998807907,
+      "next": 723.5999999642372,
+      "afterDwell": 6.899999976158142
+    },
+    {
+      "latency": 0,
+      "sample": 11,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 18173.766417,
+          "end": 18175.578709
+        },
+        {
+          "name": "answer_question",
+          "start": 18524.115459,
+          "end": 18524.601
+        },
+        {
+          "name": "show_module",
+          "start": 19181.176292,
+          "end": 19182.501709
+        }
+      ],
+      "frames": {
+        "activation": 369.39999997615814,
+        "pending": 394.30000001192093,
+        "grade": 439.5999999642372,
+        "next": 1076
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.900000035762787,
+      "grade": 70.19999998807907,
+      "next": 706.6000000238419,
+      "afterDwell": -13.599999964237213
+    },
+    {
+      "latency": 0,
+      "sample": 12,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 19790.225417,
+          "end": 19790.811709
+        },
+        {
+          "name": "answer_question",
+          "start": 20156.014667,
+          "end": 20157.706917
+        },
+        {
+          "name": "show_module",
+          "start": 20815.588459,
+          "end": 20816.925625
+        }
+      ],
+      "frames": {
+        "activation": 386.39999997615814,
+        "pending": 410.89999997615814,
+        "grade": 452.19999998807907,
+        "next": 1110.199999988079
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.5,
+      "grade": 65.80000001192093,
+      "next": 723.8000000119209,
+      "afterDwell": 8
+    },
+    {
+      "latency": 0,
+      "sample": 13,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 21376.154834,
+          "end": 21376.611292
+        },
+        {
+          "name": "answer_question",
+          "start": 21700.198667,
+          "end": 21700.66625
+        },
+        {
+          "name": "show_module",
+          "start": 22357.508542,
+          "end": 22357.552042
+        }
+      ],
+      "frames": {
+        "activation": 346.39999997615814,
+        "pending": 371.69999998807907,
+        "grade": 414.5,
+        "next": 1055
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.30000001192093,
+      "grade": 68.10000002384186,
+      "next": 708.6000000238419,
+      "afterDwell": -9.5
+    },
+    {
+      "latency": 0,
+      "sample": 14,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 22925.156792,
+          "end": 22925.596625
+        },
+        {
+          "name": "answer_question",
+          "start": 23248.204042,
+          "end": 23248.697959
+        },
+        {
+          "name": "show_module",
+          "start": 23905.47775,
+          "end": 23905.554709
+        }
+      ],
+      "frames": {
+        "activation": 343.80000001192093,
+        "pending": 369.19999998807907,
+        "grade": 411,
+        "next": 1052.300000011921
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.399999976158142,
+      "grade": 67.19999998807907,
+      "next": 708.5,
+      "afterDwell": -8.699999988079071
+    },
+    {
+      "latency": 0,
+      "sample": 15,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 24466.569084,
+          "end": 24468.480125
+        },
+        {
+          "name": "answer_question",
+          "start": 24792.786584,
+          "end": 24794.473125
+        },
+        {
+          "name": "show_module",
+          "start": 25451.52025,
+          "end": 25452.865459
+        }
+      ],
+      "frames": {
+        "activation": 346.69999998807907,
+        "pending": 372.10000002384186,
+        "grade": 414.5,
+        "next": 1072.1000000238419
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.400000035762787,
+      "grade": 67.80000001192093,
+      "next": 725.4000000357628,
+      "afterDwell": 7.600000023841858
+    },
+    {
+      "latency": 0,
+      "sample": 16,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 26016.287667,
+          "end": 26016.701292
+        },
+        {
+          "name": "answer_question",
+          "start": 26341.024334,
+          "end": 26342.7635
+        },
+        {
+          "name": "show_module",
+          "start": 26999.339542,
+          "end": 27000.695709
+        }
+      ],
+      "frames": {
+        "activation": 345.39999997615814,
+        "pending": 372.19999998807907,
+        "grade": 410.89999997615814,
+        "next": 1055.7999999523163
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 26.80000001192093,
+      "grade": 65.5,
+      "next": 710.3999999761581,
+      "afterDwell": -5.100000023841858
+    },
+    {
+      "latency": 0,
+      "sample": 17,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 27559.980709,
+          "end": 27561.747167
+        },
+        {
+          "name": "answer_question",
+          "start": 27885.637125,
+          "end": 27887.377834
+        },
+        {
+          "name": "show_module",
+          "start": 28542.269584,
+          "end": 28543.603667
+        }
+      ],
+      "frames": {
+        "activation": 346.4000000357628,
+        "pending": 369.9000000357628,
+        "grade": 415.30000001192093,
+        "next": 1053.699999988079
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 23.5,
+      "grade": 68.89999997615814,
+      "next": 707.2999999523163,
+      "afterDwell": -11.600000023841858
+    },
+    {
+      "latency": 0,
+      "sample": 18,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 29100.892584,
+          "end": 29102.654417
+        },
+        {
+          "name": "answer_question",
+          "start": 29442.277209,
+          "end": 29442.674209
+        },
+        {
+          "name": "show_module",
+          "start": 30099.195209,
+          "end": 30100.536042
+        }
+      ],
+      "frames": {
+        "activation": 361.5999999642372,
+        "pending": 388.30000001192093,
+        "grade": 430.80000001192093,
+        "next": 1070.5
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 26.700000047683716,
+      "grade": 69.20000004768372,
+      "next": 708.9000000357628,
+      "afterDwell": -10.300000011920929
+    },
+    {
+      "latency": 0,
+      "sample": 19,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 30662.119042,
+          "end": 30662.551125
+        },
+        {
+          "name": "answer_question",
+          "start": 30988.600417,
+          "end": 30990.271917
+        },
+        {
+          "name": "show_module",
+          "start": 31647.0645,
+          "end": 31648.431584
+        }
+      ],
+      "frames": {
+        "activation": 347.69999998807907,
+        "pending": 373.4000000357628,
+        "grade": 415,
+        "next": 1073.4000000357628
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.700000047683716,
+      "grade": 67.30000001192093,
+      "next": 725.7000000476837,
+      "afterDwell": 8.400000035762787
+    },
+    {
+      "latency": 0,
+      "sample": 20,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 32218.763417,
+          "end": 32220.500625
+        },
+        {
+          "name": "answer_question",
+          "start": 32543.248834,
+          "end": 32543.554709
+        },
+        {
+          "name": "show_module",
+          "start": 33200.982834,
+          "end": 33202.32525
+        }
+      ],
+      "frames": {
+        "activation": 344.9000000357628,
+        "pending": 370.5,
+        "grade": 412.7000000476837,
+        "next": 1052.6000000238419
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.599999964237213,
+      "grade": 67.80000001192093,
+      "next": 707.6999999880791,
+      "afterDwell": -10.100000023841858
+    },
+    {
+      "latency": 0,
+      "sample": 21,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 33759.671959,
+          "end": 33761.375917
+        },
+        {
+          "name": "answer_question",
+          "start": 34086.386959,
+          "end": 34086.837959
+        },
+        {
+          "name": "show_module",
+          "start": 34741.919209,
+          "end": 34743.313417
+        }
+      ],
+      "frames": {
+        "activation": 346.9000000357628,
+        "pending": 372.10000002384186,
+        "grade": 414.4000000357628,
+        "next": 1054.6000000238419
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.19999998807907,
+      "grade": 67.5,
+      "next": 707.6999999880791,
+      "afterDwell": -9.800000011920929
+    },
+    {
+      "latency": 0,
+      "sample": 22,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 35302.679334,
+          "end": 35304.465917
+        },
+        {
+          "name": "answer_question",
+          "start": 35628.079125,
+          "end": 35628.576292
+        },
+        {
+          "name": "show_module",
+          "start": 36285.178167,
+          "end": 36286.538125
+        }
+      ],
+      "frames": {
+        "activation": 346.19999998807907,
+        "pending": 372.5,
+        "grade": 412.5999999642372,
+        "next": 1056.5
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 26.30000001192093,
+      "grade": 66.39999997615814,
+      "next": 710.3000000119209,
+      "afterDwell": -6.099999964237213
+    },
+    {
+      "latency": 0,
+      "sample": 23,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 36858.231917,
+          "end": 36858.666584
+        },
+        {
+          "name": "answer_question",
+          "start": 37195.462167,
+          "end": 37195.815125
+        },
+        {
+          "name": "show_module",
+          "start": 37851.541542,
+          "end": 37852.885834
+        }
+      ],
+      "frames": {
+        "activation": 359.7000000476837,
+        "pending": 386.10000002384186,
+        "grade": 427.7000000476837,
+        "next": 1069.4000000357628
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 26.399999976158142,
+      "grade": 68,
+      "next": 709.6999999880791,
+      "afterDwell": -8.300000011920929
+    },
+    {
+      "latency": 0,
+      "sample": 24,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 38409.744959,
+          "end": 38411.484
+        },
+        {
+          "name": "answer_question",
+          "start": 38735.658125,
+          "end": 38737.341709
+        },
+        {
+          "name": "show_module",
+          "start": 39394.825459,
+          "end": 39396.166
+        }
+      ],
+      "frames": {
+        "activation": 346,
+        "pending": 371.2999999523163,
+        "grade": 414.19999998807907,
+        "next": 1071.2999999523163
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.299999952316284,
+      "grade": 68.19999998807907,
+      "next": 725.2999999523163,
+      "afterDwell": 7.099999964237213
+    },
+    {
+      "latency": 0,
+      "sample": 25,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 39954.292625,
+          "end": 39954.706334
+        },
+        {
+          "name": "answer_question",
+          "start": 40281.930584,
+          "end": 40283.7255
+        },
+        {
+          "name": "show_module",
+          "start": 40940.81275,
+          "end": 40942.160834
+        }
+      ],
+      "frames": {
+        "activation": 348.10000002384186,
+        "pending": 372.5,
+        "grade": 415.19999998807907,
+        "next": 1071.9000000357628
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.399999976158142,
+      "grade": 67.09999996423721,
+      "next": 723.8000000119209,
+      "afterDwell": 6.700000047683716
+    },
+    {
+      "latency": 0,
+      "sample": 26,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 41506.680917,
+          "end": 41508.475167
+        },
+        {
+          "name": "answer_question",
+          "start": 41832.2055,
+          "end": 41832.661375
+        },
+        {
+          "name": "show_module",
+          "start": 42490.286334,
+          "end": 42491.626084
+        }
+      ],
+      "frames": {
+        "activation": 347.2999999523163,
+        "pending": 371.5,
+        "grade": 415.5,
+        "next": 1055.5
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.200000047683716,
+      "grade": 68.20000004768372,
+      "next": 708.2000000476837,
+      "afterDwell": -10
+    },
+    {
+      "latency": 0,
+      "sample": 27,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 43058.512459,
+          "end": 43058.688417
+        },
+        {
+          "name": "answer_question",
+          "start": 43381.44675,
+          "end": 43381.831667
+        },
+        {
+          "name": "show_module",
+          "start": 44038.244959,
+          "end": 44039.574042
+        }
+      ],
+      "frames": {
+        "activation": 344.80000001192093,
+        "pending": 370.2000000476837,
+        "grade": 412.10000002384186,
+        "next": 1053.6000000238419
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.400000035762787,
+      "grade": 67.30000001192093,
+      "next": 708.8000000119209,
+      "afterDwell": -8.5
+    },
+    {
+      "latency": 0,
+      "sample": 28,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 44598.147209,
+          "end": 44598.543042
+        },
+        {
+          "name": "answer_question",
+          "start": 44939.106292,
+          "end": 44940.782792
+        },
+        {
+          "name": "show_module",
+          "start": 45596.975209,
+          "end": 45598.297875
+        }
+      ],
+      "frames": {
+        "activation": 362.69999998807907,
+        "pending": 387.60000002384186,
+        "grade": 429.9000000357628,
+        "next": 1069.6000000238419
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.900000035762787,
+      "grade": 67.20000004768372,
+      "next": 706.9000000357628,
+      "afterDwell": -10.300000011920929
+    },
+    {
+      "latency": 0,
+      "sample": 29,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 46159.911625,
+          "end": 46161.699375
+        },
+        {
+          "name": "answer_question",
+          "start": 46486.575875,
+          "end": 46488.34375
+        },
+        {
+          "name": "show_module",
+          "start": 47144.843167,
+          "end": 47146.193834
+        }
+      ],
+      "frames": {
+        "activation": 346.5999999642372,
+        "pending": 372.0999999642372,
+        "grade": 414.19999998807907,
+        "next": 1054.7999999523163
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.5,
+      "grade": 67.60000002384186,
+      "next": 708.1999999880791,
+      "afterDwell": -9.400000035762787
+    },
+    {
+      "latency": 0,
+      "sample": 30,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 47702.65325,
+          "end": 47704.390459
+        },
+        {
+          "name": "answer_question",
+          "start": 48026.001167,
+          "end": 48027.757792
+        },
+        {
+          "name": "show_module",
+          "start": 48684.276542,
+          "end": 48685.617875
+        }
+      ],
+      "frames": {
+        "activation": 343.9000000357628,
+        "pending": 369.2000000476837,
+        "grade": 410.30000001192093,
+        "next": 1052.300000011921
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.30000001192093,
+      "grade": 66.39999997615814,
+      "next": 708.3999999761581,
+      "afterDwell": -8
+    },
+    {
+      "latency": 100,
+      "sample": 0,
+      "condition": "first-page",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 49237.0965,
+          "end": 49338.648
+        },
+        {
+          "name": "answer_question",
+          "start": 49563.113209,
+          "end": 49663.958292
+        },
+        {
+          "name": "show_module",
+          "start": 50321.419667,
+          "end": 50423.2335
+        }
+      ],
+      "frames": {
+        "activation": 347.39999997615814,
+        "pending": 370.89999997615814,
+        "grade": 505.60000002384186,
+        "next": 1256.1000000238419
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 23.5,
+      "grade": 158.20000004768372,
+      "next": 908.7000000476837,
+      "afterDwell": 100.5
+    },
+    {
+      "latency": 100,
+      "sample": 1,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 50795.481209,
+          "end": 50897.288792
+        },
+        {
+          "name": "answer_question",
+          "start": 51134.470334,
+          "end": 51235.624375
+        },
+        {
+          "name": "show_module",
+          "start": 51892.488,
+          "end": 51992.494209
+        }
+      ],
+      "frames": {
+        "activation": 360.69999998807907,
+        "pending": 385.9000000357628,
+        "grade": 520.1000000238419,
+        "next": 1269.4000000357628
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.200000047683716,
+      "grade": 159.4000000357628,
+      "next": 908.7000000476837,
+      "afterDwell": 99.30000001192093
+    },
+    {
+      "latency": 100,
+      "sample": 2,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 52363.789709,
+          "end": 52466.212667
+        },
+        {
+          "name": "answer_question",
+          "start": 52704.828292,
+          "end": 52806.690875
+        },
+        {
+          "name": "show_module",
+          "start": 53464.169917,
+          "end": 53565.739084
+        }
+      ],
+      "frames": {
+        "activation": 362.10000002384186,
+        "pending": 386.60000002384186,
+        "grade": 521.5,
+        "next": 1288.300000011921
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.5,
+      "grade": 159.39999997615814,
+      "next": 926.1999999880791,
+      "afterDwell": 116.80000001192093
+    },
+    {
+      "latency": 100,
+      "sample": 3,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 53926.968709,
+          "end": 54028.577667
+        },
+        {
+          "name": "answer_question",
+          "start": 54271.989125,
+          "end": 54373.497834
+        },
+        {
+          "name": "show_module",
+          "start": 55032.635625,
+          "end": 55134.790792
+        }
+      ],
+      "frames": {
+        "activation": 364.60000002384186,
+        "pending": 388.10000002384186,
+        "grade": 521.9000000357628,
+        "next": 1288.9000000357628
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 23.5,
+      "grade": 157.30000001192093,
+      "next": 924.3000000119209,
+      "afterDwell": 117
+    },
+    {
+      "latency": 100,
+      "sample": 4,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 55507.212792,
+          "end": 55608.319292
+        },
+        {
+          "name": "answer_question",
+          "start": 55856.25375,
+          "end": 55958.340167
+        },
+        {
+          "name": "show_module",
+          "start": 56615.087625,
+          "end": 56717.067667
+        }
+      ],
+      "frames": {
+        "activation": 364.30000001192093,
+        "pending": 388.89999997615814,
+        "grade": 522.5,
+        "next": 1288.8999999761581
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.599999964237213,
+      "grade": 158.19999998807907,
+      "next": 924.5999999642372,
+      "afterDwell": 116.39999997615814
+    },
+    {
+      "latency": 100,
+      "sample": 5,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 57094.0465,
+          "end": 57196.435417
+        },
+        {
+          "name": "answer_question",
+          "start": 57420.221209,
+          "end": 57522.089209
+        },
+        {
+          "name": "show_module",
+          "start": 58179.0545,
+          "end": 58281.173417
+        }
+      ],
+      "frames": {
+        "activation": 347,
+        "pending": 371.69999998807907,
+        "grade": 504.5999999642372,
+        "next": 1271.699999988079
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.69999998807907,
+      "grade": 157.5999999642372,
+      "next": 924.6999999880791,
+      "afterDwell": 117.10000002384186
+    },
+    {
+      "latency": 100,
+      "sample": 6,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 58638.728084,
+          "end": 58740.043584
+        },
+        {
+          "name": "answer_question",
+          "start": 58981.026917,
+          "end": 59083.533125
+        },
+        {
+          "name": "show_module",
+          "start": 59741.235375,
+          "end": 59843.371334
+        }
+      ],
+      "frames": {
+        "activation": 362.5999999642372,
+        "pending": 388.30000001192093,
+        "grade": 520.5,
+        "next": 1288.5
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.700000047683716,
+      "grade": 157.9000000357628,
+      "next": 925.9000000357628,
+      "afterDwell": 118
+    },
+    {
+      "latency": 100,
+      "sample": 7,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 60205.007167,
+          "end": 60306.814834
+        },
+        {
+          "name": "answer_question",
+          "start": 60510.851417,
+          "end": 60613.400209
+        },
+        {
+          "name": "show_module",
+          "start": 61268.322542,
+          "end": 61370.439042
+        }
+      ],
+      "frames": {
+        "activation": 347.80000001192093,
+        "pending": 371.7000000476837,
+        "grade": 503,
+        "next": 1237.6000000238419
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 23.900000035762787,
+      "grade": 155.19999998807907,
+      "next": 889.8000000119209,
+      "afterDwell": 84.60000002384186
+    },
+    {
+      "latency": 100,
+      "sample": 8,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 61775.076375,
+          "end": 61877.030917
+        },
+        {
+          "name": "answer_question",
+          "start": 62116.997334,
+          "end": 62219.009334
+        },
+        {
+          "name": "show_module",
+          "start": 62874.476875,
+          "end": 62976.597917
+        }
+      ],
+      "frames": {
+        "activation": 363.10000002384186,
+        "pending": 388.60000002384186,
+        "grade": 522.3000000119209,
+        "next": 1272.2000000476837
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.5,
+      "grade": 159.19999998807907,
+      "next": 909.1000000238419,
+      "afterDwell": 99.90000003576279
+    },
+    {
+      "latency": 100,
+      "sample": 9,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 63340.7285,
+          "end": 63442.707709
+        },
+        {
+          "name": "answer_question",
+          "start": 63668.139542,
+          "end": 63770.541125
+        },
+        {
+          "name": "show_module",
+          "start": 64428.368917,
+          "end": 64528.63975
+        }
+      ],
+      "frames": {
+        "activation": 348.60000002384186,
+        "pending": 373.19999998807907,
+        "grade": 506.5,
+        "next": 1273.1000000238419
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.599999964237213,
+      "grade": 157.89999997615814,
+      "next": 924.5,
+      "afterDwell": 116.60000002384186
+    },
+    {
+      "latency": 100,
+      "sample": 10,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 64891.397042,
+          "end": 64992.808667
+        },
+        {
+          "name": "answer_question",
+          "start": 65233.629084,
+          "end": 65336.459334
+        },
+        {
+          "name": "show_module",
+          "start": 65994.063167,
+          "end": 66096.215209
+        }
+      ],
+      "frames": {
+        "activation": 363.5,
+        "pending": 388.30000001192093,
+        "grade": 520.4000000357628,
+        "next": 1287.2000000476837
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.80000001192093,
+      "grade": 156.9000000357628,
+      "next": 923.7000000476837,
+      "afterDwell": 116.80000001192093
+    },
+    {
+      "latency": 100,
+      "sample": 11,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 66453.841417,
+          "end": 66556.006875
+        },
+        {
+          "name": "answer_question",
+          "start": 66800.108125,
+          "end": 66901.315125
+        },
+        {
+          "name": "show_module",
+          "start": 67555.819959,
+          "end": 67656.340042
+        }
+      ],
+      "frames": {
+        "activation": 365.5,
+        "pending": 387,
+        "grade": 520.6999999880791,
+        "next": 1272.0999999642372
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 21.5,
+      "grade": 155.19999998807907,
+      "next": 906.5999999642372,
+      "afterDwell": 101.39999997615814
+    },
+    {
+      "latency": 100,
+      "sample": 12,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 68037.984,
+          "end": 68140.132959
+        },
+        {
+          "name": "answer_question",
+          "start": 68378.400709,
+          "end": 68478.888542
+        },
+        {
+          "name": "show_module",
+          "start": 69133.249417,
+          "end": 69235.373084
+        }
+      ],
+      "frames": {
+        "activation": 361.30000001192093,
+        "pending": 386.60000002384186,
+        "grade": 521.8000000119209,
+        "next": 1271.300000011921
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.30000001192093,
+      "grade": 160.5,
+      "next": 910,
+      "afterDwell": 99.5
+    },
+    {
+      "latency": 100,
+      "sample": 13,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 69605.805792,
+          "end": 69706.944667
+        },
+        {
+          "name": "answer_question",
+          "start": 69931.518792,
+          "end": 70033.844834
+        },
+        {
+          "name": "show_module",
+          "start": 70691.271167,
+          "end": 70792.850417
+        }
+      ],
+      "frames": {
+        "activation": 346.5,
+        "pending": 371.19999998807907,
+        "grade": 503.39999997615814,
+        "next": 1271.2999999523163
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.69999998807907,
+      "grade": 156.89999997615814,
+      "next": 924.7999999523163,
+      "afterDwell": 117.89999997615814
+    },
+    {
+      "latency": 100,
+      "sample": 14,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 71153.347334,
+          "end": 71254.566625
+        },
+        {
+          "name": "answer_question",
+          "start": 71476.729834,
+          "end": 71578.978
+        },
+        {
+          "name": "show_module",
+          "start": 72236.656959,
+          "end": 72336.909375
+        }
+      ],
+      "frames": {
+        "activation": 344.69999998807907,
+        "pending": 368.30000001192093,
+        "grade": 501.89999997615814,
+        "next": 1270
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 23.600000023841858,
+      "grade": 157.19999998807907,
+      "next": 925.3000000119209,
+      "afterDwell": 118.10000002384186
+    },
+    {
+      "latency": 100,
+      "sample": 15,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 72715.70175,
+          "end": 72818.166084
+        },
+        {
+          "name": "answer_question",
+          "start": 73062.1995,
+          "end": 73162.921917
+        },
+        {
+          "name": "show_module",
+          "start": 73819.988292,
+          "end": 73920.230125
+        }
+      ],
+      "frames": {
+        "activation": 365.19999998807907,
+        "pending": 387.30000001192093,
+        "grade": 520,
+        "next": 1287.699999988079
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 22.100000023841858,
+      "grade": 154.80000001192093,
+      "next": 922.5,
+      "afterDwell": 117.69999998807907
+    },
+    {
+      "latency": 100,
+      "sample": 16,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 74302.57925,
+          "end": 74404.672209
+        },
+        {
+          "name": "answer_question",
+          "start": 74625.650209,
+          "end": 74727.736959
+        },
+        {
+          "name": "show_module",
+          "start": 75384.045209,
+          "end": 75486.459167
+        }
+      ],
+      "frames": {
+        "activation": 344.4000000357628,
+        "pending": 369.7000000476837,
+        "grade": 501.60000002384186,
+        "next": 1269.6000000238419
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.30000001192093,
+      "grade": 157.19999998807907,
+      "next": 925.1999999880791,
+      "afterDwell": 118
+    },
+    {
+      "latency": 100,
+      "sample": 17,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 75851.08525,
+          "end": 75953.119042
+        },
+        {
+          "name": "answer_question",
+          "start": 76177.037,
+          "end": 76279.011459
+        },
+        {
+          "name": "show_module",
+          "start": 76937.404125,
+          "end": 77039.481542
+        }
+      ],
+      "frames": {
+        "activation": 346.80000001192093,
+        "pending": 372.10000002384186,
+        "grade": 504.9000000357628,
+        "next": 1288.199999988079
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.30000001192093,
+      "grade": 158.10000002384186,
+      "next": 941.3999999761581,
+      "afterDwell": 133.29999995231628
+    },
+    {
+      "latency": 100,
+      "sample": 18,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 77403.969667,
+          "end": 77505.635125
+        },
+        {
+          "name": "answer_question",
+          "start": 77730.973125,
+          "end": 77832.877917
+        },
+        {
+          "name": "show_module",
+          "start": 78488.966959,
+          "end": 78591.114417
+        }
+      ],
+      "frames": {
+        "activation": 347.7999999523163,
+        "pending": 371.69999998807907,
+        "grade": 505,
+        "next": 1272.0999999642372
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 23.900000035762787,
+      "grade": 157.20000004768372,
+      "next": 924.3000000119209,
+      "afterDwell": 117.09999996423721
+    },
+    {
+      "latency": 100,
+      "sample": 19,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 78953.322834,
+          "end": 79055.164542
+        },
+        {
+          "name": "answer_question",
+          "start": 79276.880584,
+          "end": 79378.799959
+        },
+        {
+          "name": "show_module",
+          "start": 80036.826875,
+          "end": 80138.962625
+        }
+      ],
+      "frames": {
+        "activation": 344.69999998807907,
+        "pending": 370,
+        "grade": 504.89999997615814,
+        "next": 1270.0999999642372
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.30000001192093,
+      "grade": 160.19999998807907,
+      "next": 925.3999999761581,
+      "afterDwell": 115.19999998807907
+    },
+    {
+      "latency": 100,
+      "sample": 20,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 80504.586375,
+          "end": 80606.60325
+        },
+        {
+          "name": "answer_question",
+          "start": 80830.523709,
+          "end": 80931.730917
+        },
+        {
+          "name": "show_module",
+          "start": 81587.824667,
+          "end": 81689.031375
+        }
+      ],
+      "frames": {
+        "activation": 346.5999999642372,
+        "pending": 370.5,
+        "grade": 503.39999997615814,
+        "next": 1255.2999999523163
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 23.900000035762787,
+      "grade": 156.80000001192093,
+      "next": 908.6999999880791,
+      "afterDwell": 101.89999997615814
+    },
+    {
+      "latency": 100,
+      "sample": 21,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 82054.37525,
+          "end": 82155.885042
+        },
+        {
+          "name": "answer_question",
+          "start": 82384.08325,
+          "end": 82485.526959
+        },
+        {
+          "name": "show_module",
+          "start": 83143.060959,
+          "end": 83244.289709
+        }
+      ],
+      "frames": {
+        "activation": 348,
+        "pending": 372.19999998807907,
+        "grade": 505.30000001192093,
+        "next": 1272.4000000357628
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.19999998807907,
+      "grade": 157.30000001192093,
+      "next": 924.4000000357628,
+      "afterDwell": 117.10000002384186
+    },
+    {
+      "latency": 100,
+      "sample": 22,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 83607.941875,
+          "end": 83710.44175
+        },
+        {
+          "name": "answer_question",
+          "start": 83950.165209,
+          "end": 84051.665542
+        },
+        {
+          "name": "show_module",
+          "start": 84708.858542,
+          "end": 84810.986167
+        }
+      ],
+      "frames": {
+        "activation": 362.5,
+        "pending": 389,
+        "grade": 522.6000000238419,
+        "next": 1289.5
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 26.5,
+      "grade": 160.10000002384186,
+      "next": 927,
+      "afterDwell": 116.89999997615814
+    },
+    {
+      "latency": 100,
+      "sample": 23,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 85169.367084,
+          "end": 85271.032917
+        },
+        {
+          "name": "answer_question",
+          "start": 85510.663834,
+          "end": 85613.266375
+        },
+        {
+          "name": "show_module",
+          "start": 86270.829834,
+          "end": 86372.93175
+        }
+      ],
+      "frames": {
+        "activation": 362.30000001192093,
+        "pending": 387.19999998807907,
+        "grade": 520.6000000238419,
+        "next": 1272.6000000238419
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.899999976158142,
+      "grade": 158.30000001192093,
+      "next": 910.3000000119209,
+      "afterDwell": 102
+    },
+    {
+      "latency": 100,
+      "sample": 24,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 86735.590625,
+          "end": 86837.698292
+        },
+        {
+          "name": "answer_question",
+          "start": 87060.726209,
+          "end": 87162.719834
+        },
+        {
+          "name": "show_module",
+          "start": 87817.924459,
+          "end": 87918.950542
+        }
+      ],
+      "frames": {
+        "activation": 346.9000000357628,
+        "pending": 371.9000000357628,
+        "grade": 503.4000000357628,
+        "next": 1254.699999988079
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25,
+      "grade": 156.5,
+      "next": 907.7999999523163,
+      "afterDwell": 101.29999995231628
+    },
+    {
+      "latency": 100,
+      "sample": 25,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 88281.440334,
+          "end": 88383.27075
+        },
+        {
+          "name": "answer_question",
+          "start": 88606.829084,
+          "end": 88707.772292
+        },
+        {
+          "name": "show_module",
+          "start": 89365.812209,
+          "end": 89468.138167
+        }
+      ],
+      "frames": {
+        "activation": 346.19999998807907,
+        "pending": 372.60000002384186,
+        "grade": 505.9000000357628,
+        "next": 1272.199999988079
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 26.400000035762787,
+      "grade": 159.70000004768372,
+      "next": 926,
+      "afterDwell": 116.29999995231628
+    },
+    {
+      "latency": 100,
+      "sample": 26,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 89838.690042,
+          "end": 89941.336
+        },
+        {
+          "name": "answer_question",
+          "start": 90162.217959,
+          "end": 90263.967209
+        },
+        {
+          "name": "show_module",
+          "start": 90921.28775,
+          "end": 91023.126584
+        }
+      ],
+      "frames": {
+        "activation": 345.30000001192093,
+        "pending": 370.19999998807907,
+        "grade": 502.69999998807907,
+        "next": 1269.3999999761581
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.899999976158142,
+      "grade": 157.39999997615814,
+      "next": 924.0999999642372,
+      "afterDwell": 116.69999998807907
+    },
+    {
+      "latency": 100,
+      "sample": 27,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 91384.530959,
+          "end": 91487.488167
+        },
+        {
+          "name": "answer_question",
+          "start": 91708.858167,
+          "end": 91810.714875
+        },
+        {
+          "name": "show_module",
+          "start": 92467.822,
+          "end": 92568.003417
+        }
+      ],
+      "frames": {
+        "activation": 346.39999997615814,
+        "pending": 371.39999997615814,
+        "grade": 505.89999997615814,
+        "next": 1256
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25,
+      "grade": 159.5,
+      "next": 909.6000000238419,
+      "afterDwell": 100.10000002384186
+    },
+    {
+      "latency": 100,
+      "sample": 28,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 92934.329917,
+          "end": 93036.271167
+        },
+        {
+          "name": "answer_question",
+          "start": 93275.249375,
+          "end": 93376.74775
+        },
+        {
+          "name": "show_module",
+          "start": 94034.0715,
+          "end": 94134.351792
+        }
+      ],
+      "frames": {
+        "activation": 362.30000001192093,
+        "pending": 388.69999998807907,
+        "grade": 521.3999999761581,
+        "next": 1272.5
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 26.399999976158142,
+      "grade": 159.0999999642372,
+      "next": 910.1999999880791,
+      "afterDwell": 101.10000002384186
+    },
+    {
+      "latency": 100,
+      "sample": 29,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 94500.708667,
+          "end": 94602.767125
+        },
+        {
+          "name": "answer_question",
+          "start": 94827.85375,
+          "end": 94930.558542
+        },
+        {
+          "name": "show_module",
+          "start": 95588.102209,
+          "end": 95689.824834
+        }
+      ],
+      "frames": {
+        "activation": 347.39999997615814,
+        "pending": 371.69999998807907,
+        "grade": 506,
+        "next": 1273.0999999642372
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.30000001192093,
+      "grade": 158.60000002384186,
+      "next": 925.6999999880791,
+      "afterDwell": 117.09999996423721
+    },
+    {
+      "latency": 100,
+      "sample": 30,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 96048.955292,
+          "end": 96151.1275
+        },
+        {
+          "name": "answer_question",
+          "start": 96375.341959,
+          "end": 96477.481709
+        },
+        {
+          "name": "show_module",
+          "start": 97135.209,
+          "end": 97236.892209
+        }
+      ],
+      "frames": {
+        "activation": 346.19999998807907,
+        "pending": 371.0999999642372,
+        "grade": 505,
+        "next": 1270.3999999761581
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.899999976158142,
+      "grade": 158.80000001192093,
+      "next": 924.1999999880791,
+      "afterDwell": 115.39999997615814
+    },
+    {
+      "latency": 500,
+      "sample": 0,
+      "condition": "first-page",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 97598.9305,
+          "end": 98100.6845
+        },
+        {
+          "name": "answer_question",
+          "start": 97921.687167,
+          "end": 98424.2285
+        },
+        {
+          "name": "show_module",
+          "start": 99082.211125,
+          "end": 99584.014375
+        }
+      ],
+      "frames": {
+        "activation": 344.10000002384186,
+        "pending": 370,
+        "grade": 901.6999999880791,
+        "next": 2070
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.899999976158142,
+      "grade": 557.5999999642372,
+      "next": 1725.8999999761581,
+      "afterDwell": 518.3000000119209
+    },
+    {
+      "latency": 500,
+      "sample": 1,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 100205.753584,
+          "end": 100706.493459
+        },
+        {
+          "name": "answer_question",
+          "start": 100533.841542,
+          "end": 101036.581625
+        },
+        {
+          "name": "show_module",
+          "start": 101694.468667,
+          "end": 102195.650667
+        }
+      ],
+      "frames": {
+        "activation": 347.69999998807907,
+        "pending": 372.89999997615814,
+        "grade": 906.3999999761581,
+        "next": 2073
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.19999998807907,
+      "grade": 558.6999999880791,
+      "next": 1725.300000011921,
+      "afterDwell": 516.6000000238419
+    },
+    {
+      "latency": 500,
+      "sample": 2,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 102830.403542,
+          "end": 103331.965875
+        },
+        {
+          "name": "answer_question",
+          "start": 103202.810459,
+          "end": 103705.062834
+        },
+        {
+          "name": "show_module",
+          "start": 104363.0545,
+          "end": 104864.630625
+        }
+      ],
+      "frames": {
+        "activation": 394.80000001192093,
+        "pending": 419.19999998807907,
+        "grade": 951,
+        "next": 2117.399999976158
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.399999976158142,
+      "grade": 556.1999999880791,
+      "next": 1722.5999999642372,
+      "afterDwell": 516.3999999761581
+    },
+    {
+      "latency": 500,
+      "sample": 3,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 105487.949209,
+          "end": 105990.285125
+        },
+        {
+          "name": "answer_question",
+          "start": 105810.878125,
+          "end": 106313.12
+        },
+        {
+          "name": "show_module",
+          "start": 106971.447834,
+          "end": 107470.998417
+        }
+      ],
+      "frames": {
+        "activation": 345.5,
+        "pending": 369.19999998807907,
+        "grade": 904.1999999880791,
+        "next": 2069.2999999523163
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 23.69999998807907,
+      "grade": 558.6999999880791,
+      "next": 1723.7999999523163,
+      "afterDwell": 515.0999999642372
+    },
+    {
+      "latency": 500,
+      "sample": 4,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 108101.970875,
+          "end": 108603.842167
+        },
+        {
+          "name": "answer_question",
+          "start": 108426.928209,
+          "end": 108928.039834
+        },
+        {
+          "name": "show_module",
+          "start": 109585.128667,
+          "end": 110087.24425
+        }
+      ],
+      "frames": {
+        "activation": 346.30000001192093,
+        "pending": 372.19999998807907,
+        "grade": 903.8000000119209,
+        "next": 2053.899999976158
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.899999976158142,
+      "grade": 557.5,
+      "next": 1707.5999999642372,
+      "afterDwell": 500.0999999642372
+    },
+    {
+      "latency": 500,
+      "sample": 5,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 110719.371334,
+          "end": 111221.134542
+        },
+        {
+          "name": "answer_question",
+          "start": 111042.09275,
+          "end": 111544.421875
+        },
+        {
+          "name": "show_module",
+          "start": 112202.124084,
+          "end": 112703.80225
+        }
+      ],
+      "frames": {
+        "activation": 344.39999997615814,
+        "pending": 369.39999997615814,
+        "grade": 903.3999999761581,
+        "next": 2069.800000011921
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25,
+      "grade": 559,
+      "next": 1725.4000000357628,
+      "afterDwell": 516.4000000357628
+    },
+    {
+      "latency": 500,
+      "sample": 6,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 113330.628459,
+          "end": 113832.014625
+        },
+        {
+          "name": "answer_question",
+          "start": 113654.270625,
+          "end": 114156.217959
+        },
+        {
+          "name": "show_module",
+          "start": 114813.572292,
+          "end": 115315.881292
+        }
+      ],
+      "frames": {
+        "activation": 345.4000000357628,
+        "pending": 371.4000000357628,
+        "grade": 904.6000000238419,
+        "next": 2071.400000035763
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 26,
+      "grade": 559.1999999880791,
+      "next": 1726,
+      "afterDwell": 516.8000000119209
+    },
+    {
+      "latency": 500,
+      "sample": 7,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 115939.852792,
+          "end": 116442.358709
+        },
+        {
+          "name": "answer_question",
+          "start": 116296.21175,
+          "end": 116796.998542
+        },
+        {
+          "name": "show_module",
+          "start": 117454.617417,
+          "end": 117956.979959
+        }
+      ],
+      "frames": {
+        "activation": 377.69999998807907,
+        "pending": 400,
+        "grade": 933.4000000357628,
+        "next": 2101.699999988079
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 22.30000001192093,
+      "grade": 555.7000000476837,
+      "next": 1724,
+      "afterDwell": 518.2999999523163
+    },
+    {
+      "latency": 500,
+      "sample": 8,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 118580.260459,
+          "end": 119082.331167
+        },
+        {
+          "name": "answer_question",
+          "start": 118909.050792,
+          "end": 119411.3855
+        },
+        {
+          "name": "show_module",
+          "start": 120068.217125,
+          "end": 120569.733042
+        }
+      ],
+      "frames": {
+        "activation": 349.69999998807907,
+        "pending": 372.69999998807907,
+        "grade": 906.1999999880791,
+        "next": 2073.800000011921
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 23,
+      "grade": 556.5,
+      "next": 1724.1000000238419,
+      "afterDwell": 517.6000000238419
+    },
+    {
+      "latency": 500,
+      "sample": 9,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 121199.273792,
+          "end": 121700.629125
+        },
+        {
+          "name": "answer_question",
+          "start": 121522.489959,
+          "end": 122023.874584
+        },
+        {
+          "name": "show_module",
+          "start": 122679.871084,
+          "end": 123181.918292
+        }
+      ],
+      "frames": {
+        "activation": 344.5999999642372,
+        "pending": 372.0999999642372,
+        "grade": 903.5999999642372,
+        "next": 2055.300000011921
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 27.5,
+      "grade": 559,
+      "next": 1710.7000000476837,
+      "afterDwell": 501.7000000476837
+    },
+    {
+      "latency": 500,
+      "sample": 10,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 123809.188084,
+          "end": 124311.446334
+        },
+        {
+          "name": "answer_question",
+          "start": 124136.534042,
+          "end": 124638.638584
+        },
+        {
+          "name": "show_module",
+          "start": 125297.532875,
+          "end": 125800.329125
+        }
+      ],
+      "frames": {
+        "activation": 347.30000001192093,
+        "pending": 370.5,
+        "grade": 905.6999999880791,
+        "next": 2072.300000011921
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 23.19999998807907,
+      "grade": 558.3999999761581,
+      "next": 1725,
+      "afterDwell": 516.6000000238419
+    },
+    {
+      "latency": 500,
+      "sample": 11,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 126419.307834,
+          "end": 126921.212167
+        },
+        {
+          "name": "answer_question",
+          "start": 126745.39625,
+          "end": 127247.557875
+        },
+        {
+          "name": "show_module",
+          "start": 127902.89675,
+          "end": 128404.81775
+        }
+      ],
+      "frames": {
+        "activation": 346.80000001192093,
+        "pending": 372.10000002384186,
+        "grade": 905.1000000238419,
+        "next": 2055.900000035763
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.30000001192093,
+      "grade": 558.3000000119209,
+      "next": 1709.1000000238419,
+      "afterDwell": 500.80000001192093
+    },
+    {
+      "latency": 500,
+      "sample": 12,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 129032.465042,
+          "end": 129533.65725
+        },
+        {
+          "name": "answer_question",
+          "start": 129356.970125,
+          "end": 129859.17325
+        },
+        {
+          "name": "show_module",
+          "start": 130515.733084,
+          "end": 131017.631584
+        }
+      ],
+      "frames": {
+        "activation": 345.5999999642372,
+        "pending": 369.80000001192093,
+        "grade": 903.3999999761581,
+        "next": 2070.099999964237
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.200000047683716,
+      "grade": 557.8000000119209,
+      "next": 1724.5,
+      "afterDwell": 516.6999999880791
+    },
+    {
+      "latency": 500,
+      "sample": 13,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 131643.3235,
+          "end": 132142.865417
+        },
+        {
+          "name": "answer_question",
+          "start": 131979.341917,
+          "end": 132481.072792
+        },
+        {
+          "name": "show_module",
+          "start": 133139.138,
+          "end": 133640.161667
+        }
+      ],
+      "frames": {
+        "activation": 357.69999998807907,
+        "pending": 383,
+        "grade": 914.8999999761581,
+        "next": 2081.699999988079
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.30000001192093,
+      "grade": 557.1999999880791,
+      "next": 1724,
+      "afterDwell": 516.8000000119209
+    },
+    {
+      "latency": 500,
+      "sample": 14,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 134266.583042,
+          "end": 134769.429917
+        },
+        {
+          "name": "answer_question",
+          "start": 134591.330709,
+          "end": 135093.148
+        },
+        {
+          "name": "show_module",
+          "start": 135751.620042,
+          "end": 136251.874667
+        }
+      ],
+      "frames": {
+        "activation": 345.69999998807907,
+        "pending": 371.30000001192093,
+        "grade": 903.3999999761581,
+        "next": 2071.300000011921
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.600000023841858,
+      "grade": 557.6999999880791,
+      "next": 1725.6000000238419,
+      "afterDwell": 517.9000000357628
+    },
+    {
+      "latency": 500,
+      "sample": 15,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 136878.268959,
+          "end": 137380.317125
+        },
+        {
+          "name": "answer_question",
+          "start": 137221.4005,
+          "end": 137723.191542
+        },
+        {
+          "name": "show_module",
+          "start": 138380.707292,
+          "end": 138882.762584
+        }
+      ],
+      "frames": {
+        "activation": 363.80000001192093,
+        "pending": 387.5,
+        "grade": 920.6999999880791,
+        "next": 2086.199999988079
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 23.69999998807907,
+      "grade": 556.8999999761581,
+      "next": 1722.3999999761581,
+      "afterDwell": 515.5
+    },
+    {
+      "latency": 500,
+      "sample": 16,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 139516.036125,
+          "end": 140018.156042
+        },
+        {
+          "name": "answer_question",
+          "start": 139856.768459,
+          "end": 140359.098167
+        },
+        {
+          "name": "show_module",
+          "start": 141016.676584,
+          "end": 141518.726542
+        }
+      ],
+      "frames": {
+        "activation": 363,
+        "pending": 387.60000002384186,
+        "grade": 921.5,
+        "next": 2088.899999976158
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.600000023841858,
+      "grade": 558.5,
+      "next": 1725.8999999761581,
+      "afterDwell": 517.3999999761581
+    },
+    {
+      "latency": 500,
+      "sample": 17,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 142136.849292,
+          "end": 142638.760417
+        },
+        {
+          "name": "answer_question",
+          "start": 142462.866667,
+          "end": 142965.235584
+        },
+        {
+          "name": "show_module",
+          "start": 143622.756042,
+          "end": 144125.323834
+        }
+      ],
+      "frames": {
+        "activation": 346.30000001192093,
+        "pending": 371.19999998807907,
+        "grade": 906.3999999761581,
+        "next": 2071.399999976158
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.899999976158142,
+      "grade": 560.0999999642372,
+      "next": 1725.0999999642372,
+      "afterDwell": 515
+    },
+    {
+      "latency": 500,
+      "sample": 18,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 144818.146625,
+          "end": 145320.450209
+        },
+        {
+          "name": "answer_question",
+          "start": 145159.652375,
+          "end": 145661.814375
+        },
+        {
+          "name": "show_module",
+          "start": 146320.58425,
+          "end": 146820.997084
+        }
+      ],
+      "frames": {
+        "activation": 369.80000001192093,
+        "pending": 394.89999997615814,
+        "grade": 928.1999999880791,
+        "next": 2094.899999976158
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.099999964237213,
+      "grade": 558.3999999761581,
+      "next": 1725.0999999642372,
+      "afterDwell": 516.6999999880791
+    },
+    {
+      "latency": 500,
+      "sample": 19,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 147451.880834,
+          "end": 147954.000167
+        },
+        {
+          "name": "answer_question",
+          "start": 147774.109375,
+          "end": 148275.919
+        },
+        {
+          "name": "show_module",
+          "start": 148933.829542,
+          "end": 149436.562292
+        }
+      ],
+      "frames": {
+        "activation": 343.80000001192093,
+        "pending": 369.30000001192093,
+        "grade": 902.5,
+        "next": 2069.300000011921
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.5,
+      "grade": 558.6999999880791,
+      "next": 1725.5,
+      "afterDwell": 516.8000000119209
+    },
+    {
+      "latency": 500,
+      "sample": 20,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 150053.32075,
+          "end": 150553.441209
+        },
+        {
+          "name": "answer_question",
+          "start": 150381.140375,
+          "end": 150882.893
+        },
+        {
+          "name": "show_module",
+          "start": 151540.342542,
+          "end": 152041.661417
+        }
+      ],
+      "frames": {
+        "activation": 347.60000002384186,
+        "pending": 372.89999997615814,
+        "grade": 906.3000000119209,
+        "next": 2073
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.299999952316284,
+      "grade": 558.6999999880791,
+      "next": 1725.3999999761581,
+      "afterDwell": 516.6999999880791
+    },
+    {
+      "latency": 500,
+      "sample": 21,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 152654.343917,
+          "end": 153156.287375
+        },
+        {
+          "name": "answer_question",
+          "start": 152980.447792,
+          "end": 153481.725334
+        },
+        {
+          "name": "show_module",
+          "start": 154138.718584,
+          "end": 154641.483292
+        }
+      ],
+      "frames": {
+        "activation": 345.9000000357628,
+        "pending": 371.69999998807907,
+        "grade": 905.1000000238419,
+        "next": 2055.100000023842
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.799999952316284,
+      "grade": 559.1999999880791,
+      "next": 1709.199999988079,
+      "afterDwell": 500
+    },
+    {
+      "latency": 500,
+      "sample": 22,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 155278.728584,
+          "end": 155781.536292
+        },
+        {
+          "name": "answer_question",
+          "start": 155601.674959,
+          "end": 156104.176042
+        },
+        {
+          "name": "show_module",
+          "start": 156761.28975,
+          "end": 157263.45375
+        }
+      ],
+      "frames": {
+        "activation": 344.19999998807907,
+        "pending": 369.5,
+        "grade": 903,
+        "next": 2069.699999988079
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.30000001192093,
+      "grade": 558.8000000119209,
+      "next": 1725.5,
+      "afterDwell": 516.6999999880791
+    },
+    {
+      "latency": 500,
+      "sample": 23,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 157891.674042,
+          "end": 158393.912625
+        },
+        {
+          "name": "answer_question",
+          "start": 158235.588875,
+          "end": 158738.232584
+        },
+        {
+          "name": "show_module",
+          "start": 159396.130417,
+          "end": 159898.189917
+        }
+      ],
+      "frames": {
+        "activation": 364.10000002384186,
+        "pending": 388.4000000357628,
+        "grade": 919.6999999880791,
+        "next": 2087.400000035763
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.30000001192093,
+      "grade": 555.5999999642372,
+      "next": 1723.300000011921,
+      "afterDwell": 517.7000000476837
+    },
+    {
+      "latency": 500,
+      "sample": 24,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 160525.083125,
+          "end": 161027.2275
+        },
+        {
+          "name": "answer_question",
+          "start": 160851.720917,
+          "end": 161354.096375
+        },
+        {
+          "name": "show_module",
+          "start": 162009.8635,
+          "end": 162512.267875
+        }
+      ],
+      "frames": {
+        "activation": 347.80000001192093,
+        "pending": 372.89999997615814,
+        "grade": 906.1999999880791,
+        "next": 2072.300000011921
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.099999964237213,
+      "grade": 558.3999999761581,
+      "next": 1724.5,
+      "afterDwell": 516.1000000238419
+    },
+    {
+      "latency": 500,
+      "sample": 25,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 163139.047417,
+          "end": 163639.806709
+        },
+        {
+          "name": "answer_question",
+          "start": 163464.104084,
+          "end": 163966.11875
+        },
+        {
+          "name": "show_module",
+          "start": 164624.406375,
+          "end": 165126.240959
+        }
+      ],
+      "frames": {
+        "activation": 345.69999998807907,
+        "pending": 370.5999999642372,
+        "grade": 904,
+        "next": 2070.699999988079
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.899999976158142,
+      "grade": 558.3000000119209,
+      "next": 1725,
+      "afterDwell": 516.6999999880791
+    },
+    {
+      "latency": 500,
+      "sample": 26,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 165746.940709,
+          "end": 166248.674584
+        },
+        {
+          "name": "answer_question",
+          "start": 166073.191417,
+          "end": 166574.762667
+        },
+        {
+          "name": "show_module",
+          "start": 167233.333834,
+          "end": 167734.915875
+        }
+      ],
+      "frames": {
+        "activation": 347,
+        "pending": 372.5,
+        "grade": 906.3000000119209,
+        "next": 2072.899999976158
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.5,
+      "grade": 559.3000000119209,
+      "next": 1725.8999999761581,
+      "afterDwell": 516.5999999642372
+    },
+    {
+      "latency": 500,
+      "sample": 27,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 168354.878042,
+          "end": 168856.655709
+        },
+        {
+          "name": "answer_question",
+          "start": 168683.941792,
+          "end": 169185.706125
+        },
+        {
+          "name": "show_module",
+          "start": 169844.372167,
+          "end": 170346.44325
+        }
+      ],
+      "frames": {
+        "activation": 349.69999998807907,
+        "pending": 374.89999997615814,
+        "grade": 908.3999999761581,
+        "next": 2075
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.19999998807907,
+      "grade": 558.6999999880791,
+      "next": 1725.300000011921,
+      "afterDwell": 516.6000000238419
+    },
+    {
+      "latency": 500,
+      "sample": 28,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 170968.133709,
+          "end": 171470.014417
+        },
+        {
+          "name": "answer_question",
+          "start": 171292.373417,
+          "end": 171793.924209
+        },
+        {
+          "name": "show_module",
+          "start": 172450.035209,
+          "end": 172950.037834
+        }
+      ],
+      "frames": {
+        "activation": 346.39999997615814,
+        "pending": 372,
+        "grade": 905.1999999880791,
+        "next": 2055.399999976158
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.600000023841858,
+      "grade": 558.8000000119209,
+      "next": 1709,
+      "afterDwell": 500.19999998807907
+    },
+    {
+      "latency": 500,
+      "sample": 29,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 173584.687584,
+          "end": 174087.166167
+        },
+        {
+          "name": "answer_question",
+          "start": 173908.994209,
+          "end": 174411.390709
+        },
+        {
+          "name": "show_module",
+          "start": 175065.986625,
+          "end": 175568.034917
+        }
+      ],
+      "frames": {
+        "activation": 344.9000000357628,
+        "pending": 370.5,
+        "grade": 904,
+        "next": 2053.900000035763
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 25.599999964237213,
+      "grade": 559.0999999642372,
+      "next": 1709,
+      "afterDwell": 499.9000000357628
+    },
+    {
+      "latency": 500,
+      "sample": 30,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 176194.677292,
+          "end": 176696.662125
+        },
+        {
+          "name": "answer_question",
+          "start": 176522.425417,
+          "end": 177023.014959
+        },
+        {
+          "name": "show_module",
+          "start": 177680.719792,
+          "end": 178183.042125
+        }
+      ],
+      "frames": {
+        "activation": 348.2999999523163,
+        "pending": 373,
+        "grade": 906.1999999880791,
+        "next": 2071.399999976158
+      },
+      "feedbackDwell": 650,
+      "requestCount": 3,
+      "pending": 24.700000047683716,
+      "grade": 557.9000000357628,
+      "next": 1723.1000000238419,
+      "afterDwell": 515.1999999880791
+    }
+  ],
+  "summary": [
+    {
+      "latency": 0,
+      "samples": 30,
+      "failures": 0,
+      "pending": {
+        "observed": 30,
+        "p50": 25.30000001192093,
+        "p95": 26.80000001192093,
+        "max": 27.400000035762787
+      },
+      "grade": {
+        "observed": 30,
+        "p50": 67.60000002384186,
+        "p95": 69.30000001192093,
+        "max": 70.19999998807907
+      },
+      "next": {
+        "observed": 30,
+        "p50": 708.9000000357628,
+        "p95": 725.4000000357628,
+        "max": 725.7000000476837
+      },
+      "afterDwell": {
+        "observed": 30,
+        "p50": -8.300000011920929,
+        "p95": 8,
+        "max": 8.400000035762787
+      },
+      "requestCount": {
+        "observed": 30,
+        "p50": 3,
+        "p95": 3,
+        "max": 3
+      }
+    },
+    {
+      "latency": 100,
+      "samples": 30,
+      "failures": 0,
+      "pending": {
+        "observed": 30,
+        "p50": 24.80000001192093,
+        "p95": 26.400000035762787,
+        "max": 26.5
+      },
+      "grade": {
+        "observed": 30,
+        "p50": 157.89999997615814,
+        "p95": 160.19999998807907,
+        "max": 160.5
+      },
+      "next": {
+        "observed": 30,
+        "p50": 924.3000000119209,
+        "p95": 927,
+        "max": 941.3999999761581
+      },
+      "afterDwell": {
+        "observed": 30,
+        "p50": 116.60000002384186,
+        "p95": 118.10000002384186,
+        "max": 133.29999995231628
+      },
+      "requestCount": {
+        "observed": 30,
+        "p50": 3,
+        "p95": 3,
+        "max": 3
+      }
+    },
+    {
+      "latency": 500,
+      "samples": 30,
+      "failures": 0,
+      "pending": {
+        "observed": 30,
+        "p50": 25.099999964237213,
+        "p95": 26,
+        "max": 27.5
+      },
+      "grade": {
+        "observed": 30,
+        "p50": 558.3999999761581,
+        "p95": 559.3000000119209,
+        "max": 560.0999999642372
+      },
+      "next": {
+        "observed": 30,
+        "p50": 1724.5,
+        "p95": 1725.8999999761581,
+        "max": 1726
+      },
+      "afterDwell": {
+        "observed": 30,
+        "p50": 516.6000000238419,
+        "p95": 517.9000000357628,
+        "max": 518.2999999523163
+      },
+      "requestCount": {
+        "observed": 30,
+        "p50": 3,
+        "p95": 3,
+        "max": 3
+      }
+    }
+  ]
+}
