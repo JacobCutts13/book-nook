@@ -1,29 +1,25 @@
 # Create modules and answer a question
 
-## Sub-features
-
-Create modules and answer a question.
-
 ## How to get to it (user POV)
 
-Ask for a summary followed by a multiple-choice question. Select a radio card, change your selection if needed, then choose **Check answer**. The saved grade identifies your answer and the correct answer.
+Ask for study modules. A new batch reveals its first module only. Choose **Continue** after a summary or after checking a question (including an incorrect answer). Each Continue saves progress before revealing and focusing the next module. Earlier cards remain usable for sources, notes and retries. Reopen study in a fresh chat to restore the reveal position and saved feedback.
+
+The final Continue requests another batch only once. If the host refuses or cannot confirm delivery, continue in chat. Reopening and retrying an uncertain save never automatically resend a host message. There is no fixed question count or teaching policy.
 
 ## Driving it with the harness
 
-Run `npm run test:mvp`. Check module order, feedback after an answer, and recovery from a lost response without an extra attempt.
+Run `npm test` with Chromium installed. With disposable PostgreSQL, apply `sql/search-knowledge.sql` and `sql/notes.sql`, then set `SUPERVISOR_SEARCH_TEST_URL` for the full run. Browser tests drive summary → lost Continue response → retry → incorrect answer → lost answer response → reload → fresh-session resume → next question → explicit final Continue. Assert one reveal, no duplicate attempt, one host message, retained sources and earlier question retries. Server tests force concurrent writes and verify both grades survive, legacy batches resume through the last saved answer, and concurrent final Continue calls issue only one message claim.
 
-## Gotchas
+The theme test exercises 360/640 px, keyboard radio changes and Enter submission, live host themes, OS fallback and long choices. The progression test uses reduced motion. Note tests exercise mouse selection, keyboard selection across emphasis, pre-existing raw-text offsets on the second repeated phrase, overlapping notes, fresh MCP sessions, replies and ownership against PostgreSQL.
 
-A summary view creates no attempt. Live Claude authors the content only in the native test.
+Markdown supports headings, paragraphs, emphasis, strong text, lists, blockquotes and HTTP(S) links. HTML is displayed as text; executable URLs are not linked. Unsupported constructs remain literal source text. Note offsets and quotes always refer to original Markdown, including formatting crossed by a selection. A note entirely on hidden formatting remains accessible via a separate button.
 
-Run `npm test` with Chrome installed to exercise the local module widget through the MCP Apps host bridge. Check the summary and source IDs in the practice request, host refusal and retry, out-of-order answers, and a single continuation when the batch is first completed. In Claude Desktop, switch topics before clicking **Practise this** on the earlier summary. Confirm both generated questions cite that summary’s material, then answer the questions in reverse order and check the final consent or composer interaction.
+## Host and integration acceptance
 
-The local Chrome tests exercise long answers at 360 and 640 px, opposite host and OS color schemes, live host theme changes before and after grading, and the OS fallback.
+Run `npm run test:mvp` and `npm run test:pilot` only with the matching ignored `.invite-signing-key`; the deployed revision must match before calling their results evidence for a branch. Native Claude acceptance must separately verify host scrolling/resizing and upload-to-first-module. Never seed a personal learner account for verification.
 
-The local host test also holds two question reads at the same session revision and delivers the earlier save response last. Both grades must remain visible and persisted, with one continuation. An unconfirmed answer can reload its saved grade after another card redraws.
-
-For passage notes, apply the search and notes SQL files to disposable PostgreSQL and set `SUPERVISOR_SEARCH_TEST_URL` before running `npm test`. The local Chrome host opens a repeated passage at narrow width, saves the second occurrence, and reopens the exchange from a new MCP session. For native acceptance, save a note in the module, return to study in a fresh chat, and ask the agent to address it. Open the highlight and check the saved reply. Record which application revision the host used.
+PR24 owns the upload app and its single finalized-source handoff. This renderer consumes the resulting `create_modules` response directly without another upload or practice action. PR27 owns citation UI: attach `citations(...)` as a sibling after `div.markdown` for a summary or after the prompt heading for a question, outside note-bound content. Do not force the summary block to `display:inline`. Preserve `knowledgeSourceRefs` and the evidence metadata maps unchanged.
 
 ## Resume compatibility
 
-`resume_study` and `show_module` display the latest saved modules using the same renderer, including notes and attempts. A fresh or failed-upload session has an empty module library and browser-upload guidance; it never receives sample nursing material. `save_chapter` is retired. Existing chapter decks and answers remain stored unchanged, and old answer requests remain compatible, but chapter quizzes are no longer rendered. No source references are fabricated to migrate them.
+`resume_study` and `show_module` use the same renderer, notes and attempts. New batches persist explicit Continue IDs. Older batches without that field retain access through their last answered question; no fabricated attempts are written. Empty and failed-upload sessions show honest guidance without sample content. Existing chapter records remain stored unchanged.

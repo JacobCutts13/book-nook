@@ -47,3 +47,11 @@ For URL imports, save the fetched PDF or a sanitized article snapshot and reader
 Apply `sql/notes.sql` after the existing search schema and before deploying the notes-enabled server. The migration is additive and can be reapplied. Rolling the application back leaves saved notes in place. Continue using the notes-aware erasure command for blocked accounts after rollback. Existing modules acquire annotations on demand.
 
 A note belongs to an authenticated user and a module. Its field, start and end offsets (UTF-16, end exclusive), and exact quote identify a rendered passage. A bare highlight has zero messages. The first user comment and every subsequent message live in `note_messages`. Writes lock the owning note before assigning message order. Opening an exchange advances its read cursor to the observed agent message. Account erasure removes the user's notes and cascades to their messages.
+
+## Explicit module progression
+
+Each Blob module batch optionally stores `continuedModuleIds`. New batches start empty. `show_module` retains ordinary read behavior; the app may pass `continue: true`, `moduleId` and its existing `widgetKey` to atomically mark that module continued and return its batch. The key is delivered only in tool-result metadata. The tool is conservatively annotated as potentially mutating. Earlier modules must already be continued, and questions must have a saved attempt; incorrect answers are allowed. Repeated calls are idempotent and concurrent saves retry against the store revision.
+
+The first successful final Continue returns a metadata-only request to ask the host for more modules. A replay does not return that request. An uncertain host delivery or lost final-save response falls back to explicit chat continuation, avoiding automatic duplicate messages. Batches predating this field derive visibility through their last saved answer without altering attempts.
+
+Note offsets remain UTF-16 offsets in the immutable original field, not the rendered Markdown. Formatting is rendered from a parsed tree with source positions; text-node mapping preserves old anchors and disambiguates repeated phrases. No note migration or reference mapping is introduced.

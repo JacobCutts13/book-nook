@@ -143,3 +143,12 @@ main[data-modules] label.incorrect small { background: light-dark(#fbe1e1, #5636
 ::highlight(note-selection) { background: color-mix(in srgb, currentColor 15%, transparent); text-decoration: underline dashed; }
 .note-preview { display: block; font-size: .875rem; overflow-wrap: anywhere; }
 .note-preview[hidden], .note-editor[hidden] { display: none; }
+main[data-modules] .markdown { white-space: normal; }
+main[data-modules] .markdown p { white-space: pre-line; margin: 0 0 12px; }
+main[data-modules] .markdown :is(h3,h4,h5,h6) { font-size: 1rem; line-height: 1.5; margin: 16px 0 8px; font-weight: 600; }
+main[data-modules] .markdown > :first-child { margin-top: 0; }
+main[data-modules] .markdown :is(ul,ol) { padding-inline-start: 24px; margin-block: 12px; }
+main[data-modules] .markdown li > p { margin-block: 4px; }
+main[data-modules] .markdown a { color: var(--accent); }
+main[data-modules] button { min-height: 44px; }
+main[data-modules] section:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
