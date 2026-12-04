@@ -52,4 +52,12 @@ test('agent text preserves Markdown and Unicode, retries and ownership, and reje
   assert.notEqual((await other.createText('Notes',content)).knowledgeSourceId,first.knowledgeSourceId);
   for (const value of ['', ' \n', '🦉'.repeat(70000)]) await assert.rejects(access.createText('Notes',value));
   assert.notEqual((await access.createText('Other title',content)).knowledgeSourceId,first.knowledgeSourceId);
+  if (process.env.SUPERVISOR_SEARCH_TEST_URL) {
+    process.env.DATABASE_URL = process.env.SUPERVISOR_SEARCH_TEST_URL;
+    const hits = await access.search('Exact');
+    assert.ok(hits.sources.some(source => source.knowledgeSourceId === first.knowledgeSourceId));
+    const passage = hits.sources.find(source => source.knowledgeSourceId === first.knowledgeSourceId).passages[0];
+    assert.equal(passage.anchor, undefined);
+    assert.ok(!passage.url.includes('#page='));
+  }
 });
