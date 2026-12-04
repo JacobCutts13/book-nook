@@ -20,6 +20,7 @@ export function mountModules(
   let noteRevision = 0;
   let continued = new Set<string>();
   const continuing = new Set<string>();
+  const completionAttempts = new Map<string, string>();
   const progressRetries = new Map<string, () => Promise<void>>();
   let writes = Promise.resolve();
   // A failed acknowledgement retains its place; the same-ID retry releases later writes.
@@ -121,18 +122,8 @@ export function mountModules(
     render();
     return true;
   }
-  async function reload() {
-    const result = await app.callServerTool({
-      name: "show_module",
-      arguments: {},
-    });
-    if (!receivedResult) rememberLinks(result._meta);
-    if (!receivedResult && !result.isError && apply(result.structuredContent))
-      return;
-    if (!receivedResult) throw Error("Could not load modules.");
-  }
   function button(label: string, parent: HTMLElement, onClick: () => void) {
-    const el = actionButton(label, label.startsWith("Try") || label.startsWith("Reload") ? "↻" : "→");
+    const el = actionButton(label, label.startsWith("Try") || label.startsWith("Retry") ? "↻" : "→");
     el.onclick = onClick;
     parent.append(el);
     return el;
@@ -374,7 +365,7 @@ export function mountModules(
               waitingForFeedback.add(module.id);
               applyAnswer(response, module.id);
               retries.delete(module.id);
-              if (local) savedAnswers.add(module.id);
+              savedAnswers.add(module.id);
               if (local && next) return;
               waitingForFeedback.add(module.id);
               const feedbackNavigation = navigation;
@@ -418,26 +409,6 @@ export function mountModules(
           message.textContent = failure;
           card.append(message);
           if (retries.has(module.id)) button("Retry saving answer", card, () => { void retries.get(module.id)?.(); });
-          button("Reload saved progress", card, async () => {
-            const progressNavigation = navigation;
-            const progressNoteRevision = noteRevision;
-            try {
-              const response = await app.callServerTool({
-                name: "show_module",
-                arguments: { moduleId: module.id },
-              });
-              applyAnswer(response, module.id);
-              const slot = writeSlots.get("answer_question:" + module.id);
-              slot?.complete();
-              writeSlots.delete("answer_question:" + module.id);
-              if (grading.has(module.id)) savedAnswers.add(module.id);
-              retries.delete(module.id);
-              render();
-            } catch {
-              failures.set(module.id, "Still unable to load progress.");
-              render(module.id);
-            }
-          });
         }
       }
       if (
@@ -448,8 +419,10 @@ export function mountModules(
       ) {
         const next = modules[modules.indexOf(module) + 1];
         if (!continued.has(module.id)) {
+          const attemptId = completionAttempts.get(module.id) ?? crypto.randomUUID();
           const saveProgress = async () => {
             if (continuing.has(module.id)) return;
+            completionAttempts.set(module.id, attemptId);
             continuing.add(module.id);
             notices.delete(module.id);
             const firstReveal = !continued.has(module.id);
@@ -464,10 +437,17 @@ export function mountModules(
               }
             }
             try {
-              if (!savedAnswers.has(module.id)) await write({
-                name: "show_module",
-                arguments: { moduleId: module.id, continue: true, widgetKey, progressOnly: true },
-              });
+              if (!savedAnswers.has(module.id)) {
+                optimisticAttempts.set(module.id, attemptId);
+                const response = await write({
+                  name: "answer_question",
+                  arguments: { moduleId: module.id, attemptId, continue: true, widgetKey },
+                });
+                const updated = response.structuredContent?.modules as PresentedModule[];
+                modules = modules.map(m => m.id === module.id ? updated[0] : m);
+                optimisticAttempts.delete(module.id);
+                savedAnswers.add(module.id);
+              }
               continued.add(module.id);
               notices.delete(module.id);
               progressRetries.delete(module.id);
@@ -476,8 +456,8 @@ export function mountModules(
                 if (pending.size || failures.size) throw Error();
                 notices.set(module.id, "Requesting the next modules…");
                 const sent = await messaging.sendMessage(
-                  "Read the saved attempts and source references for these modules: " +
-                  modules.map(m => m.id).join(", ") +
+                  "Completed modules, results, and source references: " +
+                  JSON.stringify(modules) +
                   ". Based on my progress, create fresh modules or suggest a stopping point.",
                 );
                 notices.set(module.id, sent
@@ -568,13 +548,7 @@ export function mountModules(
     rememberLinks(r._meta);
     if (apply(r.structuredContent)) receivedResult = true;
   };
-  connect()
-    .then(reload)
-    .catch(() => {
-      if (receivedResult) return;
-      root.textContent = "Could not load saved progress.";
-      button("Reload saved progress", root, () => {
-        void reload().catch(() => {});
-      });
-    });
+  connect().catch(() => {
+    if (!receivedResult) root.textContent = "Could not connect to the study activity.";
+  });
 }

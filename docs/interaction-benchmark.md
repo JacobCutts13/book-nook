@@ -1,3 +1,5 @@
+> Historical benchmark: the current widget initializes from the create_modules result with zero initialization reads. The browsing tools measured below have been removed.
+
 # Interaction benchmark
 
 Run `node scripts/benchmark-interactions.mjs` after `npm ci`. Output defaults to `/tmp/supervisor-interactions.json`; set `BENCH_OUTPUT` to retain it elsewhere. `BENCH_SAMPLES` defaults to 30 per latency condition.

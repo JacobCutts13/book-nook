@@ -59,63 +59,6 @@ for (const width of [360,640]) for (const theme of ['light','dark']) {
   });
 }
 
-for (const [correct,reduced] of [[true,false],[false,false],[true,true]]) test(`durable grade precedes automatic reveal: ${correct}, reduced motion ${reduced}`,async t=>{
-  const browser=await chromium.launch();t.after(()=>browser.close());
-  const page=await browser.newPage({viewport:{width:360,height:800},reducedMotion:reduced?'reduce':'no-preference'});page.setDefaultTimeout(5000);
-  const question={id:'q',type:'multipleChoice',content:{prompt:'Question?',choices:['A','B']},knowledgeSourceRefs:[],attempts:[]};
-  const next={id:'next',type:'summary',content:{text:'Next saved module'},knowledgeSourceRefs:[],attempts:[]};
-  const continued=[];let answerCalls=0,advanceCalls=0,responseAt=0,advanceAt=0;
-  let resolveAnswer;const answerGate=new Promise(resolve=>{resolveAnswer=resolve;});
-  const snapshot=()=>({content:[],structuredContent:{modules:[question,next],continuedModuleIds:continued},_meta:{noteWidgetKey:'a'.repeat(64)}});
-  const frame=await mountActivity(page,await buildWidget(),{},snapshot(),async ({name,arguments:args})=>{
-    if(name==='answer_question'){
-      answerCalls++;await answerGate;
-      question.attempts.push({id:'a',choiceIndices:correct?[0]:[1],correctIndices:[0],correct,rationale:'Saved rationale'});
-      responseAt=performance.now();return {content:[],structuredContent:{modules:[question]}};
-    }
-    if(args.continue){advanceCalls++;advanceAt=performance.now();continued.push('q');}return snapshot();
-  });
-  await frame.getByRole('button',{name:correct?'A':'B',exact:true}).click();
-  await frame.locator('fieldset:disabled').waitFor();
-  assert.equal(await frame.getByText('Saving answer…',{exact:true}).count(),0);
-  assert.equal(await frame.getByText('Next saved module',{exact:true}).count(),0);
-  if (!reduced && correct) {
-    // React in the browser when feedback appears, without spending the 150 ms
-    // reading pause on CI-to-browser round trips.
-    await frame.locator('main').evaluate(main=>{
-      const observer=new MutationObserver(()=>{
-        const el=main.querySelector('p[role=status] .markdown');
-        if (!el || el.textContent !== 'Saved rationale') return;
-        observer.disconnect();
-        const range=document.createRange();range.selectNodeContents(el);getSelection().removeAllRanges();getSelection().addRange(range);
-        el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
-      });
-      observer.observe(main,{childList:true,subtree:true});
-    });
-  }
-  resolveAnswer();
-  await frame.locator('p[role=status]').getByText('Saved rationale',{exact:true}).waitFor();
-  if (!reduced && correct) {
-    await frame.getByRole('textbox').waitFor();
-    await page.waitForTimeout(750);
-    assert.equal(advanceCalls,0,'active note defers progression');
-    await frame.getByRole('textbox').press('Escape');
-  } else if (!reduced) {
-    await frame.locator('main').dispatchEvent('wheel',{deltaY:100});
-  }
-  await frame.getByText('Next saved module',{exact:true}).waitFor();
-  assert.equal(answerCalls,1);assert.equal(advanceCalls,1);
-  if (!correct) assert.equal(await frame.locator('section').last().evaluate(el=>el===document.activeElement),false,'user navigation suppresses focus stealing');
-  assert.ok(reduced ? advanceAt-responseAt<600 : advanceAt-responseAt>=140,`grade pause ${advanceAt-responseAt}`);
-  t.diagnostic(`answer response to durable advance request: ${Math.round(advanceAt-responseAt)} ms`);
-  assert.equal(await frame.locator('article header small').textContent(),'1 of 1 answered');
-  assert.equal(await frame.locator('section > small').count(),0);
-  assert.equal(await frame.locator('section').count(),2);
-  assert.equal(await frame.locator('section').last().evaluate(el=>getComputedStyle(el).outlineStyle),'none');
-  assert.equal(await frame.getByRole('button',{name:'Try again',exact:true}).count(),0);
-  assert.equal(await frame.getByRole('button',{name:'Continue →',exact:true}).count(),1,'only the summary has Continue');
-});
-
 test('overlapping unread notes preview without acknowledging, preserve drafts and copy visible text',async t=>{
   const browser=await chromium.launch();t.after(()=>browser.close());
   const page=await browser.newPage();page.setDefaultTimeout(5000);

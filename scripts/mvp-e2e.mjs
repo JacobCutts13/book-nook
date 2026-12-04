@@ -114,7 +114,7 @@ try {
   const frame = await mountActivity(page, app.contents[0].text, args, created, async request => {
     const reply = await client.callTool(request);
     if (reply.isError && request.name === "answer_question") answerError = reply.content?.[0]?.text;
-    if (!lostAttempt && request.name === "answer_question" && !reply.isError) {
+    if (!lostAttempt && request.name === "answer_question" && request.arguments.choiceIndices && !reply.isError) {
       lostAttempt = request.arguments;
       throw Error("Simulated a lost response after the answer was saved");
     }
@@ -127,7 +127,7 @@ try {
   assert.equal(await frame.getByRole("heading", { name: prompt, exact: true }).count(), 1);
   assert.equal(await frame.getByText(rationale, { exact: false }).count(), 0);
   await frame.getByRole("button", { name: "365", exact: true }).click();
-  const reload = frame.getByRole("button", { name: "Reload saved progress" });
+  const reload = frame.getByRole("button", { name: "Retry saving answer" });
   await reload.waitFor();
   assert.ok(lostAttempt, answerError ?? "The selected answer must be saved before simulating a lost response");
   await reload.click();
@@ -143,12 +143,12 @@ try {
   await page.close();
 
   const fresh = await connect(userToken);
-  const resumed = (await call(fresh, "show_module")).structuredContent.modules;
-  assert.deepEqual(resumed.map(m => m.id), [savedSummary.id, savedQuestion.id]);
-  assert.equal(resumed[1].attempts.length, 1);
-  assert.deepEqual(resumed[1].attempts[0].choiceIndices, [0]);
-  assert.equal(resumed[1].attempts[0].correct, false);
-  assert.equal(resumed[1].attempts[0].rationale, rationale);
+  const resumed = (await call(fresh, "answer_question", lostAttempt)).structuredContent.modules;
+  assert.deepEqual(resumed.map(m => m.id), [savedQuestion.id]);
+  assert.equal(resumed[0].attempts.length, 1);
+  assert.deepEqual(resumed[0].attempts[0].choiceIndices, [0]);
+  assert.equal(resumed[0].attempts[0].correct, false);
+  assert.equal(resumed[0].attempts[0].rationale, rationale);
   assert.equal(evidence.hash, "#page=3");
   const download = await fetch(evidence);
   assert.equal(download.status, 200);
@@ -158,13 +158,8 @@ try {
     content: { prompt: "Which date accounts for the extra day?", choices: ["January 31", "February 29"], correctIndices: [1], rationale },
   };
   const next = await call(fresh, "create_modules", { modules: [followup] });
-  const nextChat = await connect(userToken);
-  const state = (await call(nextChat, "show_module")).structuredContent;
-  assert.equal(state.modules[0].id, next.structuredContent.modules[0].id);
-  assert.equal(state.recentAttempts.length, 1);
-  assert.equal(state.recentAttempts[0].prompt, prompt);
-  assert.deepEqual(state.recentAttempts[0].choiceIndices, [0]);
-  console.log("PASS private PDF upload/read, original bytes and page anchors, mixed modules, lost answer response, retry, fresh-chat resume after a follow-up, learner isolation");
+  assert.equal(next.structuredContent.modules.length, 1);
+  console.log("PASS PDF upload/read, mixed modules, lost answer response, same-ID retry and learner isolation");
 } finally {
   await Promise.allSettled(clients.map(client => client.close()));
   await browser.close();

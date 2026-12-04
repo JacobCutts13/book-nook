@@ -17,7 +17,7 @@ for (const fault of [null, 'failed', 'lost']) test(`summary reveals before ackno
   const snapshot = () => ({content:[],structuredContent:{modules:structuredClone(modules),continuedModuleIds:[...continued]},_meta:{noteWidgetKey:'a'.repeat(64),grading:{q:{correctIndices:[0],rationale:'Feedback remains'}}}});
   const forward = async request => {
     const {name,arguments:args} = request;
-    if (name === "show_module" && !args.continue) return snapshot();
+    assert.equal(name, "answer_question");
     calls.push(request);
     if (args.moduleId === 's1' && first) {
       first = false; await gate;
@@ -30,9 +30,13 @@ for (const fault of [null, 'failed', 'lost']) test(`summary reveals before ackno
       modules[1].attempts = [{id:args.attemptId,choiceIndices:[0],correctIndices:[0],correct:true,rationale:'Feedback remains'}];
     }
     if (!continued.includes(args.moduleId)) continued.push(args.moduleId);
-    return name === 'answer_question' ? {content:[],structuredContent:{modules:[modules[1]]}} : snapshot();
+    const module = modules.find(m => m.id === args.moduleId);
+    if (module.type === 'summary') module.attempts = [{id:args.attemptId,choiceIndices:[]}];
+    return {content:[],structuredContent:{modules:[module]}};
   };
   const frame = await mountActivity(page,await buildWidget(),{},snapshot(),forward, message=>{messages.push(message);return {};});
+  await frame.getByText('First summary',{exact:true}).waitFor();
+  assert.equal(calls.length,0,'initial result renders without any read');
   await frame.getByRole('button',{name:'Continue →',exact:true}).press('Enter');
   await frame.getByRole('heading',{name:'Question?',exact:true}).waitFor();
   assert.equal(continued.length,0);
@@ -50,6 +54,15 @@ for (const fault of [null, 'failed', 'lost']) test(`summary reveals before ackno
   }
   await frame.getByText(/If it appears in the composer, press Send/).waitFor();
   assert.deepEqual(continued,['s1','q','s2']); assert.equal(messages.length,1);
+  assert.equal(new Set(calls.map(c=>c.arguments.attemptId)).size,3);
+  assert.ok(calls.filter(c=>c.arguments.moduleId!=='q').every(c=>c.arguments.choiceIndices===undefined));
+  assert.ok(!JSON.stringify(messages).includes('a'.repeat(64)));
+  const handoff = messages[0].content[0].text;
+  assert.ok(handoff.includes('Feedback remains'));
+  assert.ok(handoff.includes('knowledgeSourceRefs'));
+  assert.ok(handoff.includes('choiceIndices'));
+  assert.equal(await frame.getByRole('button',{name:'Reload saved progress'}).count(),0);
+
   assert.equal(await frame.getByText('Feedback remains',{exact:true}).count(),1);
   const freshPage = await browser.newPage();
   const fresh = await mountActivity(freshPage,await buildWidget(),{},snapshot(),forward,()=>{throw Error('Resume must not request generation');});

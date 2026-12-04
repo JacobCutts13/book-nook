@@ -8,7 +8,7 @@ Completing the final module requests another batch only once. If the host refuse
 
 ## Driving it with the harness
 
-Run `npm test` with Chromium installed. With disposable PostgreSQL, apply `sql/search-knowledge.sql` and `sql/notes.sql`, then set `SUPERVISOR_SEARCH_TEST_URL` for the full run. Browser tests drive summary → lost Continue response → retry → incorrect answer → lost answer response → reload → fresh-session resume → next question → automatic final advance. Assert one reveal, no duplicate attempt, one host message, retained sources and earlier feedback. Server tests force concurrent writes and verify both grades survive, legacy batches resume through the last saved answer, and concurrent final Continue calls issue only one message claim.
+Run `npm test` with Chromium installed. With disposable PostgreSQL, apply `sql/search-knowledge.sql` and `sql/notes.sql`, then set `SUPERVISOR_SEARCH_TEST_URL` for the full run. Browser tests drive summary → lost Continue response → retry → incorrect answer → lost answer response → same-ID retry → host result delivery → next question → automatic final advance. Assert one reveal, no duplicate attempt, one host message, retained sources and earlier feedback. Server tests force concurrent writes and verify both grades survive, summary and question attempts persist independently.
 
 The theme test exercises 360/640 px, keyboard radio changes and Enter submission, live host themes, OS fallback and long choices. The progression test uses reduced motion. Note tests exercise mouse selection, keyboard selection across emphasis, pre-existing raw-text offsets on the second repeated phrase, overlapping notes, fresh MCP sessions, replies and ownership against PostgreSQL.
 
@@ -22,7 +22,7 @@ PR24 owns the upload app and its single finalized-source handoff. This renderer 
 
 ## Resume compatibility
 
-`resume_study` and `show_module` use the same renderer, notes and attempts. New batches persist explicit Continue IDs. Older batches without that field retain access through their last answered question; no fabricated attempts are written. Empty and failed-upload sessions show honest guidance without sample content. Existing chapter records remain stored unchanged.
+create_modules delivers the whole batch, grading metadata, notes and citations. The widget initializes and progresses locally without reads. Both former browsing tools are absent and reject calls. Existing chapter and module records remain stored unchanged.
 
 ## Module source citations
 
@@ -48,12 +48,12 @@ Questions save and render their grade, correct answer and rationale before a 150
 
 ### Immediate answer feedback
 
-Choice rows submit on click, Enter or Space; there are no radio circles or separate Check answer action. Selecting passage text still opens notes without submitting. Widget-only grading metadata supplies immediate feedback while `Saving answer…` remains visible. The next card reveals after the feedback dwell independently of persistence, except while a note editor is open. A failed acknowledgement offers `Retry saving answer` with the same attempt ID. Fresh resume uses server-persisted attempts and progression. Final chat continuation waits for outstanding saves and retains the existing composer-Send wording.
+Choice rows submit on click, Enter or Space; there are no radio circles or separate Check answer action. Selecting passage text still opens notes without submitting. Widget-only grading metadata supplies immediate feedback while persistence runs in the background. The next card reveals after the feedback dwell independently of persistence, except while a note editor is open. A failed acknowledgement offers `Retry saving answer` with the same attempt ID. Tool-result events retain their existing handling; automatic delivery of future note replies is not guaranteed. Final chat continuation waits for outstanding saves and retains the existing composer-Send wording.
 
-Run `node --test scripts/answer-latency.test.mjs` for gated persistence, rapid answers and lost-response retry behavior. The server idempotency and fresh-resume case lives in `scripts/pilot-local.test.mjs`. Run `node scripts/benchmark-interactions.mjs` separately from tests/builds for the synthetic AppBridge timing report. Actual Claude-host latency is unmeasured by this harness.
+Run `node --test scripts/answer-latency.test.mjs` for gated persistence, rapid answers and lost-response retry behavior. The server idempotency and same-ID replay case lives in `scripts/pilot-local.test.mjs`. Run `node scripts/benchmark-interactions.mjs` separately from tests/builds for the synthetic AppBridge timing report. Actual Claude-host latency is unmeasured by this harness.
 
-Summary Continue reveals immediately, with no tool round trip on the reveal path. Progress-only acknowledgements update status in place and never apply response notes or module snapshots. Failed writes hold later writes until retry; final chat generation waits for the ordered saves. `summary-latency.test.mjs` covers gated responses, rapid summary/question/summary sequences, failed/lost saves, retry and resumed visibility.
+Summary Continue reveals immediately, with no tool round trip on the reveal path. Completion acknowledgements update status in place and never apply response notes or module snapshots. Failed writes hold later writes until retry; final chat generation waits for the ordered saves. `summary-latency.test.mjs` covers gated responses, rapid summary/question/summary sequences, failed/lost saves, retry and host result delivery.
 
 ## Multiple correct selections
 
-`correctIndices` and `choiceIndices` are canonical arrays. One correct choice submits on click, Enter or Space; several correct choices use checkbox rows and Submit. Empty selections cannot submit. Exact sets grade correct; subsets/supersets grade incorrect. Saved feedback retains selected, missed and wrong choices. Text selection never activates a row. `scripts/answer-latency.test.mjs` covers keyboard, text selection, multi-selection feedback and queued writes; `scripts/pilot-local.test.mjs` covers invalid arrays, exact grading, reordered replay and fresh resume. See `docs/array-answer-rollout.md` before deploying over stored sessions.
+`correctIndices` and `choiceIndices` are canonical arrays. One correct choice submits on click, Enter or Space; several correct choices use checkbox rows and Submit. Empty selections cannot submit. Exact sets grade correct; subsets/supersets grade incorrect. Saved feedback retains selected, missed and wrong choices. Text selection never activates a row. `scripts/answer-latency.test.mjs` covers keyboard, text selection, multi-selection feedback and queued writes; `scripts/pilot-local.test.mjs` covers invalid arrays, exact grading, reordered replay and same-ID replay. See `docs/array-answer-rollout.md` before deploying over stored sessions.

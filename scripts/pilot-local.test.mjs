@@ -14,7 +14,7 @@ async function learner(t, access, html = "") {
   const dir = await mkdtemp(join(process.cwd(), ".pilot-test-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await build({
-    entryPoints: ["pilot/server.ts", "pilot/state.ts"],
+    entryPoints: {server:"pilot/server.ts", state:"pilot/state.ts", modules:"pilot/modules.ts", relay:"desktop/server.ts"},
     bundle: true,
     packages: "external",
     platform: "node",
@@ -23,6 +23,7 @@ async function learner(t, access, html = "") {
   });
   const { createServer } = await import(pathToFileURL(join(dir, "server.js")));
   const { initial } = await import(pathToFileURL(join(dir, "state.js")));
+  const { result } = await import(pathToFileURL(join(dir, "modules.js")));
   let session = initial();
   let revision = 0;
   const store = {
@@ -33,18 +34,34 @@ async function learner(t, access, html = "") {
       revision++;
     },
   };
-  async function connect() {
+  async function connect(desktop = false) {
     const server = createServer(store, html, access);
     const client = new Client({ name: "pilot-test", version: "1" });
     const [local, remote] = InMemoryTransport.createLinkedPair();
     await server.connect(remote);
     await client.connect(local);
     t.after(() => client.close());
+    if (desktop) {
+      const { createRelay } = await import(pathToFileURL(join(dir, "relay.js")));
+      const relay = createRelay(client);
+      const forwarded = new Client({name:"desktop-test",version:"1"});
+      const [near, far] = InMemoryTransport.createLinkedPair();
+      await relay.connect(far);
+      await forwarded.connect(near);
+      t.after(() => forwarded.close());
+      return { client: forwarded };
+    }
     const call = async (name, args = {}) => {
       const result = await client.callTool({ name, arguments: args });
       assert.ok(!result.isError, JSON.stringify(result.content));
       return result.structuredContent;
     };
+    // Direct storage inspection / host-event fixtures, never a callable browse tool.
+    client.snapshot = async ({ moduleId } = {}) => {
+      const modules = moduleId ? session.modules?.batches.flatMap(b => b.modules).filter(m => m.id === moduleId) ?? [] : session.modules?.batches.at(-1)?.modules ?? [];
+      return result(modules, session, access);
+    };
+    call.snapshot = async (args) => (await client.snapshot(args)).structuredContent;
     call.client = client;
     call.listTools = async () => (await client.listTools()).tools.map(tool => tool.name);
     return call;
@@ -75,53 +92,10 @@ test("pre-existing chapter answers retain replay, stale rejection and completion
   assert.equal(done.complete, true);
   assert.deepEqual(await (await connect())("answer_question", { sessionId, step: 1, choice: 0 }), done);
   assert.deepEqual(saved().answers, [1, 0]);
-  assert.equal((await fresh("resume_study")).modules.length, 1);
+  assert.equal((await fresh.snapshot()).modules.length, 1);
 });
 
-test("fresh and legacy learners resume without unrelated sample content", async t => {
-  const { connect, store, saved } = await learner(t);
-  const call = await connect();
-  assert.deepEqual((await call("resume_study")).modules, []);
-  assert.deepEqual(saved().deck, []);
-  const legacy = { title: "Saved chapter", deck: [], answers: [] };
-  await store.save(legacy);
-  assert.deepEqual((await call("resume_study")).modules, []);
-  assert.deepEqual(saved(), legacy);
-  assert.ok(!(await call.listTools()).includes("save_chapter"));
-});
-
-test("resume renders empty, failed-source and legacy states without a sample", { timeout: 45000 }, async t => {
-  const { chromium } = await import("playwright-core");
-  const { mountActivity } = await import("./module-host.mjs");
-  const { connect, store, saved } = await learner(t, {
-    validateRefs: async () => { throw Error("Source unavailable: upload did not complete."); },
-  }, await buildWidget());
-  const { client } = await connect();
-  const browser = await chromium.launch({ timeout: 15000 });
-  t.after(() => browser.close());
-  const failed = await client.callTool({ name: "create_modules", arguments: { modules: [{
-    type: "summary", content: { text: "Unavailable source" }, knowledgeSourceRefs: [{ knowledgeSourceId: randomUUID() }],
-  }] } });
-  assert.equal(failed.isError, true);
-  const q = { skill: "Saved skill", stem: "Original chapter question", options: ["A", "B"], correct: 0, why: "Original evidence", quote: "Original quote" };
-  for (const legacy of [false, true]) {
-    if (legacy) await store.save({ title: "Earlier chapter", deck: [{ first: q, retry: { ...q, stem: "Retry" } }], answers: [1] });
-    const before = structuredClone(saved());
-    const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
-    const result = await client.callTool({ name: "resume_study", arguments: {} });
-    const resource = await client.readResource({ uri: legacy ? "ui://supervisor/study.html" : "ui://supervisor/modules.html" });
-    const frame = await mountActivity(page, resource.contents[0].text, {}, result, request => client.callTool(request));
-    await frame.getByText(/No study modules have been saved/).waitFor();
-    await frame.getByText(/Earlier chapter records remain saved/).waitFor();
-    assert.equal(await frame.getByRole("radio").count(), 0);
-    assert.ok(await frame.locator("main").evaluate(el => getComputedStyle(el).fontFamily.includes("Inter")));
-    assert.deepEqual(saved(), before);
-    await page.screenshot({ path: `/tmp/supervisor-resume-${legacy ? "legacy" : "fresh"}.png` });
-    await page.close();
-  }
-});
-
-test("a learner can resume a follow-up and their agent can discover the previous mistake", async t => {
+test("a learner can create a follow-up and their agent can discover the previous mistake", async t => {
   const sourceId = randomUUID();
   const quote = "A leap year has 366 days.";
   const refs = [{ knowledgeSourceId: sourceId, anchor: { type: "pdf", page: 3 }, snippet: quote }];
@@ -142,7 +116,7 @@ test("a learner can resume a follow-up and their agent can discover the previous
   await assert.rejects(call("create_modules", { modules: [summary, {
     ...question, knowledgeSourceRefs: [{ ...refs[0], snippet: "An unsupported claim" }],
   }] }));
-  assert.deepEqual((await call("show_module")).modules, [], "an invalid batch must not publish its summary");
+  assert.deepEqual((await call.snapshot()).modules, [], "an invalid batch must not publish its summary");
 
   const args = { modules: [summary, question] };
   const { modules } = await call("create_modules", args);
@@ -161,16 +135,9 @@ test("a learner can resume a follow-up and their agent can discover the previous
   const followup = { ...question, content: { ...question.content, prompt: "Which year includes one extra day?" } };
   const next = await call("create_modules", { modules: [followup] });
   const fresh = await connect();
-  const resume = await fresh("resume_study");
+  const resume = await fresh.snapshot();
   assert.equal(resume.modules[0].id, next.modules[0].id);
   assert.equal(resume.modules[0].attempts.length, 0);
-  assert.equal(resume.recentAttempts.length, 1);
-  const previous = resume.recentAttempts[0];
-  assert.equal(previous.moduleId, questionId);
-  assert.equal(previous.prompt, question.content.prompt);
-  assert.equal(previous.choices[previous.choiceIndices[0]], "365 days");
-  assert.equal(previous.correct, false);
-  assert.equal(previous.knowledgeSourceRefs[0].knowledgeSourceId, sourceId);
   const retry = await fresh("answer_question", { moduleId: questionId, choiceIndices: [1],
     attemptId: randomUUID(), previousAttemptId: wrong.attemptId });
   assert.deepEqual(retry.modules[0].attempts.map(attempt => attempt.correct), [false, true]);
@@ -255,7 +222,7 @@ test("search saved passages and modules across retries and learners", { skip: !p
   const rebuilt = await search("cannulas");
   assert.deepEqual(rebuilt.modules, results.modules);
   assert.deepEqual(rebuilt.sources.find(s => s.knowledgeSourceId === id).passages[0].anchor, ref.anchor);
-  assert.deepEqual((await call("show_module", {moduleId: created[0].id})).modules[0].knowledgeSourceRefs, [ref]);
+  assert.deepEqual((await call.snapshot({moduleId: created[0].id})).modules[0].knowledgeSourceRefs, [ref]);
   const empty = {notes: [], sources: [], modules: [], unavailableSourceIds: []};
   assert.deepEqual(await search("astronomy"), empty);
   // Eleven identical PDFs exceed both display limits. Physical page five
@@ -298,7 +265,7 @@ test("search saved passages and modules across retries and learners", { skip: !p
   assert.deepEqual(await other("search_knowledge", {query: "cannulas"}), empty);
 });
 
-test("Continue reveals one module, survives lost replies and fresh resume, and requests a batch once", { timeout: 60000 }, async t => {
+test("Continue reveals one module, survives lost replies and host result delivery, and requests a batch once", { timeout: 60000 }, async t => {
   const { chromium } = await import("playwright-core");
   const { mountActivity } = await import("./module-host.mjs");
   const html = await buildWidget();
@@ -318,7 +285,7 @@ test("Continue reveals one module, survives lost replies and fresh resume, and r
   const forward = async request => {
     const result = await client.callTool(request);
     if (request.arguments.continue && loseContinue) { loseContinue = false; throw Error("Lost saved response"); }
-    if (request.name === "answer_question" && loseAnswer) { loseAnswer = false; throw Error("Lost saved answer"); }
+    if (request.arguments.choiceIndices && loseAnswer) { loseAnswer = false; throw Error("Lost saved answer"); }
     return result;
   };
   async function open(result, onMessage = message => { messages.push(message); return {}; }) {
@@ -335,8 +302,6 @@ test("Continue reveals one module, survives lost replies and fresh resume, and r
   assert.equal(await frame.locator(".markdown script").count(), 0);
   assert.equal(await frame.getByText("Unsafe", { exact: true }).getAttribute("href"), null);
   assert.equal(await frame.getByRole("link", { name: "Safe" }).getAttribute("href"), "https://example.test/");
-  const denied = await client.callTool({ name: "show_module", arguments: { moduleId: ids[2], continue: true, widgetKey: "a".repeat(64) } });
-  assert.equal(denied.isError, true);
   await frame.getByRole("button", { name: "Continue →", exact: true }).dblclick();
   await frame.getByText(/Could not confirm progress/).waitFor();
   assert.equal(await frame.locator("section").count(), 2);
@@ -347,12 +312,12 @@ test("Continue reveals one module, survives lost replies and fresh resume, and r
   assert.equal(await frame.getByRole("button", { name: "Continue →", exact: true }).count(), 0);
   await frame.getByRole("button", { name: "B", exact: true }).click();
   await frame.getByText("Could not confirm the saved answer.").waitFor();
-  await frame.getByRole("button", { name: "Reload saved progress", exact: true }).click();
+  await frame.getByRole("button", { name: "Retry saving answer", exact: true }).click();
   await frame.getByText("Answer: A. Saved feedback.").waitFor();
-  assert.equal((await call("show_module", { moduleId: ids[1] })).modules[0].attempts.length, 1);
+  assert.equal((await call.snapshot({ moduleId: ids[1] })).modules[0].attempts.length, 1);
   assert.equal(messages.length, 0);
   const fresh = await connect();
-  const reopened = await open(await fresh.client.callTool({ name: "resume_study", arguments: {} }));
+  const reopened = await open(await fresh.client.snapshot({}));
   await reopened.frame.getByText("Answer: A. Saved feedback.").waitFor();
   assert.equal(await reopened.frame.getByRole("button", { name: "Try again", exact: true }).count(), 0);
   await reopened.frame.getByRole("heading", { name: "Second?", exact: true }).waitFor();
@@ -371,12 +336,12 @@ test("Continue reveals one module, survives lost replies and fresh resume, and r
   await reopened.frame.getByText(/If it appears in the composer, press Send/).waitFor();
   assert.equal(messages.length, 1);
   for (const id of ids) assert.ok(messages[0].content[0].text.includes(id));
-  const completed = await open(await fresh.client.callTool({ name: "resume_study", arguments: {} }));
+  const completed = await open(await fresh.client.snapshot({}));
   await completed.frame.getByText("These modules are complete. Continue in chat when you are ready.").waitFor();
   assert.equal(messages.length, 1);
   const first = completed.frame.locator("section").nth(1);
   assert.equal(await first.getByRole("button", { name: "Try again", exact: true }).count(), 0);
-  assert.equal((await fresh("show_module", { moduleId: ids[1] })).modules[0].attempts.length, 1);
+  assert.equal((await fresh.snapshot({ moduleId: ids[1] })).modules[0].attempts.length, 1);
   assert.equal(messages.length, 1);
   assert.ok(await frame.locator("main").evaluate(el => document.documentElement.scrollWidth <= innerWidth));
   await page.close();
@@ -399,7 +364,7 @@ test("choice actions wrap and retain the saved grade across host theme changes",
       knowledgeSourceRefs: [{ knowledgeSourceId: randomUUID() }],
     }] } });
     const frame = await mountActivity(page, (await client.readResource({ uri: "ui://supervisor/modules.html" })).contents[0].text,
-      {}, await client.callTool({ name: "resume_study", arguments: {} }), request => client.callTool(request), undefined, { theme: initialTheme });
+      {}, await client.snapshot({}), request => client.callTool(request), undefined, { theme: initialTheme });
     await page.locator("iframe").evaluate((element, width) => element.style.width = width + "px", width);
     const background = { dark: "rgb(26, 25, 27)", light: "rgb(255, 255, 255)" };
     const row = frame.locator("[role=button]").first();
@@ -414,7 +379,7 @@ test("choice actions wrap and retain the saved grade across host theme changes",
     await page.evaluate(theme => window.changeTheme(theme), otherTheme);
     await checkTheme(otherTheme);
     assert.ok(await row.evaluate(el => el.ownerDocument.documentElement.scrollWidth <= innerWidth));
-    const saved = () => client.callTool({ name: "show_module", arguments: { moduleId: created.structuredContent.modules[0].id } });
+    const saved = () => client.snapshot({ moduleId: created.structuredContent.modules[0].id });
     await frame.getByText("Saving answer…", {exact:true}).waitFor({state:'hidden'});
     assert.equal((await saved()).structuredContent.modules[0].attempts.length, 1);
     const fallback = await browser.newPage({ colorScheme: otherTheme });
@@ -508,14 +473,14 @@ test("select the second passage, save a note, then reopen the agent reply in a f
   releaseSave();
   await frame.locator("mark").waitFor();
   const next = await connect();
-  const snapshot = await next("show_module",{moduleId});
+  const snapshot = await next.snapshot({moduleId});
   const [note] = snapshot.notes;
   assert.deepEqual([note.start,note.end,note.quote],[10,19,"Study it."]);
   assert.deepEqual(note.messages.map(m => m.body),["Explain this example."]);
   assert.equal((await next("search_knowledge",{query:"explain"})).notes[0].id,note.id);
   const second = await (await learner(t,accessFor(randomUUID()),html)).connect();
   assert.deepEqual((await second("search_knowledge",{query:"explain"})).notes,[]);
-  assert.equal((await second.client.callTool({name:"show_module",arguments:{moduleId}})).isError,true);
+  assert.deepEqual((await second.client.snapshot({moduleId})).structuredContent.modules,[]);
   const tools = (await next.client.listTools()).tools;
   const replyTool = tools.find(tool => tool.title === "Reply to a note");
   assert.equal((await second.client.callTool({name:replyTool.name,arguments:{noteId:note.id,message:{id:randomUUID(),body:"guessed"}}})).isError,true);
@@ -524,17 +489,17 @@ test("select the second passage, save a note, then reopen the agent reply in a f
   assert.equal(denied.isError,true);
   await next(replyTool.name,{noteId:note.id,message:{id:randomUUID(),body:"Compare both occurrences."}});
   const fresh = await connect();
-  const result = await fresh.client.callTool({name:"show_module",arguments:{moduleId}});
+  const result = await fresh.client.snapshot({moduleId});
   assert.equal(result.structuredContent.notes[0].unread,true);
   const {frame: reopened} = await open(fresh.client,result,"dark");
   const mark = reopened.getByRole("button",{name:"Study it."});
   await mark.focus();
   await reopened.getByRole("tooltip").waitFor();
-  assert.equal((await fresh("show_module",{moduleId})).notes[0].unread,true);
+  assert.equal((await fresh.snapshot({moduleId})).notes[0].unread,true);
   await mark.press("Enter");
   await reopened.getByText("Agent · Compare both occurrences.").waitFor();
   await reopened.locator("mark:not(.unread)").waitFor();
-  assert.equal((await fresh("show_module",{moduleId})).notes[0].unread,false);
+  assert.equal((await fresh.snapshot({moduleId})).notes[0].unread,false);
   const text = reopened.locator("section p").first();
   async function selectFirst() {
     await text.focus();
@@ -550,13 +515,13 @@ test("select the second passage, save a note, then reopen the agent reply in a f
   await selectFirst();
   const add = reopened.getByRole("textbox");
   await add.press("Escape");
-  assert.equal((await fresh("show_module",{moduleId})).notes.length,1);
+  assert.equal((await fresh.snapshot({moduleId})).notes.length,1);
   await selectFirst();
   const save = reopened.getByRole("button",{name:/Save/});
   const chord = await save.getAttribute("aria-keyshortcuts");
   await add.press(chord);
   await reopened.locator("mark").nth(1).waitFor();
-  const bare = (await fresh("show_module",{moduleId})).notes.find(n => n.start === 0);
+  const bare = (await fresh.snapshot({moduleId})).notes.find(n => n.start === 0);
   assert.deepEqual([bare.messages.length,bare.unread],[0,false]);
   const overlapId = randomUUID();
   await fresh("save_note",{widgetKey:created._meta.noteWidgetKey,noteId:overlapId,
@@ -564,12 +529,12 @@ test("select the second passage, save a note, then reopen the agent reply in a f
   for (const noteId of [overlapId,note.id]) {
     await fresh(replyTool.name,{noteId,message:{id:randomUUID(),body:"Another reply."}});
   }
-  const overlapping = await fresh.client.callTool({name:"show_module",arguments:{moduleId}});
+  const overlapping = await fresh.client.snapshot({moduleId});
   const {frame: overlapFrame} = await open(fresh.client,overlapping,"light");
   const shared = overlapFrame.locator("mark").filter({hasText:/^Stud$/});
   await shared.press("Enter");
   const firstId = await shared.getAttribute("data-note");
-  const afterRead = async () => (await fresh("show_module",{moduleId})).notes.find(n => n.id === firstId);
+  const afterRead = async () => (await fresh.snapshot({moduleId})).notes.find(n => n.id === firstId);
   for (let i=0; i<100 && (await afterRead()).unread; i++) await new Promise(resolve => setTimeout(resolve,20));
   assert.equal((await afterRead()).unread,false);
   assert.ok(await shared.evaluate(mark => mark.classList.contains("unread")));
@@ -599,7 +564,7 @@ test("legacy Markdown notes retain raw offsets across emphasis and repeated phra
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
   const fresh = await connect();
-  const frame = await mountActivity(page, (await fresh.client.readResource({ uri: "ui://supervisor/modules.html" })).contents[0].text, {}, await fresh.client.callTool({ name: "resume_study", arguments: {} }), params => fresh.client.callTool(params));
+  const frame = await mountActivity(page, (await fresh.client.readResource({ uri: "ui://supervisor/modules.html" })).contents[0].text, {}, await fresh.client.snapshot({}), params => fresh.client.callTool(params));
   await frame.locator("mark").first().waitFor();
   assert.equal(await frame.locator(".markdown strong").count(), 2);
   assert.equal(await frame.locator(".markdown strong").first().locator("mark").count(), 0);
@@ -620,58 +585,12 @@ test("legacy Markdown notes retain raw offsets across emphasis and repeated phra
   await frame.getByRole("textbox").fill("Across formatting");
   await frame.getByRole("button", { name: /Save/ }).click();
   await frame.locator(".markdown strong").first().locator("mark").waitFor();
-  const notes = (await fresh("resume_study")).notes;
+  const notes = (await fresh.snapshot()).notes;
   const legacy = notes.find(n => n.id === noteId);
   assert.deepEqual([legacy.start, legacy.end, legacy.quote], [start, end, text.slice(start, end)]);
   const added = notes.find(n => n.id !== noteId);
   assert.deepEqual([added.start, added.end, added.quote], [text.indexOf("Study"), text.indexOf("it") + 2, "Study **it"]);
   assert.ok(await passage.evaluate(el => document.documentElement.scrollWidth <= innerWidth));
-});
-
-test("concurrent retries preserve both grades and legacy batches resume at saved progress", async t => {
-  const { connect, store } = await learner(t, { noteWidgetKey: "c".repeat(64), validateRefs: async () => {}, evidenceUrl: () => "https://example.test" });
-  const call = await connect();
-  const refs = [{ knowledgeSourceId: randomUUID() }];
-  const question = prompt => ({ type: "multipleChoice", content: { prompt, choices: ["A", "B"], correctIndices: [0], rationale: "A" }, knowledgeSourceRefs: refs });
-  const created = await call("create_modules", { modules: [{ type: "summary", content: { text: "Summary" }, knowledgeSourceRefs: refs }, question("One"), question("Two")] });
-  const [summary, one, two] = created.modules;
-  const beforeRead = await store.load();
-  await call("show_module", { moduleId: summary.id });
-  assert.equal((await store.load()).etag, beforeRead.etag);
-  for (const widgetKey of [undefined, "e".repeat(64)]) {
-    const denied = await call.client.callTool({ name: "show_module", arguments: { moduleId: summary.id, continue: true, ...(widgetKey && { widgetKey }) } });
-    assert.equal(denied.isError, true);
-    assert.equal((await store.load()).etag, beforeRead.etag);
-  }
-  const tools = (await call.client.listTools()).tools;
-  assert.equal(tools.some(tool => tool.name === "continue_module"), false);
-  assert.equal(tools.find(tool => tool.name === "show_module").annotations.readOnlyHint, false);
-
-  const first = await call("answer_question", { moduleId: one.id, attemptId: randomUUID(), choiceIndices: [1] });
-  const second = await call("answer_question", { moduleId: two.id, attemptId: randomUUID(), choiceIndices: [1] });
-  const loaded = await store.load();
-  delete loaded.session.modules.batches[0].continuedModuleIds;
-  await store.save(loaded.session, loaded.etag);
-  assert.deepEqual((await call("resume_study")).continuedModuleIds, [summary.id, one.id]);
-  const requests = [one, two].map((m, i) => ({ moduleId: m.id, attemptId: randomUUID(), choiceIndices: [0], previousAttemptId: [first, second][i].modules[0].attempts[0].id }));
-  const load = store.load;
-  const ready = Promise.withResolvers();
-  let reads = 0;
-  store.load = async () => {
-    const snapshot = await load();
-    if (++reads === 2) { store.load = load; ready.resolve(); }
-    await ready.promise;
-    return snapshot;
-  };
-  await Promise.all(requests.map(args => call("answer_question", args)));
-  await call("answer_question", requests[0]);
-  const fresh = await connect();
-  const resumed = await fresh("resume_study");
-  assert.deepEqual(resumed.modules.slice(1).map(m => m.attempts.map(a => a.choiceIndices)), [[[1], [0]], [[1], [0]]]);
-  const advance = { moduleId: two.id, continue: true, widgetKey: "c".repeat(64) };
-  const results = await Promise.all([1, 2].map(() => fresh.client.callTool({ name: "show_module", arguments: advance })));
-  assert.equal(results.filter(r => r._meta?.requestContinuation).length, 1);
-  assert.deepEqual((await fresh("resume_study")).continuedModuleIds, [summary.id, one.id, two.id]);
 });
 
 test("unsupported, refused and uncertain final requests retain completion without automatic resend", { timeout: 60000 }, async t => {
@@ -693,7 +612,7 @@ test("unsupported, refused and uncertain final requests retain completion withou
     assert.equal(messages, mode === "unsupported" ? 0 : 1);
     const fresh = await connect();
     const reopenedPage = await browser.newPage();
-    const reopened = await mountActivity(reopenedPage, html, {}, await fresh.client.callTool({ name: "resume_study", arguments: {} }), request => fresh.client.callTool(request), receive);
+    const reopened = await mountActivity(reopenedPage, html, {}, await fresh.client.snapshot({}), request => fresh.client.callTool(request), receive);
     await reopened.getByText("These modules are complete. Continue in chat when you are ready.").waitFor();
     assert.equal(messages, mode === "unsupported" ? 0 : 1);
     await page.close(); await reopenedPage.close();
@@ -740,11 +659,11 @@ test("citations show only owned PDF text and preserve multiple same-page referen
   // Even a stale module containing another learner's source IDs reveals no evidence.
   const other = await learner(t,createSourceAccess(randomUUID(),"test","https://example.test",storage));
   await other.store.save(own.saved());
-  const otherResult = await (await other.connect()).client.callTool({name:"show_module",arguments:{}});
+  const otherResult = await (await other.connect()).client.snapshot({});
   assert.deepEqual(otherResult._meta.evidencePreviews[moduleId],[null,null]);
   assert.deepEqual(otherResult._meta.evidenceUrls[moduleId],[null,null]);
   available = false;
-  const missing = await client.callTool({name:"show_module",arguments:{}});
+  const missing = await client.snapshot({});
   assert.deepEqual(missing._meta.evidencePreviews[moduleId],[null,null]);
   assert.deepEqual(missing._meta.evidenceUrls[moduleId],[null,null]);
 });
@@ -851,11 +770,11 @@ test('widget answer atomically persists progress and safely replays a lost ackno
  assert.equal(result._meta?.evidencePreviews,undefined);
  const saved=(await store.load()).etag;assert.notEqual(saved,before);
  await call('answer_question',args);assert.equal((await store.load()).etag,saved);
- const fresh=await connect();const resumed=await fresh('resume_study');
+ const fresh=await connect();const resumed=await fresh.snapshot();
  assert.deepEqual(resumed.continuedModuleIds,[args.moduleId]);assert.equal(resumed.modules[0].attempts.length,1);
 });
 
-test("multiple answers grade exact sets, validate selections and replay canonical attempts after resume", async t => {
+test("multiple answers grade exact sets, validate selections and replay canonical attempts after reconnect", async t => {
   const { connect } = await learner(t, { validateRefs: async () => {}, evidenceUrl: () => "https://example.test/source" });
   const call = await connect();
   const question = correctIndices => ({type:'multipleChoice',content:{prompt:'Select symptoms',choices:['A','B','C'],correctIndices,rationale:'A and C'},knowledgeSourceRefs:[{knowledgeSourceId:randomUUID()}]});
@@ -877,5 +796,51 @@ test("multiple answers grade exact sets, validate selections and replay canonica
     await assert.rejects(fresh('answer_question',{...args,choiceIndices:[1,2]}));
     previousAttemptId = args.attemptId;
   }
-  assert.equal((await (await connect())('resume_study')).modules[0].attempts.length,4);
+  assert.equal((await (await connect()).snapshot()).modules[0].attempts.length,4);
+});
+
+test("HTTP server and Desktop relay remove browsing; summary and question completion persist independent attempts", async t => {
+  const widgetKey = "a".repeat(64);
+  const {connect, saved} = await learner(t, {noteWidgetKey:widgetKey,validateRefs:async()=>{},evidenceUrl:()=>null});
+  const call = await connect();
+  for (const client of [call.client, (await connect(true)).client]) {
+    const tools = (await client.listTools()).tools;
+    assert.ok(tools.some(tool => tool.name === "create_modules"));
+    assert.deepEqual(tools.find(tool => tool.name === "answer_question")._meta.ui.visibility, ["app"]);
+    for (const name of ["resume_study", "show_module"]) {
+      assert.ok(!tools.some(tool => tool.name === name));
+      assert.equal((await client.callTool({name,arguments:{}})).isError,true);
+    }
+  }
+  const knowledgeSourceRefs = [{knowledgeSourceId:randomUUID()}];
+  const created = await call("create_modules",{modules:[
+    {type:"summary",content:{text:"Read this"},knowledgeSourceRefs},
+    {type:"multipleChoice",content:{prompt:"Choose",choices:["A","B"],correctIndices:[0],rationale:"A"},knowledgeSourceRefs}
+  ]});
+  const summary = {moduleId:created.modules[0].id,attemptId:randomUUID(),continue:true,widgetKey};
+  const question = {moduleId:created.modules[1].id,attemptId:randomUUID(),choiceIndices:[1],continue:true,widgetKey};
+  await call("answer_question",summary);
+  assert.deepEqual(saved().modules.attempts.map(a=>a.choiceIndices),[[]]);
+  await call("answer_question",question);
+  for (const args of [summary,question]) await call("answer_question",args);
+  assert.deepEqual(saved().modules.attempts.map(a=>a.id),[summary.attemptId,question.attemptId]);
+  assert.deepEqual(saved().modules.batches[0].continuedModuleIds,created.modules.map(m=>m.id));
+  await assert.rejects(call("answer_question",{...summary,choiceIndices:[0]}));
+  await assert.rejects(call("answer_question",{...question,choiceIndices:undefined}));
+});
+
+test("completion attempts reject skipped modules and permit ordered retries", async t => {
+  const widgetKey = 'a'.repeat(64);
+  const { connect, saved } = await learner(t, {noteWidgetKey:widgetKey, validateRefs:async()=>{}, evidenceUrl:()=>"https://example.test/source"});
+  const call = await connect();
+  const { modules } = await call('create_modules', {modules:['First','Second'].map(text=>({type:'summary',content:{text},knowledgeSourceRefs:[{knowledgeSourceId:randomUUID()}]}))});
+  const first={moduleId:modules[0].id,attemptId:randomUUID(),continue:true,widgetKey};
+  const second={moduleId:modules[1].id,attemptId:randomUUID(),continue:true,widgetKey};
+  assert.equal((await call.client.callTool({name:'answer_question',arguments:second})).isError,true);
+  assert.equal(saved().modules.attempts.length,0);
+  await call('answer_question',first);
+  await call('answer_question',second);
+  await call('answer_question',first);
+  await call('answer_question',second);
+  assert.deepEqual(saved().modules.attempts.map(a=>a.id),[first.attemptId,second.attemptId]);
 });

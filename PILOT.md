@@ -12,11 +12,11 @@ To send an attachment directly from chat, install Supervisor from its published 
 
 The PDF and module workflow is described in [MVP.md](MVP.md). In a fresh chat ask Supervisor for a PDF upload. Use a text-based chapter up to 3 MiB and 100 pages. Upload and evidence links expire after 30 minutes and grant access to whoever holds the link. Return to the same chat after uploading. Claude reads the source and creates a summary, questions, or both. In a later chat ask to show your saved modules and recent answers. If an existing desktop installation only lists the old chapter tools, restart Claude Desktop to refresh discovery.
 
-Run `npm test` for credential-free MCP behavior checks. After building, run `npm run test:mvp` for the deployed PDF, module, and browser flow and `npm run test:pilot` for the empty module resume and packaged relay. The deployed checks require Chrome and the matching signing key and use synthetic learners.
+Run `npm test` for credential-free MCP behavior checks. After building, run `npm run test:mvp` for the deployed PDF, module, and browser flow and `npm run test:pilot` for the tool removal checks and packaged relay. The deployed checks require Chrome and the matching signing key and use synthetic learners.
 
 ## Earlier chapter records
 
-The chapter quiz creator and sample fallback are retired. Resume displays saved modules, or an honest empty state with browser-upload guidance. Earlier chapter decks and answers remain stored unchanged; they are not converted into modules because they lack uploaded-source references. Old answer requests remain compatible. No learner records are deleted by this change.
+The chapter quiz creator and sample fallback are retired. create_modules displays its complete new batch. Earlier modules cannot be browsed or resumed. Earlier chapter decks and answers remain stored unchanged; they are not converted into modules because they lack uploaded-source references. Old answer requests remain compatible. No learner records are deleted by this change.
 
 ## Installation and test credentials
 
@@ -31,8 +31,8 @@ Run `npm run test:pilot` against the deployed pilot using the matching local sig
 | Scenario                                | Pass condition                                                                                                                                                                                                          |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Authentication and isolation | Anonymous calls fail; another credential has an empty module library. |
-| Desktop distribution | Packaged relay discovers module tools and resumes an empty library across restart. |
-| Module interactions | Run test:mvp for source upload, saved answers and fresh-client module resume. |
+| Desktop distribution | Packaged relay discovers module tools and rejects removed browsing tools. |
+| Module interactions | Run test:mvp for source upload, saved answers and same-ID mutation replay. |
 | Native host | Verify separately in Claude; SDK harness results do not establish host transfer approval. |
 
 ## Original pilot release gates
@@ -47,7 +47,7 @@ The deployed automated test also verifies byte-for-byte original retrieval, page
 
 ## Search saved knowledge
 
-Set `DATABASE_URL` to a private PostgreSQL database reachable from the MCP function. Apply the search schema before enabling search. Use credentials restricted to the pilot database and follow the provider’s TLS configuration. Original PDFs stay in private Blob storage. PostgreSQL holds extracted passages and titles. Upload, module creation and resume continue to use their existing stores.
+Set `DATABASE_URL` to a private PostgreSQL database reachable from the MCP function. Apply the search schema before enabling search. Use credentials restricted to the pilot database and follow the provider’s TLS configuration. Original PDFs stay in private Blob storage. PostgreSQL holds extracted passages and titles. Upload, module creation and completion continue to use their existing stores.
 
 For a rolling upgrade on PostgreSQL 15+, apply `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/search-knowledge.sql` using the schema owner. This adds an automatically updatable, security-invoker view over the existing table. If runtime and erasure roles differ from the schema owner, grant each its required view privileges (SELECT/INSERT/DELETE for search, SELECT/DELETE for erasure) in the same transaction as view creation. Retain each role’s existing underlying table privileges. Roll application and operator scripts normally. Older revisions keep using the physical column. New revisions resolve the view once per operation and use the existing table when the view has yet to be created. On a fresh database, install the schema before enabling search.
 
