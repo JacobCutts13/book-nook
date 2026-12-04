@@ -828,3 +828,19 @@ test("HTTP server and Desktop relay remove browsing; summary and question comple
   await assert.rejects(call("answer_question",{...summary,choiceIndices:[0]}));
   await assert.rejects(call("answer_question",{...question,choiceIndices:undefined}));
 });
+
+test("completion attempts reject skipped modules and permit ordered retries", async t => {
+  const widgetKey = 'a'.repeat(64);
+  const { connect, saved } = await learner(t, {noteWidgetKey:widgetKey, validateRefs:async()=>{}, evidenceUrl:()=>"https://example.test/source"});
+  const call = await connect();
+  const { modules } = await call('create_modules', {modules:['First','Second'].map(text=>({type:'summary',content:{text},knowledgeSourceRefs:[{knowledgeSourceId:randomUUID()}]}))});
+  const first={moduleId:modules[0].id,attemptId:randomUUID(),continue:true,widgetKey};
+  const second={moduleId:modules[1].id,attemptId:randomUUID(),continue:true,widgetKey};
+  assert.equal((await call.client.callTool({name:'answer_question',arguments:second})).isError,true);
+  assert.equal(saved().modules.attempts.length,0);
+  await call('answer_question',first);
+  await call('answer_question',second);
+  await call('answer_question',first);
+  await call('answer_question',second);
+  assert.deepEqual(saved().modules.attempts.map(a=>a.id),[first.attemptId,second.attemptId]);
+});

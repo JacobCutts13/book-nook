@@ -289,6 +289,9 @@ export async function answerModule(
         throw Error("Attempt ID already used with a different answer.");
       return replyFor(module, session);
     }
+    if (advance && batch.modules.slice(0, batch.modules.indexOf(module)).some(
+      preceding => !continuedModules(batch, library.attempts).includes(preceding.id),
+    )) throw Error("Complete the previous module first.");
     const previous = library.attempts
       .filter((a) => a.moduleId === moduleId)
       .at(-1);
