@@ -123,6 +123,7 @@ test("native PDF transfer through discovery, private staging, retry and readback
   else process.env.DATABASE_URL = previousDatabaseUrl;
 
   const legacyDescriptions = {
+    create_knowledge_source: "Save agent-supplied plain text or Markdown as a private knowledge source. Content is preserved exactly; linked originals are not fetched or verified. Cite snippets without PDF anchors. Identical title and content retries return the same source.",
     create_feedback: "Records explicit user feedback about Supervisor bugs, feature requests or friction for review. Exclude personal information, secrets, source content and transcripts. Returns a durable receipt; does not publish a GitHub issue.",
     save_note: "Saves a highlight, writes or edits your note message, or marks an observed reply as read.",
     reply_to_note: "Adds an agent reply to a saved passage by note ID. Reuse the same message ID when retrying.",
@@ -130,7 +131,7 @@ test("native PDF transfer through discovery, private staging, retry and readback
     answer_question: "Records completion of a summary or an answer for a multipleChoice module and returns the saved attempt.",
     search_knowledge: "Searches saved notes and messages, PDF titles, passages and active modules by keyword. Results include page links for matching passages and IDs for matching modules.",
     upload_knowledge_source: "Opens a PDF upload app, with a private browser upload link as fallback.",
-    read_knowledge_source: "Returns text and physical page numbers from a saved PDF, starting at the requested page (default 1). The result includes nextPage when more pages are available.",
+    read_knowledge_source: "Returns title and exact content for agent-supplied text, or text and physical page numbers from a saved PDF, starting at the requested page (default 1). The result includes nextPage when more pages are available.",
   };
   for (const [response, expected] of [
     [legacyList, legacyDescriptions],
@@ -148,7 +149,7 @@ test("native PDF transfer through discovery, private staging, retry and readback
     if (!tool.annotations.readOnlyHint) {
       assert.equal(tool.annotations.idempotentHint ?? false, tool.name !== "upload_knowledge_source", tool.name);
     }
-    if (["reply_to_note", "create_feedback"].includes(tool.name)) {
+    if (["reply_to_note", "create_feedback", "create_knowledge_source"].includes(tool.name)) {
       assert.equal(tool.annotations.readOnlyHint, false);
       assert.equal(tool.annotations.destructiveHint, false);
       assert.deepEqual(tool._meta.ui.visibility, ["model"]);

@@ -162,7 +162,8 @@ export function registerSourceTools(
     {
       title: "Create a knowledge source",
       description: "Save agent-supplied plain text or Markdown as a private knowledge source. Content is preserved exactly; linked originals are not fetched or verified. Cite snippets without PDF anchors. Identical title and content retries return the same source.",
-      annotations: { openWorldHint: false, readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+      annotations: { title: "Create a knowledge source", openWorldHint: false, readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+      _meta: { ui: { visibility: ["model"] } },
       inputSchema: { title: z.string().min(1).max(160), content: z.string().min(1).max(256 * 1024) },
     },
     async ({ title, content }) => result(await access.createText(title, content)),
