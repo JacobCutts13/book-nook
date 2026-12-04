@@ -35,6 +35,9 @@ for (const save of [false,true]) test(`delayed progression preserves note draft 
 
   resolveAnswer();
   await frame.getByText('Saved rationale',{exact:true}).waitFor();
+  // The local reveal is independent of the held persistence response. Settle
+  // that transition before opening the draft whose response race we test.
+  await frame.getByText('Next saved module',{exact:true}).waitFor();
   }
   while (!advanceCalls) await page.waitForTimeout(20);
   await frame.locator(summary ? '[data-module-id=q] .markdown' : 'p[role=status] .markdown').evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);getSelection().removeAllRanges();getSelection().addRange(r);el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));});
