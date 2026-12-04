@@ -6,6 +6,8 @@ import os from 'node:os';
 import { buildWidget } from './build-widget.mjs';
 import { mountActivity } from './module-host.mjs';
 
+const summaryMode = process.env.BENCH_MODE === "summary";
+const dwell = Number(process.env.BENCH_DWELL ?? 150);
 const samples = Number(process.env.BENCH_SAMPLES ?? 30);
 if (!Number.isInteger(samples) || samples < 1) throw new Error('Invalid BENCH_SAMPLES');
 const html = await buildWidget(process.env.BENCH_WIDGET_ENTRY);
@@ -20,6 +22,7 @@ try {
       runs.push(run);
       const question = { id: 'q', type: 'multipleChoice', content: { prompt: 'Synthetic question?', choices: ['A', 'B'] }, knowledgeSourceRefs: [], attempts: [] };
       const next = { id: 'next', type: 'summary', content: { text: 'Synthetic next module' }, knowledgeSourceRefs: [], attempts: [] };
+      if (summaryMode) { question.type = 'summary'; question.content = {text: 'Synthetic summary'}; }
       const continued = [];
       const snapshot = () => ({ content: [], structuredContent: { modules: [question, next], continuedModuleIds: continued }, _meta: { noteWidgetKey: 'a'.repeat(64), grading: { q: {correctIndex:0,rationale:'Synthetic grade'} } } });
       try {
@@ -36,7 +39,7 @@ try {
         await frame.locator('main').evaluate(main => {
           window.benchmark = {};
           document.addEventListener('click', event => {
-            if (event.target.closest('[role=button]') || event.target.closest('button')?.textContent.includes('Check answer')) window.benchmark.activation = performance.now();
+            if (event.target.closest('button')?.textContent.includes('Continue') || event.target.closest('[role=button]') || event.target.closest('button')?.textContent.includes('Check answer')) window.benchmark.activation = performance.now();
           }, true);
           function observe() {
             const now = performance.now();
@@ -52,14 +55,14 @@ try {
           }
           requestAnimationFrame(observe);
         });
-        await frame.getByRole('button', { name: legacy ? 'Check answer' : 'A', exact: true }).click();
+        await frame.getByRole('button', { name: summaryMode ? 'Continue →' : legacy ? 'Check answer' : 'A', exact: true }).click();
         await frame.getByText('Synthetic next module', { exact: true }).waitFor();
         await frame.locator('main').evaluate(() => new Promise(resolve => {
           function done() { if (window.benchmark.next) resolve(); else requestAnimationFrame(done); }
           requestAnimationFrame(done);
         }));
         run.frames = await frame.locator('main').evaluate(() => window.benchmark);
-        run.feedbackDwell = 650;
+        run.feedbackDwell = summaryMode ? 0 : dwell;
         run.requestCount = run.requests.length;
         for (const key of ['pending', 'grade', 'next']) if (typeof run.frames[key] === 'number') run[key] = run.frames[key] - run.frames.activation;
         run.afterDwell = run.next - run.grade - run.feedbackDwell;
@@ -74,7 +77,7 @@ try {
       return [key, { observed: values.length, p50: values[Math.ceil(values.length*.5)-1], p95: values[Math.ceil(values.length*.95)-1], max: values.at(-1) }];
     })) };
   });
-  const report = { widgetEntry: process.env.BENCH_WIDGET_ENTRY ?? 'pilot/widget.ts', sha: execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(), browser: browser.version(), environment: { platform: os.platform(), release: os.release(), arch: os.arch(), node: process.version }, viewport: {width:640,height:800}, network: 'in-process synthetic round-trip delay; no production network', limitations: ['Frame opportunities are proxies, not compositor presentation timestamps.', 'New page each sample; warm browser only. No cold process measurement.', '650ms intentional feedback dwell included in next.', 'No server, durable save, scroll-settled, or actual Claude-host measurements.'], runs, summary };
+  const report = { widgetEntry: process.env.BENCH_WIDGET_ENTRY ?? 'pilot/widget.ts', sha: execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(), browser: browser.version(), environment: { platform: os.platform(), release: os.release(), arch: os.arch(), node: process.version }, viewport: {width:640,height:800}, network: 'in-process synthetic round-trip delay; no production network', limitations: ['Frame opportunities are proxies, not compositor presentation timestamps.', 'New page each sample; warm browser only. No cold process measurement.', `${dwell}ms intentional feedback dwell included in question next.`, 'No server, durable save, scroll-settled, or actual Claude-host measurements.'], runs, summary };
   writeFileSync(process.env.BENCH_OUTPUT ?? '/tmp/supervisor-interactions.json', JSON.stringify(report,null,2));
   console.log(JSON.stringify(summary,null,2));
 } finally { await browser.close(); }

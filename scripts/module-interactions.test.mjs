@@ -95,7 +95,7 @@ for (const [correct,reduced] of [[true,false],[false,false],[true,true]]) test(`
   await frame.getByText('Next saved module',{exact:true}).waitFor();
   assert.equal(answerCalls,1);assert.equal(advanceCalls,1);
   if (!correct) assert.equal(await frame.locator('section').last().evaluate(el=>el===document.activeElement),false,'user navigation suppresses focus stealing');
-  assert.ok(reduced ? advanceAt-responseAt<600 : advanceAt-responseAt>=600,`grade pause ${advanceAt-responseAt}`);
+  assert.ok(reduced ? advanceAt-responseAt<600 : advanceAt-responseAt>=140,`grade pause ${advanceAt-responseAt}`);
   t.diagnostic(`answer response to durable advance request: ${Math.round(advanceAt-responseAt)} ms`);
   assert.equal(await frame.locator('article header small').textContent(),'1 of 1 answered');
   assert.equal(await frame.locator('section > small').count(),0);

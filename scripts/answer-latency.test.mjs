@@ -23,13 +23,14 @@ for (const fault of [null,'lost','failed']) test(`local grading and next answer 
  assert.equal(durable.size,0);
  await frame.locator('[data-module-id=q2]').getByRole('button',{name:'B',exact:true}).press('Enter');
  await frame.getByRole('heading',{name:'q3',exact:true}).waitFor();
- assert.equal(durable.size,0);assert.equal(calls.length,2);
+ assert.equal(durable.size,0);assert.equal(calls.length,1);
  assert.equal(await frame.getByRole('radio').count(),0);
  assert.equal(await frame.getByRole('button',{name:'Check answer'}).count(),0);
  release();
  if(fault){
   await frame.getByText('Could not confirm the saved answer.',{exact:true}).first().waitFor();
   await frame.getByRole('button',{name:'Retry saving answer',exact:true}).first().click();
+  await frame.getByRole('button',{name:'Retry saving answer',exact:true}).last().waitFor();
   await frame.getByRole('button',{name:'Retry saving answer',exact:true}).last().click();
  }
  await frame.getByText('Saving answer…',{exact:true}).waitFor({state:'hidden'});

@@ -20,6 +20,33 @@ export function mountModules(
   let noteRevision = 0;
   let continued = new Set<string>();
   const continuing = new Set<string>();
+  const progressRetries = new Map<string, () => Promise<void>>();
+  let writes = Promise.resolve();
+  // A failed acknowledgement retains its place; the same-ID retry releases later writes.
+  const writeSlots = new Map<string, { ready: Promise<void>; complete: () => void }>();
+  async function write(request: Parameters<App["callServerTool"]>[0]) {
+    const key = request.name + ":" + request.arguments?.moduleId;
+    let slot = writeSlots.get(key);
+    if (!slot) {
+      const ready = writes;
+      let complete!: () => void;
+      writes = new Promise<void>(resolve => { complete = resolve; });
+      slot = { ready, complete };
+      writeSlots.set(key, slot);
+    }
+    await slot.ready;
+    const response = await app.callServerTool(request);
+    if (response.isError) throw Error("Could not confirm progress.");
+    const moduleId = String(request.arguments?.moduleId);
+    const expected = optimisticAttempts.get(moduleId);
+    if (request.name === "answer_question" && expected) {
+      const saved = (response.structuredContent?.modules as PresentedModule[] | undefined)?.find(m => m.id === moduleId);
+      if (!saved?.attempts.some(attempt => attempt.id === expected)) throw Error("Could not confirm the saved answer.");
+    }
+    slot.complete();
+    writeSlots.delete(key);
+    return response;
+  }
   const savedAnswers = new Set<string>();
   const optimisticAttempts = new Map<string, string>();
   const waitingForFeedback = new Set<string>();
@@ -144,6 +171,16 @@ export function mountModules(
     }
     if (deferredRender !== undefined) clearTimeout(deferredRender);
     deferredRender = undefined;
+    const active = document.activeElement;
+    const activeCard = active?.closest<HTMLElement>("[data-module-id]");
+    const focusPath: number[] = [];
+    let child = active;
+    while (child && activeCard && child !== activeCard) {
+      const parent = child.parentElement;
+      if (!parent) break;
+      focusPath.unshift(Array.from(parent.children).indexOf(child));
+      child = parent;
+    }
     root.replaceChildren();
     if (!modules.length)
       root.textContent =
@@ -309,12 +346,12 @@ export function mountModules(
                   }
                 }
               };
-              setTimeout(reveal, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650);
+              setTimeout(reveal, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 150);
             }
             const save = async () => {
               pending.add(module.id); failures.delete(module.id); render();
               try {
-              const response = await app.callServerTool({
+              const response = await write({
                 name: "answer_question",
                 arguments: { moduleId: module.id, attemptId, choiceIndex, ...(local && { continue: true, widgetKey }) },
               });
@@ -342,7 +379,7 @@ export function mountModules(
                   advance.click();
                 }
               };
-              setTimeout(advanceAfterFeedback, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650);
+              setTimeout(advanceAfterFeedback, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 150);
             } catch {
               pending.delete(module.id);
               waitingForFeedback.delete(module.id);
@@ -369,9 +406,11 @@ export function mountModules(
                 name: "show_module",
                 arguments: { moduleId: module.id },
               });
-              const saved = (response.structuredContent?.modules as PresentedModule[] | undefined)?.[0];
-              if (!response.isError && saved?.id === module.id && saved.attempts.length) optimisticAttempts.delete(module.id);
               applyAnswer(response, module.id);
+              const slot = writeSlots.get("answer_question:" + module.id);
+              slot?.complete();
+              writeSlots.delete("answer_question:" + module.id);
+              if (grading.has(module.id)) savedAnswers.add(module.id);
               retries.delete(module.id);
               render();
             } catch {
@@ -389,70 +428,66 @@ export function mountModules(
       ) {
         const next = modules[modules.indexOf(module) + 1];
         if (!continued.has(module.id)) {
-          const advance = button(module.type === "summary" ? "Continue →" : "Retry saving progress", card, async () => {
+          const saveProgress = async () => {
             if (continuing.has(module.id)) return;
             continuing.add(module.id);
-            advance.disabled = true;
-            advance.textContent = "Saving progress…";
-            advance.setAttribute("aria-busy", "true");
-            const progressNavigation = navigation;
-            const progressNoteRevision = noteRevision;
+            notices.set(module.id, "Saving progress…");
+            const firstReveal = !continued.has(module.id);
+            if (next) continued.add(module.id);
+            render();
+            if (next && firstReveal) {
+              const target = root.querySelector<HTMLElement>('[data-module-id="' + next.id + '"]');
+              target?.classList.add("module-reveal");
+              if (advance.dataset.moveFocus !== "false" && !root.querySelector(".note-editor:not([hidden])")) {
+                target?.focus({ preventScroll: true });
+                target?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
+              }
+            }
             try {
-              const response = savedAnswers.has(module.id)
-                ? { structuredContent: { modules, continuedModuleIds: [...continued, module.id] }, _meta: { requestContinuation: !next }, isError: false }
-                : await app.callServerTool({
-                  name: "show_module",
-                  arguments: { moduleId: module.id, continue: true, widgetKey },
-                });
-              rememberLinks(response._meta);
-              if (response.isError) throw Error();
+              if (!savedAnswers.has(module.id)) await write({
+                name: "show_module",
+                arguments: { moduleId: module.id, continue: true, widgetKey, progressOnly: true },
+              });
+              continued.add(module.id);
               notices.delete(module.id);
-              const preserveInteraction = navigation !== progressNavigation ||
-                !!root.querySelector(".note-editor:not([hidden])");
-              if (!apply(response.structuredContent, progressNoteRevision)) throw Error();
-              if (next) {
-                const target = root.querySelector<HTMLElement>(
-                  '[data-module-id="' + next.id + '"]',
-                );
-                if (advance.dataset.resume !== "true") target?.classList.add("module-reveal");
-                if (!preserveInteraction && advance.dataset.moveFocus !== "false") {
-                  target?.focus({ preventScroll: true });
-                  target?.scrollIntoView({
-                    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-                      ? "instant"
-                      : "smooth",
-                    block: "start",
-                  });
-                }
-              } else if (response._meta?.requestContinuation && advance.dataset.resume !== "true") {
+              progressRetries.delete(module.id);
+              if (!next && advance.dataset.resume !== "true") {
+                await writes;
+                if (pending.size || failures.size) throw Error();
                 notices.set(module.id, "Requesting the next modules…");
-                render();
                 const sent = await messaging.sendMessage(
                   "Read the saved attempts and source references for these modules: " +
-                    modules.map((m) => m.id).join(", ") +
-                    ". Based on my progress, create fresh modules or suggest a stopping point.",
+                  modules.map(m => m.id).join(", ") +
+                  ". Based on my progress, create fresh modules or suggest a stopping point.",
                 );
-                notices.set(
-                  module.id,
-                  sent
-                    ? "Request sent to chat. If it appears in the composer, press Send. A tutor reply has not been confirmed."
-                    : "These modules are saved. Say “continue” in chat; the host could not confirm the request.",
-                );
-                render();
+                notices.set(module.id, sent
+                  ? "Request sent to chat. If it appears in the composer, press Send. A tutor reply has not been confirmed."
+                  : "These modules are saved. Say “continue” in chat; the host could not confirm the request.");
               }
             } catch {
-              notices.set(
-                module.id,
-                "Could not confirm progress. Retry saving progress safely.",
-              );
-              continuing.delete(module.id);
-              render();
+              notices.set(module.id, "Could not confirm progress. Retry saving progress safely.");
+              progressRetries.set(module.id, saveProgress);
             } finally {
               continuing.delete(module.id);
-              advance.disabled = false;
-              advance.removeAttribute("aria-busy");
+              if (next) {
+                const currentCard = root.querySelector<HTMLElement>('[data-module-id="' + module.id + '"]');
+                currentCard?.querySelector("[data-progress-status]")?.remove();
+                currentCard?.querySelector("[data-progress-retry]")?.remove();
+                if (currentCard && notices.has(module.id)) {
+                  const status = document.createElement("footer");
+                  status.dataset.progressStatus = "true";
+                  status.setAttribute("role", "status");
+                  status.textContent = notices.get(module.id)!;
+                  currentCard.append(status);
+                }
+                if (currentCard && progressRetries.has(module.id)) {
+                  const retry = button("Retry saving progress", currentCard, () => { void saveProgress(); });
+                  retry.dataset.progressRetry = "true";
+                }
+              } else render();
             }
-          });
+          };
+          const advance = button(module.type === "summary" ? "Continue →" : "Retry saving progress", card, () => { void saveProgress(); });
           if (module.type === "multipleChoice") {
             advance.dataset.autoAdvance = "true";
             advance.hidden = !notices.has(module.id);
@@ -467,16 +502,21 @@ export function mountModules(
         } else if (!next) {
           const footer = document.createElement("footer");
           footer.textContent =
-            "These modules are complete. Continue in chat when you are ready.";
+            pending.size || failures.size || continuing.size || progressRetries.size
+              ? "Saving progress must finish before continuing in chat."
+              : "These modules are complete. Continue in chat when you are ready.";
           card.append(footer);
         }
       }
+      if (continued.has(module.id) && progressRetries.has(module.id)) button("Retry saving progress", card, () => { void progressRetries.get(module.id)?.(); }).dataset.progressRetry = "true";
       const notice = notices.get(module.id);
       if (notice) {
         const message = document.createElement("footer");
         message.setAttribute("role", "status");
+        message.dataset.progressStatus = "true";
         if (
           module.type === "multipleChoice" &&
+          !pending.size && !failures.size && !continuing.size && !progressRetries.size &&
           questions.every((question) => question.attempts.length)
         ) {
           const correct = questions.filter(
@@ -497,6 +537,11 @@ export function mountModules(
         card.append(message);
       }
       citationPassage.after(citations(app, module.knowledgeSourceRefs, evidencePreviews.get(module.id), evidenceUrls.get(module.id)));
+    }
+    if (!focusModuleId && activeCard) {
+      let target: Element | undefined | null = root.querySelector('[data-module-id="' + activeCard.dataset.moduleId + '"]');
+      for (const index of focusPath) target = target?.children[index];
+      if (target instanceof HTMLElement && target.tagName === active?.tagName && target.textContent === active.textContent) target.focus({ preventScroll: true });
     }
   }
   app.ontoolresult = (r) => {
