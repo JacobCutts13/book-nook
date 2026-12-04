@@ -25,6 +25,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       if (Date.now() >= Math.min(end, grant.expires)) { close(); return; }
       try {
         const { session } = await sessionStore(grant.userId).load();
+        // Storage can resolve after expiry or erasure. Recheck before releasing data.
+        if (closed || await accountDeleted(grant.userId) || Date.now() >= Math.min(end, grant.expires)) { close(); return; }
         const attempts = (session.modules?.attempts ?? []).filter(a => grant.moduleIds.includes(a.moduleId) && a.answer !== undefined);
         const payload = JSON.stringify({ attempts });
         if (!closed && payload !== previous) { res.write("data: " + payload + "\n\n"); previous = payload; }

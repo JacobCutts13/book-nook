@@ -309,7 +309,11 @@ export async function answerModule(
     const response = advance
       ? { content: [{ type: "text" as const, text: "Answer saved." }], structuredContent: { modules: [present(module, session.modules?.attempts ?? [])] }, _meta: { timings: { notesMs: 0, citationsMs: 0 } } }
       : await result([module], session, access);
-    return { ...response, _meta: { ...response._meta, timings: { ...response._meta.timings, ...timings } } };
+    const batch = session.modules?.batches.find(b => b.modules.some(m => m.id === module.id));
+    const assessmentModuleIds = batch?.modules.filter(m => m.type === "freeText").map(m => m.id) ?? [];
+    return { ...response, _meta: { ...response._meta,
+      ...(module.type === "freeText" && access?.attemptEvents && { attemptEvents: access.attemptEvents(assessmentModuleIds) }),
+      timings: { ...response._meta.timings, ...timings } } };
   };
   for (let retries = 0; ; retries++) {
     const loadStarted = performance.now();
