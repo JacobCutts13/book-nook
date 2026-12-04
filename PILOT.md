@@ -109,8 +109,9 @@ Claude’s access and return to Claude. Use the same Supervisor account when
 reconnecting to retain your sources and modules. Use the hosted forgotten-password
 flow to recover access; do not ask an operator to create your account.
 
-This is the configured flow; the complete Claude → signup → tool-call acceptance
-is still pending the test resources listed below. If Claude says the URL is
+Public signup, emailed OTP, consent, Claude tool calls and source persistence
+after reconnect were verified on December 4 as described below. A fresh URL-only
+installation remains a separate acceptance check. If Claude says the URL is
 already installed, use the existing connector. Do not remove a personal connector
 just to test a new installation. Old connectors with manually supplied credentials
 can retain those credentials; a clean installation is needed to test CIMD.
@@ -161,11 +162,10 @@ Observed on production:
   email provider**. Configure a production email provider before claiming reliable
   verification/reset delivery. No provider credential was available in this task.
 
-Remaining acceptance requires a clean Claude test account and a controlled
-synthetic mailbox. Complete signup through the real emailed OTP, sign in again,
-exercise password reset and expired-code recovery, deny consent then retry,
-confirm Connected and real tool calls, reconnect and check refresh, and verify
-source/note isolation between two synthetic users. Do not mark email verified
+Remaining acceptance requires a clean Claude installation without saved client
+credentials. Exercise password reset and expired-code recovery, deny consent then
+retry, verify token refresh separately from reconnect, and verify source/note
+isolation between two synthetic users. Do not mark email verified
 through the Management API to substitute for this acceptance. Existing personal
 accounts are not test fixtures.
 
@@ -195,3 +195,43 @@ References: [Auth0 CIMD](https://auth0.com/blog/registering-mcp-clients-with-cim
 [default delegated grants](https://auth0.com/blog/developers-guide-api-access-policies-auth0/),
 [signup verification](https://support.auth0.com/center/s/article/Verify-email-address-before-signup-completes),
 and [Claude authentication](https://claude.com/docs/connectors/building/authentication.md).
+
+
+#### Hosted acceptance follow-up — December 4, 2026
+
+With explicit permission to use a dedicated email alias and read its verification
+message, public signup completed without Management API user creation or an
+`email_verified` override:
+
+1. Opened Auth0 authorization using Claude’s published CIMD, S256, exact callback,
+   MCP resource and `study offline_access`; chose signup and entered the authorized
+   alias. Auth0 showed **Verify Your Identity**.
+2. The verification email arrived from `no-reply@auth0user.net`. Entering its real
+   code advanced to password setup. A generated password was stored privately
+   outside the repository. Gmail marked the message suspicious; this delivery
+   success does not establish production email readiness.
+3. Password submission reached consent identifying the alias and requesting only
+   Study and offline access. A read-only check confirmed `email_verified: true`
+   and the original database connection, with creation time
+   `2026-12-04T16:45:11.707Z`.
+4. Reconnected the existing **Supervisor** custom connector. Its saved confidential
+   client displayed consent; accepting returned to Claude with **Connected to
+   Supervisor**. No application credentials were entered during this test, but
+   this was an existing configured client, not a fresh CIMD installation.
+5. A real Claude conversation called `create_knowledge_source` and `create_modules`.
+   Source `24590a28-3aff-5c6c-aea9-83f3b6709308` contains the synthetic calendar
+   text. Summary `f958556f-c255-4290-b6fe-9f9af4da49e0` and question
+   `9e855928-ef67-49f2-b772-10ca77345064` were created citing it.
+6. Disconnected and reconnected again, accepted consent as the same alias, then
+   called `read_knowledge_source`. It returned the same source title and exact
+   text. This verifies source persistence across reconnect, not automatic token
+   refresh. Reopening the saved question through Claude was not completed: the
+   host denied the UI-tool access attempt. No question attempt is claimed.
+
+The **Supervisor** connector is now authenticated as the test alias. Original
+personal user credentials and stored records were not changed or deleted. The
+separate **Supervisor acceptance** connector was briefly disconnected/reconnected
+and remains connected; it did not request a new OAuth identity. Existing connector
+configuration was retained. The complete conversation is retained in the testing
+Claude account under “Supervisor knowledge source test”; no secrets are included
+in this repository.
