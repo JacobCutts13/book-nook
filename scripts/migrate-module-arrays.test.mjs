@@ -14,6 +14,17 @@ test('offline conversion preserves identities, attempts, sources, note anchors a
  const after=JSON.parse(readFileSync(output));
  assert.deepEqual(after.modules.batches[0].modules[0].content.correctIndices,[1]);
  assert.deepEqual(after.modules.attempts,[{id:'attempt',moduleId:'m',choiceIndices:[0],attemptedAt:'time'}]);
+ const repeated=join(dir,'again.json');
+ execFileSync(process.execPath,['scripts/migrate-module-arrays.mjs',output,repeated,'answer','selection']);
+ assert.deepEqual(JSON.parse(readFileSync(repeated)),after);
+ for (const kind of ['modules','attempts']) {
+   const duplicate=structuredClone(before);
+   const records=kind==='modules'?duplicate.modules.batches[0].modules:duplicate.modules.attempts;
+   records.push(structuredClone(records[0]));
+   if(kind==='modules') records[1].content.answer=0;
+   const bad=join(dir,kind+'.json');writeFileSync(bad,JSON.stringify(duplicate));
+   assert.throws(()=>execFileSync(process.execPath,['scripts/migrate-module-arrays.mjs',bad,join(dir,kind+'-out.json'),'answer','selection'],{stdio:'pipe'}),/duplicate/);
+ }
  assert.deepEqual(after.notes,before.notes);assert.deepEqual(after.deck,before.deck);
  assert.deepEqual(after.modules.batches[0].modules[0].knowledgeSourceRefs,before.modules.batches[0].modules[0].knowledgeSourceRefs);
  assert.deepEqual(JSON.parse(readFileSync(input)),before);
