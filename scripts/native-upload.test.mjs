@@ -123,6 +123,7 @@ test("native PDF transfer through discovery, private staging, retry and readback
   else process.env.DATABASE_URL = previousDatabaseUrl;
 
   const legacyDescriptions = {
+    create_feedback: "Records explicit user feedback about Supervisor bugs, feature requests or friction for review. Exclude personal information, secrets, source content and transcripts. Returns a durable receipt; does not publish a GitHub issue.",
     save_note: "Saves a highlight, writes or edits your note message, or marks an observed reply as read.",
     reply_to_note: "Adds an agent reply to a saved passage by note ID. Reuse the same message ID when retrying.",
     create_modules: "Saves and displays 1–12 summary or multipleChoice modules in the supplied order. Each module includes at least one source reference.",
@@ -153,7 +154,7 @@ test("native PDF transfer through discovery, private staging, retry and readback
       assert.equal(tool.annotations.readOnlyHint, false);
       assert.equal(tool.annotations.idempotentHint, true);
       assert.equal(tool.annotations.destructiveHint, false);
-    } else if (tool.name === "reply_to_note") {
+    } else if (["reply_to_note", "create_feedback"].includes(tool.name)) {
       assert.equal(tool.annotations.readOnlyHint, false);
       assert.equal(tool.annotations.destructiveHint, false);
       assert.deepEqual(tool._meta.ui.visibility, ["model"]);

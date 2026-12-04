@@ -10,3 +10,5 @@
 ## Provider retention
 
 Vercel documents up to 60 seconds for Blob cache invalidation. Runtime logs and configured log drains have separate retention. Auth0 log retention depends on subscription. Check the project's configured log destinations, identity tenant, database restore window, branches and backup exports with their owners. Exact backup disposal times, log drain policies and deployment-specific retention have not been verified. Do not promise a physical purge deadline. [Vercel Blob](https://vercel.com/docs/vercel-blob) · [Vercel logs](https://vercel.com/docs/logs) · [Auth0 deleted-user logs](https://support.auth0.com/center/s/article/Request-of-list-of-deleted-users)
+
+Feedback originals, prepared proposals and issue links are also deleted from PostgreSQL. Apply `sql/feedback.sql` before running the updated erasure command. Drain active feedback submissions and operator publication before erasure. See [FEEDBACK.md](FEEDBACK.md) for handling any accidental personal material already published to GitHub.

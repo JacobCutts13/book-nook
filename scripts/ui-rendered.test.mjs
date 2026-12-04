@@ -43,8 +43,10 @@ for (const width of [360, 640]) for (const theme of ['light', 'dark']) {
     t.after(() => browser.close());
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     let saveCount = 0;
+    let releaseSave;
+    const saveGate = new Promise(resolve => { releaseSave = resolve; });
     const frame = await mountActivity(page, await buildWidget(), {}, result, async ({ name }) => {
-      if (name === 'save_note') { saveCount++; await new Promise(resolve => setTimeout(resolve, 300)); return { isError: true, content: [{ type: 'text', text: 'Synthetic failure' }] }; }
+      if (name === 'save_note') { saveCount++; await saveGate; return { isError: true, content: [{ type: 'text', text: 'Synthetic failure' }] }; }
       return result;
     }, undefined, { theme });
     await frame.getByRole('heading', { name: 'Summary' }).waitFor();
@@ -103,6 +105,7 @@ for (const width of [360, 640]) for (const theme of ['light', 'dark']) {
     assert.equal((await save.boundingBox()).width, beforePending.width, 'loading retains button width');
     assert.equal(await save.locator('.ui-label').evaluate(el => getComputedStyle(el).visibility), 'hidden');
     assert.equal(await box.getAttribute('readonly'), '');
+    releaseSave();
     await frame.getByText('Could not save. Reopen the note and try again.').waitFor();
     assert.equal(saveCount, 1);
     assert.match(await box.inputValue(), /Fifth line/);

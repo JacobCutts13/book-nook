@@ -55,3 +55,5 @@ Each Blob module batch optionally stores `continuedModuleIds`. New batches start
 The first successful final Continue returns a metadata-only request to ask the host for more modules. A replay does not return that request. An uncertain host delivery or lost final-save response falls back to explicit chat continuation, avoiding automatic duplicate messages. Batches predating this field derive visibility through their last saved answer without altering attempts.
 
 Note offsets remain UTF-16 offsets in the immutable original field, not the rendered Markdown. Formatting is rendered from a parsed tree with source positions; text-node mapping preserves old anchors and disambiguates repeated phrases. No note migration or reference mapping is introduced.
+
+Product feedback uses `sql/feedback.sql`. Apply it before deploying the feedback tool or updated account erasure. Reports retain original private text separately from reviewed publication proposals. See [FEEDBACK.md](FEEDBACK.md) for rollout and triage.

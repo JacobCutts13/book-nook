@@ -33,6 +33,7 @@ test("PostgreSQL erasure preserves the second learner's indexed passages", {
   const sql = postgres(process.env.SUPERVISOR_SEARCH_TEST_URL, { max: 1 });
   t.after(() => sql.end());
   await sql`set search_path to pg_temp`;
+  await sql`create temporary table feedback (user_id text)`;
   await sql`create temporary table notes (user_id text)`;
   await sql`create temporary table document_chunk (learner_id text primary key, passage text)`;
   await sql`insert into document_chunk values ('a','one'),('b','two')`;
