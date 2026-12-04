@@ -18,7 +18,7 @@ Fields are required unless marked nullable. Private object storage holds origina
 | module.type | content | accepted response |
 |---|---|---|
 | summary | { text: string } | none |
-| multipleChoice | { prompt: string, choices: string[], correctIndex: number, rationale: string } | { choiceIndex: number } |
+| multipleChoice | { prompt: string, choices: string[], correctIndices: number[], rationale: string } | { choiceIndices: number[] } |
 
 Generated source-based modules need at least one reference. The write operation validates type-specific payloads, at least two choices, and zero-based indices within bounds. These are the two launch types. Notes and flashcards are deferred.
 
@@ -57,3 +57,5 @@ The first successful final Continue returns a metadata-only request to ask the h
 Note offsets remain UTF-16 offsets in the immutable original field, not the rendered Markdown. Formatting is rendered from a parsed tree with source positions; text-node mapping preserves old anchors and disambiguates repeated phrases. No note migration or reference mapping is introduced.
 
 Product feedback uses `sql/feedback.sql`. Apply it before deploying the feedback tool or updated account erasure. Reports retain original private text separately from reviewed publication proposals. See [FEEDBACK.md](FEEDBACK.md) for rollout and triage.
+
+Multiple-choice answer arrays are nonempty, unique, in range and canonicalized in ascending order. Grading requires exact set equality; partial selections do not earn correctness. `correctIndices` is withheld from model-visible content before an attempt; widgets receive grading metadata privately. Stored-session conversion and rollback are documented in [array answer rollout](docs/array-answer-rollout.md).

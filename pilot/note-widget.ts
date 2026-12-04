@@ -1,4 +1,4 @@
-import { actionButton } from "./ui";
+import { actionButton, setButtonLoading } from "./ui";
 import type { Note, NoteMessage, Passage } from "./notes.js";
 
 export type NoteChange = {
@@ -173,7 +173,7 @@ export function noteWidget(
         async () => {
           if (submit.disabled) return;
           saving = true;
-          submit.setAttribute("aria-busy", "true");
+          setButtonLoading(submit, true);
           box.readOnly = true;
           cancel.disabled = true;
           submit.disabled = true;
@@ -214,7 +214,7 @@ export function noteWidget(
             submit.disabled = false;
           } finally {
             saving = false;
-            submit.removeAttribute("aria-busy");
+            setButtonLoading(submit, false);
           }
         },
         mac ? "⌘ ↵" : "Ctrl ↵",

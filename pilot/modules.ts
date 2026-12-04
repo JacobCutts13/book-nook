@@ -30,6 +30,10 @@ const ref = z.object({
     .optional(),
 });
 const refs = z.array(ref).min(1).max(8);
+const indices = z.array(z.number().int().nonnegative()).min(1).max(6)
+  .refine(values => new Set(values).size === values.length, "Select each choice only once.")
+  .transform(values => [...values].sort((a, b) => a - b));
+const sameChoices = (a: number[], b: number[]) => a.length === b.length && a.every((value, index) => value === b[index]);
 const draft = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("summary"),
@@ -42,15 +46,11 @@ const draft = z.discriminatedUnion("type", [
       .object({
         prompt: text(1500),
         choices: z.array(text(500)).min(2).max(6),
-        correctIndex: z
-          .number()
-          .int()
-          .nonnegative()
-          .describe("Zero-based index into choices."),
+        correctIndices: indices.describe("Nonempty unique zero-based indexes into choices."),
         rationale: text(2000),
       })
-      .refine((c) => c.correctIndex < c.choices.length, {
-        path: ["correctIndex"],
+      .refine((c) => c.correctIndices.every(index => index < c.choices.length), {
+        path: ["correctIndices"],
         message: "Choose an index within choices.",
       }),
     knowledgeSourceRefs: refs,
@@ -60,7 +60,7 @@ type Module = z.infer<typeof draft> & { id: string };
 type Attempt = {
   id: string;
   moduleId: string;
-  choiceIndex: number;
+  choiceIndices: number[];
   attemptedAt: string;
 };
 export type ModuleBatch = {
@@ -82,7 +82,7 @@ function present(module: Module, attempts: Attempt[]) {
       attempts: [],
     };
   }
-  const { prompt, choices, correctIndex, rationale } = module.content;
+  const { prompt, choices, correctIndices, rationale } = module.content;
   return {
     id: module.id,
     type: module.type,
@@ -92,8 +92,8 @@ function present(module: Module, attempts: Attempt[]) {
       .filter((a) => a.moduleId === module.id)
       .map((a) => ({
         ...a,
-        correct: a.choiceIndex === correctIndex,
-        correctIndex,
+        correct: sameChoices(a.choiceIndices, correctIndices),
+        correctIndices,
         rationale,
       })),
   };
@@ -161,7 +161,7 @@ async function result(
   return {
     _meta: {
       timings: { notesMs, citationsMs: performance.now() - citationsStarted },
-      grading: Object.fromEntries(modules.filter(m => m.type === "multipleChoice").map(m => [m.id, m.type === "multipleChoice" ? { correctIndex: m.content.correctIndex, rationale: m.content.rationale } : undefined])),
+      grading: Object.fromEntries(modules.filter(m => m.type === "multipleChoice").map(m => [m.id, m.type === "multipleChoice" ? { correctIndices: m.content.correctIndices, rationale: m.content.rationale } : undefined])),
       evidencePreviews,
       evidenceUrls,
       ...(access?.noteWidgetKey && { noteWidgetKey: access.noteWidgetKey }),
@@ -182,15 +182,15 @@ function recentAttempts(library?: ModuleLibrary) {
     .flatMap((attempt) => {
       const module = modules.get(attempt.moduleId);
       if (module?.type !== "multipleChoice") return [];
-      const { prompt, choices, correctIndex, rationale } = module.content;
+      const { prompt, choices, correctIndices, rationale } = module.content;
       return [
         {
           ...attempt,
           prompt,
           choices,
-          correctIndex,
+          correctIndices,
           rationale,
-          correct: attempt.choiceIndex === correctIndex,
+          correct: sameChoices(attempt.choiceIndices, correctIndices),
           knowledgeSourceRefs: module.knowledgeSourceRefs,
         },
       ];
@@ -387,7 +387,7 @@ export const moduleAnswer = z
   .object({
     moduleId: z.string().uuid(),
     attemptId: z.string().uuid(),
-    choiceIndex: z.number().int().nonnegative(),
+    choiceIndices: indices,
     previousAttemptId: z.string().uuid().optional(),
     continue: z.boolean().optional(),
     widgetKey: z.string().optional(),
@@ -399,7 +399,7 @@ export async function answerModule(
   {
     moduleId,
     attemptId,
-    choiceIndex,
+    choiceIndices,
     previousAttemptId,
     continue: advance,
     widgetKey,
@@ -428,7 +428,7 @@ export async function answerModule(
     if (existing) {
       if (
         existing.moduleId !== moduleId ||
-        existing.choiceIndex !== choiceIndex
+        !sameChoices(existing.choiceIndices, choiceIndices)
       )
         throw Error("Attempt ID already used with a different answer.");
       return replyFor(module, session);
@@ -438,12 +438,12 @@ export async function answerModule(
       .at(-1);
     if (previous?.id !== previousAttemptId)
       throw Error("The answer has changed. Reload saved progress.");
-    if (choiceIndex >= module.content.choices.length)
+    if (choiceIndices.some(index => index >= module.content.choices.length))
       throw Error("Select one of the displayed choices.");
     const attempt = {
       id: attemptId,
       moduleId,
-      choiceIndex,
+      choiceIndices,
       attemptedAt: new Date().toISOString(),
     };
     const next = {

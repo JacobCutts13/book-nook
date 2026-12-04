@@ -138,7 +138,7 @@ test("a learner can resume a follow-up and their agent can discover the previous
   const call = await connect();
   const summary = { type: "summary", content: { text: quote }, knowledgeSourceRefs: refs };
   const question = { type: "multipleChoice", knowledgeSourceRefs: refs,
-    content: { prompt: "How long is a leap year?", choices: ["365 days", "366 days"], correctIndex: 1, rationale: quote } };
+    content: { prompt: "How long is a leap year?", choices: ["365 days", "366 days"], correctIndices: [1], rationale: quote } };
   await assert.rejects(call("create_modules", { modules: [summary, {
     ...question, knowledgeSourceRefs: [{ ...refs[0], snippet: "An unsupported claim" }],
   }] }));
@@ -149,13 +149,13 @@ test("a learner can resume a follow-up and their agent can discover the previous
   assert.deepEqual(modules.map(m => m.type), ["summary", "multipleChoice"]);
   const questionId = modules[1].id;
   assert.deepEqual((await call("create_modules", args)).modules.map(m => m.id), modules.map(m => m.id));
-  assert.ok(!("correctIndex" in modules[1].content));
-  const wrong = { moduleId: questionId, choiceIndex: 0, attemptId: randomUUID() };
+  assert.ok(!("correctIndices" in modules[1].content));
+  const wrong = { moduleId: questionId, choiceIndices: [0], attemptId: randomUUID() };
   await assert.rejects(call("answer_question", { ...wrong, moduleId: modules[0].id }));
   await call("answer_question", wrong);
   const replay = await call("answer_question", wrong);
   assert.equal(replay.modules[0].attempts.length, 1);
-  await assert.rejects(call("answer_question", { ...wrong, choiceIndex: 1 }));
+  await assert.rejects(call("answer_question", { ...wrong, choiceIndices: [1] }));
   await assert.rejects(call("answer_question", { ...wrong, attemptId: randomUUID() }));
 
   const followup = { ...question, content: { ...question.content, prompt: "Which year includes one extra day?" } };
@@ -168,10 +168,10 @@ test("a learner can resume a follow-up and their agent can discover the previous
   const previous = resume.recentAttempts[0];
   assert.equal(previous.moduleId, questionId);
   assert.equal(previous.prompt, question.content.prompt);
-  assert.equal(previous.choices[previous.choiceIndex], "365 days");
+  assert.equal(previous.choices[previous.choiceIndices[0]], "365 days");
   assert.equal(previous.correct, false);
   assert.equal(previous.knowledgeSourceRefs[0].knowledgeSourceId, sourceId);
-  const retry = await fresh("answer_question", { moduleId: questionId, choiceIndex: 1,
+  const retry = await fresh("answer_question", { moduleId: questionId, choiceIndices: [1],
     attemptId: randomUUID(), previousAttemptId: wrong.attemptId });
   assert.deepEqual(retry.modules[0].attempts.map(attempt => attempt.correct), [false, true]);
 });
@@ -307,7 +307,7 @@ test("Continue reveals one module, survives lost replies and fresh resume, and r
   const { client } = call;
   const refs = [{ knowledgeSourceId: randomUUID(), anchor: { type: "pdf", page: 3 } }];
   const summary = { type: "summary", content: { text: "# Learn\n\nRead **this chapter** and *reflect*.\n\n- First\n- Second\n\n<script>alert(1)</script>\n\n[Unsafe](javascript:alert%281%29) [Safe](https://example.test)" }, knowledgeSourceRefs: refs };
-  const question = prompt => ({ type: "multipleChoice", content: { prompt, choices: ["A", "B"], correctIndex: 0, rationale: "Saved feedback." }, knowledgeSourceRefs: refs });
+  const question = prompt => ({ type: "multipleChoice", content: { prompt, choices: ["A", "B"], correctIndices: [0], rationale: "Saved feedback." }, knowledgeSourceRefs: refs });
   const created = await client.callTool({ name: "create_modules", arguments: { modules: [summary, question("First?"), question("Second?")] } });
   const ids = created.structuredContent.modules.map(m => m.id);
   const resource = await client.readResource({ uri: "ui://supervisor/modules.html" });
@@ -395,7 +395,7 @@ test("choice actions wrap and retain the saved grade across host theme changes",
     const otherTheme = initialTheme === "dark" ? "light" : "dark";
     const choices = ["Store a second copy on a separate device. ".repeat(6).trim(), "Leave the only copy on the laptop."];
     const created = await client.callTool({ name: "create_modules", arguments: { modules: [{
-      type: "multipleChoice", content: { prompt: "Which backup survives a laptop failure? " + width, choices, correctIndex: 0, rationale: "The separate device retains a copy." },
+      type: "multipleChoice", content: { prompt: "Which backup survives a laptop failure? " + width, choices, correctIndices: [0], rationale: "The separate device retains a copy." },
       knowledgeSourceRefs: [{ knowledgeSourceId: randomUUID() }],
     }] } });
     const frame = await mountActivity(page, (await client.readResource({ uri: "ui://supervisor/modules.html" })).contents[0].text,
@@ -632,7 +632,7 @@ test("concurrent retries preserve both grades and legacy batches resume at saved
   const { connect, store } = await learner(t, { noteWidgetKey: "c".repeat(64), validateRefs: async () => {}, evidenceUrl: () => "https://example.test" });
   const call = await connect();
   const refs = [{ knowledgeSourceId: randomUUID() }];
-  const question = prompt => ({ type: "multipleChoice", content: { prompt, choices: ["A", "B"], correctIndex: 0, rationale: "A" }, knowledgeSourceRefs: refs });
+  const question = prompt => ({ type: "multipleChoice", content: { prompt, choices: ["A", "B"], correctIndices: [0], rationale: "A" }, knowledgeSourceRefs: refs });
   const created = await call("create_modules", { modules: [{ type: "summary", content: { text: "Summary" }, knowledgeSourceRefs: refs }, question("One"), question("Two")] });
   const [summary, one, two] = created.modules;
   const beforeRead = await store.load();
@@ -647,13 +647,13 @@ test("concurrent retries preserve both grades and legacy batches resume at saved
   assert.equal(tools.some(tool => tool.name === "continue_module"), false);
   assert.equal(tools.find(tool => tool.name === "show_module").annotations.readOnlyHint, false);
 
-  const first = await call("answer_question", { moduleId: one.id, attemptId: randomUUID(), choiceIndex: 1 });
-  const second = await call("answer_question", { moduleId: two.id, attemptId: randomUUID(), choiceIndex: 1 });
+  const first = await call("answer_question", { moduleId: one.id, attemptId: randomUUID(), choiceIndices: [1] });
+  const second = await call("answer_question", { moduleId: two.id, attemptId: randomUUID(), choiceIndices: [1] });
   const loaded = await store.load();
   delete loaded.session.modules.batches[0].continuedModuleIds;
   await store.save(loaded.session, loaded.etag);
   assert.deepEqual((await call("resume_study")).continuedModuleIds, [summary.id, one.id]);
-  const requests = [one, two].map((m, i) => ({ moduleId: m.id, attemptId: randomUUID(), choiceIndex: 0, previousAttemptId: [first, second][i].modules[0].attempts[0].id }));
+  const requests = [one, two].map((m, i) => ({ moduleId: m.id, attemptId: randomUUID(), choiceIndices: [0], previousAttemptId: [first, second][i].modules[0].attempts[0].id }));
   const load = store.load;
   const ready = Promise.withResolvers();
   let reads = 0;
@@ -667,7 +667,7 @@ test("concurrent retries preserve both grades and legacy batches resume at saved
   await call("answer_question", requests[0]);
   const fresh = await connect();
   const resumed = await fresh("resume_study");
-  assert.deepEqual(resumed.modules.slice(1).map(m => m.attempts.map(a => a.choiceIndex)), [[1, 0], [1, 0]]);
+  assert.deepEqual(resumed.modules.slice(1).map(m => m.attempts.map(a => a.choiceIndices)), [[[1], [0]], [[1], [0]]]);
   const advance = { moduleId: two.id, continue: true, widgetKey: "c".repeat(64) };
   const results = await Promise.all([1, 2].map(() => fresh.client.callTool({ name: "show_module", arguments: advance })));
   assert.equal(results.filter(r => r._meta?.requestContinuation).length, 1);
@@ -842,8 +842,8 @@ test('widget answer atomically persists progress and safely replays a lost ackno
  const key='a'.repeat(64);
  const {connect,store}=await learner(t,{noteWidgetKey:key,validateRefs:async()=>{},evidenceUrl:()=>null});
  const call=await connect();
- const created=await call('create_modules',{modules:[{type:'multipleChoice',content:{prompt:'Synthetic',choices:['A','B'],correctIndex:0,rationale:'Because'},knowledgeSourceRefs:[{knowledgeSourceId:randomUUID()}]}]});
- const args={moduleId:created.modules[0].id,attemptId:randomUUID(),choiceIndex:1,continue:true,widgetKey:key};
+ const created=await call('create_modules',{modules:[{type:'multipleChoice',content:{prompt:'Synthetic',choices:['A','B'],correctIndices:[0],rationale:'Because'},knowledgeSourceRefs:[{knowledgeSourceId:randomUUID()}]}]});
+ const args={moduleId:created.modules[0].id,attemptId:randomUUID(),choiceIndices:[1],continue:true,widgetKey:key};
  const denied=await call.client.callTool({name:'answer_question',arguments:{...args,widgetKey:'b'.repeat(64)}});assert.equal(denied.isError,true);
  const before=(await store.load()).etag;
  const result=await call.client.callTool({name:'answer_question',arguments:args});assert.ok(!result.isError);
@@ -853,4 +853,29 @@ test('widget answer atomically persists progress and safely replays a lost ackno
  await call('answer_question',args);assert.equal((await store.load()).etag,saved);
  const fresh=await connect();const resumed=await fresh('resume_study');
  assert.deepEqual(resumed.continuedModuleIds,[args.moduleId]);assert.equal(resumed.modules[0].attempts.length,1);
+});
+
+test("multiple answers grade exact sets, validate selections and replay canonical attempts after resume", async t => {
+  const { connect } = await learner(t, { validateRefs: async () => {}, evidenceUrl: () => "https://example.test/source" });
+  const call = await connect();
+  const question = correctIndices => ({type:'multipleChoice',content:{prompt:'Select symptoms',choices:['A','B','C'],correctIndices,rationale:'A and C'},knowledgeSourceRefs:[{knowledgeSourceId:randomUUID()}]});
+  for (const invalid of [[], [0,0], [-1], [3], [0.5]]) await assert.rejects(call('create_modules',{modules:[question(invalid)]}));
+  const created = await call('create_modules',{modules:[question([2,0])]});
+  assert.equal('correctIndices' in created.modules[0].content,false);
+  const moduleId = created.modules[0].id;
+  for (const invalid of [[], [0,0], [-1], [3], [0.5]]) await assert.rejects(call('answer_question',{moduleId,attemptId:randomUUID(),choiceIndices:invalid}));
+  let previousAttemptId;
+  for (const [choiceIndices, correct] of [[[0],false], [[0,1,2],false], [[1],false], [[2,0],true]]) {
+    const args = {moduleId,attemptId:randomUUID(),choiceIndices,...(previousAttemptId && {previousAttemptId})};
+    const result = await call('answer_question',args);
+    const attempt = result.modules[0].attempts.at(-1);
+    assert.equal(attempt.correct,correct);
+    assert.deepEqual(attempt.choiceIndices,[...choiceIndices].sort());
+    const fresh = await connect();
+    const replay = await fresh('answer_question',{...args,choiceIndices:[...choiceIndices].reverse()});
+    assert.equal(replay.modules[0].attempts.length,result.modules[0].attempts.length);
+    await assert.rejects(fresh('answer_question',{...args,choiceIndices:[1,2]}));
+    previousAttemptId = args.attemptId;
+  }
+  assert.equal((await (await connect())('resume_study')).modules[0].attempts.length,4);
 });

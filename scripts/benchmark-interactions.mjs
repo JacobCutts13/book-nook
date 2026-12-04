@@ -24,12 +24,12 @@ try {
       const next = { id: 'next', type: 'summary', content: { text: 'Synthetic next module' }, knowledgeSourceRefs: [], attempts: [] };
       if (summaryMode) { question.type = 'summary'; question.content = {text: 'Synthetic summary'}; }
       const continued = [];
-      const snapshot = () => ({ content: [], structuredContent: { modules: [question, next], continuedModuleIds: continued }, _meta: { noteWidgetKey: 'a'.repeat(64), grading: { q: {correctIndex:0,rationale:'Synthetic grade'} } } });
+      const snapshot = () => ({ content: [], structuredContent: { modules: [question, next], continuedModuleIds: continued }, _meta: { noteWidgetKey: 'a'.repeat(64), grading: { q: {correctIndices:[0],rationale:'Synthetic grade'} } } });
       try {
         const frame = await mountActivity(page, html, {}, snapshot(), async ({ name, arguments: args }) => {
           const request = { name, start: performance.now() }; run.requests.push(request);
           await new Promise(resolve => setTimeout(resolve, latency));
-          if (name === 'answer_question') question.attempts.push({ id: args.attemptId, choiceIndex: 0, correctIndex: 0, correct: true, rationale: 'Synthetic grade' });
+          if (name === 'answer_question') question.attempts.push({ id: args.attemptId, choiceIndices: [0], correctIndices: [0], correct: true, rationale: 'Synthetic grade' });
           if (args.continue) continued.push('q');
           request.end = performance.now();
           return snapshot();

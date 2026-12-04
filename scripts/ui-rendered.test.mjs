@@ -103,7 +103,7 @@ for (const width of [360, 640]) for (const theme of ['light', 'dark']) {
     await frame.locator('button[aria-busy=true]').waitFor();
     assert.equal(await save.isDisabled(), true);
     assert.equal((await save.boundingBox()).width, beforePending.width, 'loading retains button width');
-    assert.equal(await save.locator('.ui-label').evaluate(el => getComputedStyle(el).visibility), 'hidden');
+    assert.equal(await save.locator('.ui-button-content').evaluate(el => getComputedStyle(el).opacity), '0');
     assert.equal(await box.getAttribute('readonly'), '');
     releaseSave();
     await frame.getByText('Could not save. Reopen the note and try again.').waitFor();
@@ -221,13 +221,13 @@ for (const theme of ['light', 'dark']) test(`grading retains feedback without le
     if (name === 'answer_question') {
       answerCalls++;
       if (answerCalls === 2) return { isError: true, content: [] };
-      question.attempts.push({ id: 'attempt', choiceIndex: args.choiceIndex, correctIndex: 0, correct: args.choiceIndex === 0, rationale: 'Observe before concluding.' });
+      question.attempts.push({ id: 'attempt', choiceIndices: args.choiceIndices, correctIndices: [0], correct: args.choiceIndices.length === 1 && args.choiceIndices[0] === 0, rationale: 'Observe before concluding.' });
     }
     return snapshot();
   }, undefined, { theme });
   await frame.getByRole('button', { name: 'Unsupported guess', exact: true }).click();
-  await frame.getByText('Your answer', { exact: true }).waitFor();
-  await frame.getByText('Correct answer', { exact: true }).waitFor();
+  await frame.getByText('Wrong selection', { exact: true }).waitFor();
+  await frame.getByText('Missed correct answer', { exact: true }).waitFor();
   assert.equal(await frame.getByRole('button', { name: 'Try again', exact: true }).count(), 0);
   assert.equal(await frame.getByRole('button', { name: 'Continue →', exact: true }).count(), 0);
   assert.equal(answerCalls, 1);

@@ -1,4 +1,4 @@
-import { actionButton } from "./ui";
+import { actionButton, setButtonLoading } from "./ui";
 import type { App } from "@modelcontextprotocol/ext-apps";
 import { moduleMessaging } from "./module-messaging";
 
@@ -51,7 +51,7 @@ export function mountUpload(app: App, root: HTMLElement, connect: () => Promise<
       return;
     }
     busy = true;
-    choose.setAttribute("aria-busy", "true");
+    setButtonLoading(choose, true);
     choose.disabled = true;
     status.textContent = "Uploading and checking PDF…";
     try {
@@ -63,7 +63,7 @@ export function mountUpload(app: App, root: HTMLElement, connect: () => Promise<
       status.textContent = (error instanceof Error ? error.message + " " : "") + "Upload not confirmed. Choose the same PDF to retry, or choose another PDF if validation failed.";
     } finally {
       busy = false;
-      choose.removeAttribute("aria-busy");
+      setButtonLoading(choose, false);
       choose.disabled = false;
       input.value = "";
     }

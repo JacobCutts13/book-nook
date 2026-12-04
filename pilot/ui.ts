@@ -29,6 +29,14 @@ export function actionButton(label: string, icon: string): HTMLButtonElement {
   const caption = document.createElement('span');
   caption.className = 'ui-label';
   caption.textContent = label.replace(/ →$/, '');
-  button.append(glyph, caption);
+  const content = document.createElement("span");
+  content.className = "ui-button-content";
+  content.append(glyph, caption);
+  button.append(content);
   return button;
+}
+
+export function setButtonLoading(button: HTMLButtonElement, loading: boolean) {
+  button.disabled = loading;
+  button.setAttribute("aria-busy", String(loading));
 }

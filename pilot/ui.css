@@ -71,7 +71,6 @@ html[data-theme=dark] main[data-modules] {
 }
 main[data-modules] .ui-button.primary:disabled { background: light-dark(#8c8c9b, #6f6d78); color: var(--on-solid); box-shadow: none; }
 main[data-modules] .ui-button.ui-button:focus-visible:not(:disabled) { outline: none; box-shadow: 0 0 0 2px var(--focus); }
-.ui-button[aria-busy=true] .ui-icon path { visibility: hidden; }
 .ui-shortcut { display: inline-flex; gap: 2px; }
 @media (forced-colors: active) { main[data-modules] .ui-button:focus-visible { outline: 2px solid Highlight; } }
 main[data-modules] button.primary:disabled kbd { background: rgba(0, 0, 0, 0); color: rgb(255, 255, 255); border-color: rgb(255, 255, 255); }
@@ -82,7 +81,7 @@ main[data-modules] .ui-button[hidden] { display: none; }
 
 @supports (field-sizing: content) { .note-editor .ui-composer textarea { resize: none; } }
 
-.ui-button[aria-busy=true] .ui-label, .ui-button[aria-busy=true] .ui-shortcut { visibility: hidden; }
-.ui-button[aria-busy=true] .ui-icon { visibility: hidden; }
-.ui-button[aria-busy=true]::after { content: ""; position: absolute; left: calc(50% - 7px); top: calc(50% - 7px); width: 14px; height: 14px; box-sizing: border-box; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ui-spin 1s linear infinite; }
+.ui-button[aria-busy=true]::after { content: ""; position: absolute; left: calc(50% - 7px); top: calc(50% - 7px); width: 14px; height: 14px; box-sizing: border-box; border: 2px solid transparent; border-top-color: currentColor; border-radius: 50%; animation: ui-spin 650ms ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ui-button[aria-busy=true]::after { animation: none; } }
+.ui-button-content { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.ui-button[aria-busy=true] > * { opacity: 0; }

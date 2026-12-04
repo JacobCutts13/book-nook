@@ -93,7 +93,7 @@ try {
   const summary = { type: "summary", content: { text: summaryText }, knowledgeSourceRefs: [ref] };
   const question = {
     type: "multipleChoice",
-    content: { prompt, choices: ["365", "366"], correctIndex: 1, rationale },
+    content: { prompt, choices: ["365", "366"], correctIndices: [1], rationale },
     knowledgeSourceRefs: [ref],
   };
   await rejected(client, "create_modules", { modules: [summary, {
@@ -105,9 +105,9 @@ try {
   assert.equal(savedSummary.type, "summary");
   assert.equal(savedQuestion.type, "multipleChoice");
   assert.ok(!("rationale" in savedQuestion.content));
-  assert.ok(!("correctIndex" in savedQuestion.content));
+  assert.ok(!("correctIndices" in savedQuestion.content));
   await rejected(other, "show_module", { moduleId: savedQuestion.id });
-  await rejected(other, "answer_question", { moduleId: savedQuestion.id, attemptId: randomUUID(), choiceIndex: 1 });
+  await rejected(other, "answer_question", { moduleId: savedQuestion.id, attemptId: randomUUID(), choiceIndices: [1] });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   let lostAttempt;
   let answerError;
@@ -135,7 +135,7 @@ try {
     throw Error("Answer recovery failed. Visible activity: " + await frame.locator("main").innerText(), { cause: error });
   });
   await call(client, "answer_question", lostAttempt);
-  await rejected(client, "answer_question", { ...lostAttempt, choiceIndex: 1 });
+  await rejected(client, "answer_question", { ...lostAttempt, choiceIndices: [1] });
   await frame.getByRole("button", { name: "Source 1", exact: true }).first().click();
   await frame.getByRole("dialog").getByRole("button", { name: "Open original" }).click();
   await page.waitForFunction(() => Boolean(window.openedSource));
@@ -146,7 +146,7 @@ try {
   const resumed = (await call(fresh, "show_module")).structuredContent.modules;
   assert.deepEqual(resumed.map(m => m.id), [savedSummary.id, savedQuestion.id]);
   assert.equal(resumed[1].attempts.length, 1);
-  assert.equal(resumed[1].attempts[0].choiceIndex, 0);
+  assert.deepEqual(resumed[1].attempts[0].choiceIndices, [0]);
   assert.equal(resumed[1].attempts[0].correct, false);
   assert.equal(resumed[1].attempts[0].rationale, rationale);
   assert.equal(evidence.hash, "#page=3");
@@ -155,7 +155,7 @@ try {
   assert.deepEqual(Buffer.from(await download.arrayBuffer()), pdf);
   const followup = {
     ...question,
-    content: { prompt: "Which date accounts for the extra day?", choices: ["January 31", "February 29"], correctIndex: 1, rationale },
+    content: { prompt: "Which date accounts for the extra day?", choices: ["January 31", "February 29"], correctIndices: [1], rationale },
   };
   const next = await call(fresh, "create_modules", { modules: [followup] });
   const nextChat = await connect(userToken);
@@ -163,7 +163,7 @@ try {
   assert.equal(state.modules[0].id, next.structuredContent.modules[0].id);
   assert.equal(state.recentAttempts.length, 1);
   assert.equal(state.recentAttempts[0].prompt, prompt);
-  assert.equal(state.recentAttempts[0].choiceIndex, 0);
+  assert.deepEqual(state.recentAttempts[0].choiceIndices, [0]);
   console.log("PASS private PDF upload/read, original bytes and page anchors, mixed modules, lost answer response, retry, fresh-chat resume after a follow-up, learner isolation");
 } finally {
   await Promise.allSettled(clients.map(client => client.close()));

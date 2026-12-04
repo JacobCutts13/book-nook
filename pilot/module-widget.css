@@ -23,7 +23,7 @@ main[data-modules] section {
 main[data-modules] h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 475; }
 main[data-modules] section p { white-space: pre-line; }
 main[data-modules] fieldset { display: grid; gap: 8px; min-width: 0; padding: 0; margin: 0; border: 0; }
-main[data-modules] [role="button"] {
+main[data-modules] :is([role="button"], [role="checkbox"]) {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -34,7 +34,7 @@ main[data-modules] [role="button"] {
   border-radius: 10px;
   box-shadow: 0 1px 1px rgb(32 39 44 / 4%);
 }
-main[data-modules] [role="button"] span { flex: 1; min-width: 0; }
+main[data-modules] :is([role="button"], [role="checkbox"]) span { flex: 1; min-width: 0; }
 main[data-modules] input {
   appearance: none;
   flex: none;
@@ -48,17 +48,17 @@ main[data-modules] input {
 main[data-modules] input:checked {
   border: 5px solid light-dark(#1f1f28, #eeeef0);
 }
-main[data-modules] fieldset:enabled [role="button"] { cursor: pointer; }
-main[data-modules] fieldset:enabled [role="button"]:hover {
+main[data-modules] fieldset:enabled :is([role="button"], [role="checkbox"]) { cursor: pointer; }
+main[data-modules] fieldset:enabled :is([role="button"], [role="checkbox"]):hover {
   border-color: light-dark(#d3ddff, #2c327e);
   background: light-dark(#f7f9ff, #0e111f);
 }
-main[data-modules] fieldset:enabled [role="button"]:has(:checked) {
+main[data-modules] fieldset:enabled :is([role="button"], [role="checkbox"]):has(:checked) {
   border-color: #5c67f4;
   background: light-dark(#eef2ff, #1c214e);
   box-shadow: inset 0 0 0 1px var(--surface);
 }
-main[data-modules] [role="button"]:has(:focus-visible) {
+main[data-modules] :is([role="button"], [role="checkbox"]):has(:focus-visible) {
   outline: 2px solid var(--accent);
   border-color: var(--line);
 }
@@ -115,9 +115,9 @@ main[data-modules] footer {
 }
 main[data-modules] footer button { margin: 0; }
 main[data-modules] header small { color: light-dark(#585866, #bab8c2); font-weight: 400; }
-main[data-modules] [role="button"] small { flex: none; padding: 1px 6px; border-radius: 4px; font-weight: 550; }
-main[data-modules] [role="button"].correct small { background: light-dark(#d9f3e1, #264b33); }
-main[data-modules] [role="button"].incorrect small { background: light-dark(#fbe1e1, #56363a); }
+main[data-modules] :is([role="button"], [role="checkbox"]) small { flex: none; padding: 1px 6px; border-radius: 4px; font-weight: 550; }
+main[data-modules] :is([role="button"], [role="checkbox"]).correct small { background: light-dark(#d9f3e1, #264b33); }
+main[data-modules] :is([role="button"], [role="checkbox"]).incorrect small { background: light-dark(#fbe1e1, #56363a); }
 
 .note-highlight { color: inherit; background: color-mix(in srgb, currentColor 9%, transparent); border-bottom: 1px dotted currentColor; cursor: pointer; position: relative; }
 .note-highlight.unread::after { content: ""; position: absolute; top: -4px; left: -7px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
@@ -154,3 +154,11 @@ main[data-modules] .citation-marker { display: inline-flex; align-items: center;
 main[data-modules] .ui-button[hidden] { display: none; }
 
 .note-editor .ui-toolbar { justify-content: flex-end; }
+
+/* Support Checkbox medium/emphasize-checked geometry; row owns interaction. */
+.choice-checkbox { display: grid; place-content: center; flex: 0 0 18px; height: 18px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 4px; color: transparent; background: var(--surface); font-size: 13px; }
+[role="checkbox"][aria-checked="true"] .choice-checkbox { background: var(--solid); color: var(--surface); }
+[role="checkbox"] { cursor: pointer; }
+
+main[data-modules] .choice-checkbox { flex: 0 0 18px; }
+main[data-modules] [role="checkbox"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
