@@ -144,11 +144,11 @@ export async function result(
           pages.set(key, reading);
         }
         const source = await reading;
-        const text = source.pages.find(p => p.page === page)?.text;
+        const text = source.content ?? source.pages.find(p => p.page === page)?.text;
         if (text === undefined) return null;
         // A stored snippet may locate an excerpt, but only source text is displayed.
         const start = ref.snippet ? Math.max(0, text.indexOf(ref.snippet)) : 0;
-        return { title: source.title, page, excerpt: text.slice(start, start + 1200) };
+        return { title: source.title, page: source.content !== undefined ? undefined : page, excerpt: text.slice(start, start + 1200) };
       } catch { return null; }
     })),
   ])));

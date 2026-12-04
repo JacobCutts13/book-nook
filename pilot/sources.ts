@@ -1,5 +1,5 @@
 import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
-import { createHmac, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { extractPages, normalizeQuote } from "./source-pdf.js";
@@ -32,7 +32,8 @@ export function createSourceAccess(
       );
     return {
       title: source.file.title,
-      pages: await extractPages(source.bytes),
+      pages: source.file.format === "text" ? [Buffer.from(source.bytes).toString("utf8")] : await extractPages(source.bytes),
+      format: source.file.format,
     };
   }
   return {
@@ -47,8 +48,17 @@ export function createSourceAccess(
         read,
         library,
         (id, page) =>
-          sourceLink(origin, key, userId, id, "read") + "#page=" + page,
+          sourceLink(origin, key, userId, id, "read") + (page > 0 ? "#page=" + page : ""),
       );
+    },
+    async createText(title: string, content: string) {
+      if (!title.trim() || title.length > 160 || !content.trim() || Buffer.from(content, "utf8").toString("utf8") !== content || Buffer.byteLength(content, "utf8") > 256 * 1024)
+        throw Error("Choose a title and nonempty text under 256 KiB.");
+      if (!store.saveText) throw Error("Text source storage unavailable.");
+      const hash = createHash("sha256").update(JSON.stringify([userId, title, content])).digest("hex");
+      const knowledgeSourceId = `${hash.slice(0,8)}-${hash.slice(8,12)}-5${hash.slice(13,16)}-a${hash.slice(17,20)}-${hash.slice(20,32)}`;
+      await store.saveText(userId, knowledgeSourceId, title, content);
+      return { knowledgeSourceId, title, provenance: "Agent-supplied text; linked originals have not been fetched or verified." };
     },
     beginUpload() {
       const knowledgeSourceId = randomUUID();
@@ -59,6 +69,10 @@ export function createSourceAccess(
     },
     async readPages(id: string, startPage = 1) {
       const source = await read(id);
+      if (source.format === "text") {
+        if (startPage !== 1) throw Error("Text sources have no PDF pages.");
+        return { title: source.title, content: source.pages[0], provenance: "Agent-supplied text", pages: [] as { page: number; text: string }[] };
+      }
       if (
         !Number.isInteger(startPage) ||
         startPage < 1 ||
@@ -82,8 +96,8 @@ export function createSourceAccess(
         ...(page <= source.pages.length ? { nextPage: page } : {}),
       };
     },
-    evidenceUrl(id: string, page = 1) {
-      return sourceLink(origin, key, userId, id, "read") + "#page=" + page;
+    evidenceUrl(id: string, page?: number) {
+      return sourceLink(origin, key, userId, id, "read") + (page ? "#page=" + page : "");
     },
     async validateRefs(refs: readonly Ref[]) {
       const sources = new Map<string, Awaited<ReturnType<typeof read>>>();
@@ -94,6 +108,7 @@ export function createSourceAccess(
             source = await read(ref.knowledgeSourceId);
             sources.set(ref.knowledgeSourceId, source);
           }
+          if (source.format === "text" && ref.anchor) throw Error("Text sources have no PDF anchors; cite a snippet instead.");
           const page = ref.anchor?.page;
           if (
             page !== undefined &&
@@ -109,7 +124,7 @@ export function createSourceAccess(
               page === undefined ? source.pages : [source.pages[page - 1]];
             if (
               !snippet ||
-              !candidates.some((text) => text.includes(snippet))
+              !candidates.some((text) => normalizeQuote(text).includes(snippet))
             ) {
               throw Error(
                 "The quoted snippet does not occur at the source reference.",
@@ -142,6 +157,16 @@ export function registerSourceTools(
       structuredContent: data,
     };
   }
+  server.registerTool(
+    "create_knowledge_source",
+    {
+      title: "Create a knowledge source",
+      description: "Save agent-supplied plain text or Markdown as a private knowledge source. Content is preserved exactly; linked originals are not fetched or verified. Cite snippets without PDF anchors. Identical title and content retries return the same source.",
+      annotations: { openWorldHint: false, readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+      inputSchema: { title: z.string().min(1).max(160), content: z.string().min(1).max(256 * 1024) },
+    },
+    async ({ title, content }) => result(await access.createText(title, content)),
+  );
   if (process.env.DATABASE_URL) {
     server.registerTool(
       "search_knowledge",
@@ -175,13 +200,17 @@ export function registerSourceTools(
       title: "Read a knowledge source",
       annotations: { openWorldHint: false, title: "Read a knowledge source", readOnlyHint: true },
       description:
-        "Returns text and physical page numbers from a saved PDF, starting at the requested page (default 1). The result includes nextPage when more pages are available.",
+        "Returns title and exact content for agent-supplied text, or text and physical page numbers from a saved PDF, starting at the requested page (default 1). The result includes nextPage when more pages are available.",
       inputSchema: {
         knowledgeSourceId: z.uuid(),
         startPage: z.number().int().positive().optional(),
       },
     },
-    async ({ knowledgeSourceId, startPage }) =>
-      result(await access.readPages(knowledgeSourceId, startPage)),
+    async ({ knowledgeSourceId, startPage }) => {
+      const source = await access.readPages(knowledgeSourceId, startPage);
+      return result(source.content !== undefined
+        ? { title: source.title, content: source.content, provenance: source.provenance }
+        : source);
+    },
   );
 }

@@ -1,6 +1,6 @@
 import { actionButton } from "./ui";
 import type { App } from "@modelcontextprotocol/ext-apps";
-export type SourcePreview = { title: string; page: number; excerpt: string };
+export type SourcePreview = { title: string; page?: number; excerpt: string };
 
 // A sibling of the note-bound passage: neither controls nor evidence enter offsets.
 export function citations(app: App, refs: readonly { anchor?: { page: number } }[], previews?: (SourcePreview | null)[], urls?: (string | null)[]) {
@@ -27,7 +27,7 @@ export function citations(app: App, refs: readonly { anchor?: { page: number } }
     const preview = previews?.[index];
     title.textContent = preview?.title ?? "Source unavailable";
     const page = document.createElement("p");
-    page.textContent = `Page ${preview?.page ?? ref.anchor?.page ?? 1}`;
+    page.textContent = preview && preview.page === undefined ? "Agent-supplied text" : `Page ${preview?.page ?? ref.anchor?.page ?? 1}`;
     const excerpt = document.createElement("blockquote");
     excerpt.textContent = preview?.excerpt || "Exact excerpt unavailable.";
     const status = document.createElement("p");

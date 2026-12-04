@@ -45,3 +45,11 @@ Local browser coverage includes 360/640 widths, light/dark host themes, keyboard
 ## Upload control evidence
 
 `npm test` includes production-build upload scenarios at 360/640 in light/dark: browser filechooser activation, pending disable, server failure, synthetic DataTransfer drop/retry, duplicate-drop prevention, saved source, and explicit staged-message Send guidance. `SUPERVISOR_UI_EVIDENCE` saves screenshots. These synthetic network/gesture cases do not replace native OS picker/drop or Claude chat acceptance.
+
+## Agent-supplied text
+
+`create_knowledge_source({title, content})` saves exact UTF-8 plain text or Markdown (up to 256 KiB) without a file upload. The source is private to the authenticated owner. Identical title/content retries return the same source ID; changing either creates a new source. Markdown URLs are literal content and are not fetched or verified.
+
+Read with `read_knowledge_source`: text returns `title`, `content`, and agent-supplied provenance. Use `knowledgeSourceRefs` with a matching `snippet` and no PDF anchor. Search returns snippets without PDF page anchors. Citation previews display agent-supplied text and open a safe text/plain original. Existing PDF uploads retain physical page anchors. Account erasure removes the same owner-scoped source prefix and search chunks.
+
+Local behavioral coverage: `node --test scripts/text-source.test.mjs`.
