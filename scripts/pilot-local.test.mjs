@@ -411,6 +411,7 @@ test("choice actions wrap and retain the saved grade across host theme changes",
     const action = frame.locator('fieldset [role=button]').first();
     await action.press("Space");
     await frame.getByText("Correct. The separate device retains a copy.").waitFor();
+    await frame.getByText("These modules are complete. Continue in chat when you are ready.", {exact:true}).waitFor();
     await page.evaluate(theme => window.changeTheme(theme), otherTheme);
     await checkTheme(otherTheme);
     assert.ok(await row.evaluate(el => el.ownerDocument.documentElement.scrollWidth <= innerWidth));
