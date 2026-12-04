@@ -1,17 +1,5 @@
-# Resume and adapt
+# Continue within an activity
 
-## Sub-features
+Earlier modules cannot be browsed or resumed. create_modules delivers the complete current batch; Continue and question submission reveal the next local module and queue an independent attempt. At the end, the host message includes completed modules, results and source references.
 
-Resume and adapt.
-
-## How to get to it (user POV)
-
-Open a fresh chat and ask Supervisor to use your previous mistake to teach you again.
-
-## Driving it with the harness
-
-Run `npm test` and `npm run test:mvp`. The learner can recover the pending follow-up and Claude can retrieve the earlier selected choice.
-
-## Gotchas
-
-A fresh credential identifies a different learner. Reuse the same credential across the two chats.
+Run npm test for slow/failed saves, same-ID retries, notes and HTTP/Desktop rejection of removed tools. Existing durable records and search sources remain intact.

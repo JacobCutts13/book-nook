@@ -79,7 +79,7 @@ function present(module: Module, attempts: Attempt[]) {
       type: module.type,
       content: module.content,
       knowledgeSourceRefs,
-      attempts: [],
+      attempts: attempts.filter(a => a.moduleId === module.id),
     };
   }
   const { prompt, choices, correctIndices, rationale } = module.content;
@@ -107,11 +107,10 @@ function continuedModules(batch: ModuleBatch, attempts: Attempt[]): string[] {
   );
   return batch.modules.slice(0, Math.max(0, lastAnswered)).map((m) => m.id);
 }
-async function result(
+export async function result(
   modules: Module[],
   session: Session,
   access?: SourceAccess,
-  includeHistory = false,
 ) {
   const library = session.modules;
   const attempts = library?.attempts ?? [];
@@ -129,7 +128,6 @@ async function result(
     modules: modules.map((m) => present(m, attempts)),
     continuedModuleIds:
       library?.batches.flatMap((b) => continuedModules(b, attempts)) ?? [],
-    ...(includeHistory && { recentAttempts: recentAttempts(library) }),
   };
   // Cache only within this authenticated response; never share sources across users.
   const citationsStarted = performance.now();
@@ -169,32 +167,6 @@ async function result(
     structuredContent: snapshot,
     content: [{ type: "text" as const, text: JSON.stringify(snapshot) }],
   };
-}
-
-function recentAttempts(library?: ModuleLibrary) {
-  if (!library) return [];
-  const modules = new Map(
-    library.batches.flatMap((b) => b.modules.map((m) => [m.id, m] as const)),
-  );
-  return library.attempts
-    .slice(-12)
-    .reverse()
-    .flatMap((attempt) => {
-      const module = modules.get(attempt.moduleId);
-      if (module?.type !== "multipleChoice") return [];
-      const { prompt, choices, correctIndices, rationale } = module.content;
-      return [
-        {
-          ...attempt,
-          prompt,
-          choices,
-          correctIndices,
-          rationale,
-          correct: sameChoices(attempt.choiceIndices, correctIndices),
-          knowledgeSourceRefs: module.knowledgeSourceRefs,
-        },
-      ];
-    });
 }
 
 export function registerModuleTools(
@@ -263,131 +235,12 @@ export function registerModuleTools(
       return result(batch.modules, next, access);
     },
   );
-  registerAppTool(
-    server,
-    "resume_study",
-    {
-      description:
-        "Resume the latest saved study modules and their responses. An empty library is shown honestly when no modules have been saved.",
-      inputSchema: {},
-      annotations: {
-        openWorldHint: false,
-        title: "Resume study",
-        readOnlyHint: true,
-      },
-      _meta: meta,
-    },
-    async () => {
-      const { session } = await store.load();
-      return result(
-        session.modules?.batches.at(-1)?.modules ?? [],
-        session,
-        access,
-        true,
-      );
-    },
-  );
-  registerAppTool(
-    server,
-    "show_module",
-    {
-      title: "Show a module",
-      annotations: {
-        openWorldHint: false,
-        title: "Show a module",
-        readOnlyHint: false,
-        idempotentHint: true,
-        destructiveHint: false,
-      },
-      description:
-        "Displays a saved module by ID, including saved responses, highlights and note messages. Without a module ID, displays the latest group in order.",
-      inputSchema: {
-        moduleId: z.string().uuid().optional(),
-        continue: z.boolean().optional(),
-        progressOnly: z.boolean().optional(),
-        widgetKey: z
-          .string()
-          .regex(/^[0-9a-f]{64}$/)
-          .optional(),
-      },
-      _meta: meta,
-    },
-    async ({ moduleId, continue: advance, widgetKey, progressOnly }) => {
-      if (advance) {
-        if (
-          !moduleId ||
-          !access?.noteWidgetKey ||
-          widgetKey !== access.noteWidgetKey
-        )
-          throw Error("Open the module to continue.");
-        for (let retries = 0; ; retries++) {
-          const { session, etag } = await store.load();
-          const library = session.modules;
-          const batch: ModuleBatch | undefined = library?.batches.find(
-            (b): boolean => b.modules.some((m) => m.id === moduleId),
-          );
-          const index =
-            batch?.modules.findIndex((m) => m.id === moduleId) ?? -1;
-          if (!library || !batch || index < 0)
-            throw Error("Module unavailable.");
-          const continued: string[] = continuedModules(batch, library.attempts);
-          if (continued.includes(moduleId))
-            return progressOnly ? { content: [], structuredContent: { continuedModuleIds: continued } } : result(batch.modules, session, access);
-          if (
-            batch.modules.slice(0, index).some((m) => !continued.includes(m.id))
-          )
-            throw Error("Continue the previous module first.");
-          if (
-            batch.modules[index].type === "multipleChoice" &&
-            !library.attempts.some((a) => a.moduleId === moduleId)
-          )
-            throw Error("Submit an answer first.");
-          const nextBatch = {
-            ...batch,
-            continuedModuleIds: [...continued, moduleId],
-          };
-          const next = {
-            ...session,
-            modules: {
-              ...library,
-              batches: library.batches.map((b) =>
-                b === batch ? nextBatch : b,
-              ),
-            },
-          };
-          try {
-            await store.save(next, etag);
-            const response = progressOnly
-              ? { content: [], structuredContent: { continuedModuleIds: nextBatch.continuedModuleIds }, _meta: {} }
-              : await result(nextBatch.modules, next, access);
-            return {
-              ...response,
-              _meta: {
-                ...response._meta,
-                requestContinuation: index === batch.modules.length - 1,
-              },
-            };
-          } catch (error) {
-            if (!(error instanceof BlobPreconditionFailedError) || retries >= 3)
-              throw error;
-          }
-        }
-      }
-      const { session } = await store.load();
-      const batches = session.modules?.batches ?? [];
-      const modules = moduleId
-        ? batches.flatMap((b) => b.modules).filter((m) => m.id === moduleId)
-        : (batches.at(-1)?.modules ?? []);
-      if (moduleId && !modules.length) throw Error("Module unavailable.");
-      return result(modules, session, access, !moduleId);
-    },
-  );
 }
 export const moduleAnswer = z
   .object({
     moduleId: z.string().uuid(),
     attemptId: z.string().uuid(),
-    choiceIndices: indices,
+    choiceIndices: indices.optional(),
     previousAttemptId: z.string().uuid().optional(),
     continue: z.boolean().optional(),
     widgetKey: z.string().optional(),
@@ -399,13 +252,14 @@ export async function answerModule(
   {
     moduleId,
     attemptId,
-    choiceIndices,
+    choiceIndices: selected,
     previousAttemptId,
     continue: advance,
     widgetKey,
   }: z.infer<typeof moduleAnswer>,
 ) {
   if (advance && (!access?.noteWidgetKey || widgetKey !== access.noteWidgetKey)) throw Error("Widget unavailable.");
+  const choiceIndices = selected ?? [];
   const timings = { correlationId: attemptId, loadMs: 0, saveMs: 0 };
   const replyFor = async (module: Module, session: Session) => {
     const response = advance
@@ -422,8 +276,10 @@ export async function answerModule(
       b.modules.some((m) => m.id === moduleId),
     );
     const module = batch?.modules.find((m) => m.id === moduleId);
-    if (!library || !batch || module?.type !== "multipleChoice")
-      throw Error("Question unavailable.");
+    if (!library || !batch || !module)
+      throw Error("Module unavailable.");
+    if (module.type === "summary" ? selected !== undefined : !selected?.length)
+      throw Error("Choose answers only for question modules.");
     const existing = library.attempts.find((a) => a.id === attemptId);
     if (existing) {
       if (
@@ -437,8 +293,8 @@ export async function answerModule(
       .filter((a) => a.moduleId === moduleId)
       .at(-1);
     if (previous?.id !== previousAttemptId)
-      throw Error("The answer has changed. Reload saved progress.");
-    if (choiceIndices.some(index => index >= module.content.choices.length))
+      throw Error("The answer has changed. This attempt was not saved.");
+    if (module.type === "multipleChoice" && choiceIndices.some(index => index >= module.content.choices.length))
       throw Error("Select one of the displayed choices.");
     const attempt = {
       id: attemptId,

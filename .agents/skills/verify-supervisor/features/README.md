@@ -2,7 +2,7 @@
 
 - [Upload and reopen a PDF](sources.md)
 - [Create modules and answer a question](modules.md)
-- [Resume and adapt](resume.md)
+- [Continue within an activity](resume.md)
 - [Original chapter pilot](pilot.md)
 - [Delete a verified learner account](../../../../ACCOUNT-DELETION.md). Run `npm test` with a disposable `SUPERVISOR_SEARCH_TEST_URL` for two-learner cleanup, retries, signed transfer denial and MCP access after blocking.
 

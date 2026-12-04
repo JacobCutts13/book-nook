@@ -106,15 +106,12 @@ const ref = { knowledgeSourceId, anchor: { type: "pdf", page: 1 }, snippet: fact
 const lesson = { type: "summary", content: { text: fact }, knowledgeSourceRefs: [ref] };
 const created = result(await call("create_modules", { modules: [lesson] }), "create module");
 const id = created.structuredContent.modules[0].id;
-const resumed = result(await call("show_module", {}), "fresh session resume");
-assert.equal(resumed.structuredContent.modules[0].id, id);
-assert.equal((await call("show_module", { moduleId: id }, other)).result?.isError, true);
-const evidence = new URL(resumed._meta.evidenceUrls[id][0]);
+const evidence = new URL(created._meta.evidenceUrls[id][0]);
 assert.equal(evidence.hash, "#page=1");
 const original = await fetch(evidence, { redirect: "error" });
 assert.equal(original.status, 200);
 assert.equal(sha(Buffer.from(await original.arrayBuffer())), digest.value);
-console.log("PASS simulated host transfer, replay, isolation, module, resume and original SHA-256", digest.value);
+console.log("PASS simulated host transfer, replay, isolation, module and original SHA-256", digest.value);
 
 if (process.env.SUPERVISOR_EXPIRY_WAIT_MS) {
   const wait = Number(process.env.SUPERVISOR_EXPIRY_WAIT_MS);

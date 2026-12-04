@@ -72,7 +72,7 @@ export function createServer(
       title: "Save an answer",
       annotations: { openWorldHint: false, title: "Save an answer", idempotentHint: true, readOnlyHint: false, destructiveHint: true },
       description:
-        "Records a choice for a multipleChoice module or the current chapter quiz step and returns the updated progress.",
+        "Records completion of a summary or an answer for a multipleChoice module and returns the saved attempt.",
       inputSchema: {
         ...legacyAnswer.partial().shape,
         ...moduleAnswer.partial().shape,

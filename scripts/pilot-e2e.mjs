@@ -57,20 +57,18 @@ try {
     b = await connect(primary),
     other = await connect(token());
   const discovery = await a.listTools();
-  for (const name of ["resume_study", "show_module", "answer_question"]) {
-    assert.ok(discovery.tools.some(tool => tool.name === name), name);
-  }
-  assert.ok(!discovery.tools.some(tool => tool.name === "save_chapter"));
-  const resource = await a.readResource({ uri: discovery.tools.find(t => t.name === "resume_study")._meta.ui.resourceUri });
-  assert.match(resource.contents[0].mimeType, /mcp-app/);
-  assert.deepEqual((await value(a, "resume_study")).modules, []);
   const desktop = await connect(primary, true);
-  assert.deepEqual(await value(desktop, "resume_study"), await value(a, "show_module"));
-  await desktop.close();
-  const fresh = await connect(primary, true);
-  assert.deepEqual((await value(fresh, "resume_study")).modules, []);
-  assert.deepEqual((await value(other, "resume_study")).modules, []);
-  console.log("PASS auth, discovery, module resource, empty resume, desktop restart and isolation; module persistence exercised by test:mvp");
+  for (const transport of [a, desktop]) {
+    const tools = (await transport.listTools()).tools;
+    assert.ok(tools.some(tool => tool.name === "create_modules"));
+    for (const name of ["resume_study", "show_module"]) {
+      assert.ok(!tools.some(tool => tool.name === name));
+      assert.equal((await call(transport, name)).isError, true);
+    }
+    const resource = await transport.readResource({uri:"ui://supervisor/modules.html"});
+    assert.match(resource.contents[0].mimeType, /mcp-app/);
+  }
+  console.log("PASS auth, HTTP and Desktop discovery, rejected browsing calls and module resource");
 
 } finally {
   await Promise.allSettled(clients.map((c) => c.close()));

@@ -25,7 +25,7 @@ const resource = await client.readResource({
 });
 const host = await build({
   stdin: {
-    contents: `import {AppBridge,PostMessageTransport} from '@modelcontextprotocol/ext-apps/app-bridge';const bridge=new AppBridge(null,{name:'Test host',version:'1'},{serverTools:{}});bridge.oncalltool=p=>window.forward(p);window.mount=async html=>{const frame=document.querySelector('iframe');await bridge.connect(new PostMessageTransport(frame.contentWindow,frame.contentWindow));frame.srcdoc=html}`,
+    contents: `import {AppBridge,PostMessageTransport} from '@modelcontextprotocol/ext-apps/app-bridge';const bridge=new AppBridge(null,{name:'Test host',version:'1'},{serverTools:{}});bridge.oncalltool=p=>window.forward(p);bridge.oninitialized=()=>bridge.sendToolResult({content:[],structuredContent:{modules:[]}});window.mount=async html=>{const frame=document.querySelector('iframe');await bridge.connect(new PostMessageTransport(frame.contentWindow,frame.contentWindow));frame.srcdoc=html}`,
     resolveDir: process.cwd(),
   },
   bundle: true,
@@ -47,7 +47,7 @@ try {
   const frame = page.frameLocator("iframe");
   await frame.getByText(/No study modules have been saved/).waitFor();
   assert.equal(await frame.getByRole("radio").count(), 0);
-  assert.deepEqual((await client.callTool({ name: "resume_study", arguments: {} })).structuredContent.modules, []);
+  assert.equal((await client.callTool({ name: "resume_study", arguments: {} })).isError, true);
   console.log("PASS legacy resource opens honest module empty state at phone width");
 
 } finally {

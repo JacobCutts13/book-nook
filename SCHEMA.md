@@ -32,7 +32,7 @@ An anchor is a typed value owned by the reader. A PDF anchor has type pdf, a one
 - Edit a note’s text in place. Freeze practice content and refs before showing it. Regeneration creates a new module. Archiving excludes a module from future practice and preserves its attempts.
 - Validate and record attempts against the immutable module. Identical retries return the saved attempt. Reusing its ID with different input is a conflict. Derive correctness from the fixed choices and key. Order attempts by time for review and generation.
 - Generate follow-ups from attempts, their modules and source refs. Defer concept IDs, mastery scores, and generation lineage until a feature needs them.
-- Keep the existing session persistence for exact deck order and resume while introducing the library. These four tables alone do not encode an unanswered, already-issued next question. If replacing the session store becomes a requirement, persist that assignment before presenting it.
+- Keep the existing session persistence for durable deck order and attempts while introducing the library. These four tables alone do not encode an unanswered, already-issued next question. If replacing the session store becomes a requirement, persist that assignment before presenting it.
 
 ## Library queries
 
@@ -50,7 +50,7 @@ A note belongs to an authenticated user and a module. Its field, start and end o
 
 ## Explicit module progression
 
-Each Blob module batch optionally stores `continuedModuleIds`. New batches start empty. `show_module` retains ordinary read behavior; the app may pass `continue: true`, `moduleId` and its existing `widgetKey` to atomically mark that module continued and return its batch. The key is delivered only in tool-result metadata. The tool is conservatively annotated as potentially mutating. Earlier modules must already be continued, and questions must have a saved attempt; incorrect answers are allowed. Repeated calls are idempotent and concurrent saves retry against the store revision.
+Each Blob module batch stores continued module IDs. The app-only answer_question records one attempt per completion: summaries omit selected answers; questions supply choiceIndices. The widget key is sent only in metadata and mutation arguments. Stable attempt IDs make lost-response retries idempotent, and concurrent saves retry against the store revision. Existing records remain unchanged.
 
 The first successful final Continue returns a metadata-only request to ask the host for more modules. A replay does not return that request. An uncertain host delivery or lost final-save response falls back to explicit chat continuation, avoiding automatic duplicate messages. Batches predating this field derive visibility through their last saved answer without altering attempts.
 

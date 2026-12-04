@@ -127,9 +127,7 @@ test("native PDF transfer through discovery, private staging, retry and readback
     save_note: "Saves a highlight, writes or edits your note message, or marks an observed reply as read.",
     reply_to_note: "Adds an agent reply to a saved passage by note ID. Reuse the same message ID when retrying.",
     create_modules: "Saves and displays 1–12 summary or multipleChoice modules in the supplied order. Each module includes at least one source reference.",
-    show_module: "Displays a saved module by ID, including saved responses, highlights and note messages. Without a module ID, displays the latest group in order.",
-    resume_study: "Resume the latest saved study modules and their responses. An empty library is shown honestly when no modules have been saved.",
-    answer_question: "Records a choice for a multipleChoice module or the current chapter quiz step and returns the updated progress.",
+    answer_question: "Records completion of a summary or an answer for a multipleChoice module and returns the saved attempt.",
     search_knowledge: "Searches saved notes and messages, PDF titles, passages and active modules by keyword. Results include page links for matching passages and IDs for matching modules.",
     upload_knowledge_source: "Opens a PDF upload app, with a private browser upload link as fallback.",
     read_knowledge_source: "Returns text and physical page numbers from a saved PDF, starting at the requested page (default 1). The result includes nextPage when more pages are available.",
@@ -150,11 +148,7 @@ test("native PDF transfer through discovery, private staging, retry and readback
     if (!tool.annotations.readOnlyHint) {
       assert.equal(tool.annotations.idempotentHint ?? false, tool.name !== "upload_knowledge_source", tool.name);
     }
-    if (tool.name === "show_module") {
-      assert.equal(tool.annotations.readOnlyHint, false);
-      assert.equal(tool.annotations.idempotentHint, true);
-      assert.equal(tool.annotations.destructiveHint, false);
-    } else if (["reply_to_note", "create_feedback"].includes(tool.name)) {
+    if (["reply_to_note", "create_feedback"].includes(tool.name)) {
       assert.equal(tool.annotations.readOnlyHint, false);
       assert.equal(tool.annotations.destructiveHint, false);
       assert.deepEqual(tool._meta.ui.visibility, ["model"]);
@@ -254,8 +248,12 @@ test("native PDF transfer through discovery, private staging, retry and readback
     ).error.code,
     -32602,
   );
-  const beforeUpload = await rpc("tools/call", { name: "resume_study", arguments: {} });
-  assert.deepEqual(beforeUpload.result.structuredContent.modules, [], "failed transfer attempts must never publish sample study material");
+  for (const name of ["resume_study", "show_module"]) {
+    for (const modern of [true, false]) {
+      const rejected = await rpc("tools/call", { name, arguments: {} }, {}, "a", modern);
+      assert.ok(rejected.error || rejected.result?.isError);
+    }
+  }
   const completed = await Promise.all([
     rpc("tools/call", retry),
     rpc("tools/call", retry),
