@@ -25,3 +25,19 @@ Baseline widget: `b286da2` (same widget as main `bae34ca`). Optimized widget: `4
 Optimized pending feedback p95 was 27 ms or less. The next-card measurements include the explicit 650ms dwell; beyond-dwell values are calculated per interaction before taking percentiles. Total bridge calls fell from three to two, including one initialization `show_module` call in both versions: the answer interaction itself fell from two calls to one. Raw request spans use the host clock and frame observations use the browser clock; they are not cross-subtracted.
 
 The regression tests enforce causal budgets rather than noisy workstation cutoffs: local grade and next-card visibility must occur while persistence is deliberately unresolved, and rapid answers must remain independent. Failed writes, lost acknowledgements and same-ID retries are tested separately. The numerical budgets remain observational, not CI timing assertions. No claims are made for cold-process performance, actual network/storage latency, native Claude host overhead, compositor presentation times or scroll settlement. Authenticated deployed synthetic tests and the five deployment-dependent tests were not run.
+
+## Summary Continue and 150 ms dwell
+
+Comparison collected sequentially without concurrent tests/builds on 2026-12-04. Baseline widget source is `3bdf1decca104f4aba6129734e820cb0ff5ebd79` (origin/main after PR36); current widget and harness are `0cdb595107754ed71684dd05d1b32eb9f37fef5c`. The baseline was bundled from a git archive with the same installed dependencies. Each of the four runs has 30 warm-browser samples per delay plus a separately labeled first-page sample. All 372 samples passed. Raw samples, request timestamps, browser/environment details, and p50/p95/max are in `progress-benchmark-{baseline,current}-{question,summary}.json`.
+
+| Synthetic round-trip delay | Summary next-card p95 baseline → current | Question next-card p95 baseline → current |
+| --- | --- | --- |
+| 0 ms | 69.7 → 29.3 ms | 676.3 → 196.9 ms |
+| 100 ms | 158.6 → 27.8 ms | 675.3 → 189.3 ms |
+| 500 ms | 559.3 → 26.4 ms | 675.1 → 189.3 ms |
+
+These are synthetic AppBridge activation-to-rendering-opportunity measurements, not real Claude-host latency or compositor/scroll-settlement measurements. Current questions include 150 ms intentional dwell; baseline questions include 650 ms. Summary runs have no feedback dwell. Missing summary grade/pending metrics are intentionally absent. Outstanding requests can end after the observed reveal; pages close after measurement, so request traces are not durability evidence. Behavioral tests separately gate persistence and exercise failed/lost acknowledgements.
+
+Reproduce with `BENCH_OUTPUT=<file> node scripts/benchmark-interactions.mjs`; add `BENCH_MODE=summary` for summaries. Baseline runs additionally use `BENCH_WIDGET_ENTRY=<archive>/pilot/widget.ts BENCH_DWELL=650`. Current dwell defaults to 150. Run each command sequentially without concurrent tests/builds.
+
+Validation: `SUPERVISOR_SEARCH_TEST_URL=postgresql://postgres:supervisor@localhost:55439/postgres npm test` passed 59/59 with zero skips against disposable PostgreSQL 17; `npm run build` passed. The suite includes real in-memory MCP persistence/idempotency/fresh-resume tests, AppBridge delayed/lost/failed summary and answer responses, rapid summary/question/summary sequences, note drafts and Undo, and controlled browser-clock assertions for 150 ms/zero reduced-motion dwell. No personal data or settings were changed. Deployed `npm run test:mvp` and `npm run test:pilot` were attempted but could not start because `.invite-signing-key` is absent; native Claude verification was not performed. Independent review is required before merge.

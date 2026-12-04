@@ -4,12 +4,14 @@ import { chromium } from 'playwright-core';
 import { buildWidget } from './build-widget.mjs';
 import { mountActivity } from './module-host.mjs';
 
+for (const summary of [false,true])
 for (const failed of [false,true])
-for (const save of [false,true]) test(`delayed progression preserves note draft and Undo, failure=${failed}, save=${save}`,async t=>{
+for (const save of [false,true]) test(`delayed progression preserves note draft and Undo, summary=${summary}, failure=${failed}, save=${save}`,async t=>{
   const correct=true,reduced=false;
   const browser=await chromium.launch();t.after(()=>browser.close());
   const page=await browser.newPage({viewport:{width:360,height:800},reducedMotion:reduced?'reduce':'no-preference'});page.setDefaultTimeout(5000);
   const question={id:'q',type:'multipleChoice',content:{prompt:'Question?',choices:['A','B']},knowledgeSourceRefs:[],attempts:[]};
+  if (summary) { question.type='summary'; question.content={text:'Summary note passage'}; }
   const next={id:'next',type:'summary',content:{text:'Next saved module'},knowledgeSourceRefs:[],attempts:[]};
   let releaseProgress; const progressGate=new Promise(r=>releaseProgress=r); const continued=[];let answerCalls=0,advanceCalls=0,responseAt=0,advanceAt=0;
   let resolveAnswer;const answerGate=new Promise(resolve=>{resolveAnswer=resolve;});
@@ -23,13 +25,18 @@ for (const save of [false,true]) test(`delayed progression preserves note draft 
     }
     if(args.continue){advanceCalls++;advanceAt=performance.now();await progressGate;if(failed)return {isError:true,content:[]};continued.push('q');}return snapshot();
   });
+  if (summary) {
+    await frame.getByRole('button',{name:'Continue →',exact:true}).click();
+    await frame.getByText('Next saved module',{exact:true}).waitFor();
+  } else {
   await frame.getByRole('button',{name:correct?'A':'B',exact:true}).click();
   await frame.getByText('Saving answer…',{exact:true}).waitFor();
   assert.equal(await frame.getByText('Next saved module',{exact:true}).count(),0);
   resolveAnswer();
   await frame.getByText('Saved rationale',{exact:true}).waitFor();
+  }
   while (!advanceCalls) await page.waitForTimeout(20);
-  await frame.locator('p[role=status] .markdown').evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);getSelection().removeAllRanges();getSelection().addRange(r);el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));});
+  await frame.locator(summary ? '[data-module-id=q] .markdown' : 'p[role=status] .markdown').evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);getSelection().removeAllRanges();getSelection().addRange(r);el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));});
   await frame.getByRole('textbox').fill('Unsaved draft during progress request');
   releaseProgress();
   await page.waitForTimeout(300);

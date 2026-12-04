@@ -304,6 +304,7 @@ export function registerModuleTools(
       inputSchema: {
         moduleId: z.string().uuid().optional(),
         continue: z.boolean().optional(),
+        progressOnly: z.boolean().optional(),
         widgetKey: z
           .string()
           .regex(/^[0-9a-f]{64}$/)
@@ -311,7 +312,7 @@ export function registerModuleTools(
       },
       _meta: meta,
     },
-    async ({ moduleId, continue: advance, widgetKey }) => {
+    async ({ moduleId, continue: advance, widgetKey, progressOnly }) => {
       if (advance) {
         if (
           !moduleId ||
@@ -331,7 +332,7 @@ export function registerModuleTools(
             throw Error("Module unavailable.");
           const continued: string[] = continuedModules(batch, library.attempts);
           if (continued.includes(moduleId))
-            return result(batch.modules, session, access);
+            return progressOnly ? { content: [], structuredContent: { continuedModuleIds: continued } } : result(batch.modules, session, access);
           if (
             batch.modules.slice(0, index).some((m) => !continued.includes(m.id))
           )
@@ -356,7 +357,9 @@ export function registerModuleTools(
           };
           try {
             await store.save(next, etag);
-            const response = await result(nextBatch.modules, next, access);
+            const response = progressOnly
+              ? { content: [], structuredContent: { continuedModuleIds: nextBatch.continuedModuleIds }, _meta: {} }
+              : await result(nextBatch.modules, next, access);
             return {
               ...response,
               _meta: {

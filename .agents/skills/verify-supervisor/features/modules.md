@@ -2,7 +2,7 @@
 
 ## How to get to it (user POV)
 
-Ask for study modules. A new batch reveals its first module only. Choose **Continue** after a summary. Checking a question saves and shows its grade, then advances automatically after a brief reading pause. Progress is durable before the next module appears. Earlier cards retain their feedback, sources and notes. Reopen study in a fresh chat to restore the reveal position and saved feedback.
+Ask for study modules. A new batch reveals its first module only. Choose **Continue** after a summary. Checking a question saves and shows its grade, then advances automatically after a brief reading pause. Already-loaded cards reveal locally while ordered writes save progress in the background. Failed saves retain visible cards and expose an explicit retry. Earlier cards retain their feedback, sources and notes. Reopen study in a fresh chat to restore the reveal position and saved feedback.
 
 Completing the final module requests another batch only once. If the host refuses or cannot confirm delivery, continue in chat. Reopening and retrying an uncertain save never automatically resend a host message. There is no fixed question count or teaching policy.
 
@@ -40,7 +40,7 @@ The gate now compares against independently captured `scripts/fixtures/support-c
 
 ## Issue 34 interaction acceptance
 
-Questions save and render their grade, correct answer and rationale before a 650 ms reading pause and durable automatic advance. Reduced motion skips the pause and animation. Summaries retain Continue; questions have no learner Try again or redundant Continue. Failed progress saves expose Retry saving progress without resubmitting the answer. Resume reconciles saved grades without replaying focus, animation or host messaging. Only the Practice header shows answered progress.
+Questions save and render their grade, correct answer and rationale before a 150 ms reading pause and durable automatic advance. Reduced motion skips the pause and animation. Summaries retain Continue; questions have no learner Try again or redundant Continue. Failed progress saves expose Retry saving progress without resubmitting the answer. Resume reconciles saved grades without replaying focus, animation or host messaging. Only the Practice header shows answered progress.
 
 `module-interactions.test.mjs` exercises the production bundle through AppBridge at 360/640 in both themes: every note field, raw Markdown anchors with visible quotes, unchanged section geometry, viewport clamping, Undo, overlapping unread acknowledgements, copy and draft protection. It gates delayed answer saves and measures grade-to-advance ordering for correct/incorrect answers and reduced motion. `pilot-local.test.mjs` covers real MCP lost responses, fresh sessions and final host handoff; PostgreSQL runs must have zero skips. Citation excerpts scroll within a bounded explicit-activation popover.
 
@@ -51,3 +51,5 @@ Questions save and render their grade, correct answer and rationale before a 650
 Choice rows submit on click, Enter or Space; there are no radio circles or separate Check answer action. Selecting passage text still opens notes without submitting. Widget-only grading metadata supplies immediate feedback while `Saving answer…` remains visible. The next card reveals after the feedback dwell independently of persistence, except while a note editor is open. A failed acknowledgement offers `Retry saving answer` with the same attempt ID. Fresh resume uses server-persisted attempts and progression. Final chat continuation waits for outstanding saves and retains the existing composer-Send wording.
 
 Run `node --test scripts/answer-latency.test.mjs` for gated persistence, rapid answers and lost-response retry behavior. The server idempotency and fresh-resume case lives in `scripts/pilot-local.test.mjs`. Run `node scripts/benchmark-interactions.mjs` separately from tests/builds for the synthetic AppBridge timing report. Actual Claude-host latency is unmeasured by this harness.
+
+Summary Continue reveals immediately, with no tool round trip on the reveal path. Progress-only acknowledgements update status in place and never apply response notes or module snapshots. Failed writes hold later writes until retry; final chat generation waits for the ordered saves. `summary-latency.test.mjs` covers gated responses, rapid summary/question/summary sequences, failed/lost saves, retry and resumed visibility.

@@ -339,11 +339,11 @@ test("Continue reveals one module, survives lost replies and fresh resume, and r
   assert.equal(denied.isError, true);
   await frame.getByRole("button", { name: "Continue →", exact: true }).dblclick();
   await frame.getByText(/Could not confirm progress/).waitFor();
-  assert.equal(await frame.locator("section").count(), 1);
-  await frame.getByRole("button", { name: "Continue →", exact: true }).press("Enter");
+  assert.equal(await frame.locator("section").count(), 2);
+  await frame.getByRole("button", { name: "Retry saving progress", exact: true }).press("Enter");
   await frame.getByRole("heading", { name: "First?", exact: true }).waitFor();
   assert.equal(await frame.locator("section").count(), 2);
-  assert.ok(await frame.locator("section").last().evaluate(el => el === document.activeElement));
+
   assert.equal(await frame.getByRole("button", { name: "Continue →", exact: true }).count(), 0);
   await frame.getByRole("button", { name: "B", exact: true }).click();
   await frame.getByText("Could not confirm the saved answer.").waitFor();
@@ -405,7 +405,7 @@ test("choice actions wrap and retain the saved grade across host theme changes",
     const row = frame.locator("[role=button]").first();
     const checkTheme = async theme => {
       await frame.locator('html[data-theme="' + theme + '"]').waitFor();
-      assert.equal(await frame.locator("section").evaluate(el => getComputedStyle(el).backgroundColor), background[theme]);
+      assert.equal(await frame.locator("main").evaluate(el => getComputedStyle(el.querySelector("section")).backgroundColor), background[theme]);
     };
     await checkTheme(initialTheme);
     const action = frame.locator('fieldset [role=button]').first();
