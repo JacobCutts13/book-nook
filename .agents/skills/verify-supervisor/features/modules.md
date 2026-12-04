@@ -53,3 +53,7 @@ Choice rows submit on click, Enter or Space; there are no radio circles or separ
 Run `node --test scripts/answer-latency.test.mjs` for gated persistence, rapid answers and lost-response retry behavior. The server idempotency and fresh-resume case lives in `scripts/pilot-local.test.mjs`. Run `node scripts/benchmark-interactions.mjs` separately from tests/builds for the synthetic AppBridge timing report. Actual Claude-host latency is unmeasured by this harness.
 
 Summary Continue reveals immediately, with no tool round trip on the reveal path. Progress-only acknowledgements update status in place and never apply response notes or module snapshots. Failed writes hold later writes until retry; final chat generation waits for the ordered saves. `summary-latency.test.mjs` covers gated responses, rapid summary/question/summary sequences, failed/lost saves, retry and resumed visibility.
+
+## Multiple correct selections
+
+`correctIndices` and `choiceIndices` are canonical arrays. One correct choice submits on click, Enter or Space; several correct choices use checkbox rows and Submit. Empty selections cannot submit. Exact sets grade correct; subsets/supersets grade incorrect. Saved feedback retains selected, missed and wrong choices. Text selection never activates a row. `scripts/answer-latency.test.mjs` covers keyboard, text selection, multi-selection feedback and queued writes; `scripts/pilot-local.test.mjs` covers invalid arrays, exact grading, reordered replay and fresh resume. See `docs/array-answer-rollout.md` before deploying over stored sessions.

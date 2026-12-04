@@ -20,7 +20,7 @@ for (const save of [false,true]) test(`delayed progression preserves note draft 
     if(name==='save_note') return {content:[],structuredContent:{note:{id:args.noteId,...args.passage,unread:false,messages:[{...args.message,author:'user'}]}}};
     if(name==='answer_question'){
       answerCalls++;await answerGate;
-      question.attempts.push({id:'a',choiceIndex:correct?0:1,correctIndex:0,correct,rationale:'Saved rationale'});
+      question.attempts.push({id:'a',choiceIndices:correct?[0]:[1],correctIndices:[0],correct,rationale:'Saved rationale'});
       responseAt=performance.now();return {content:[],structuredContent:{modules:[question]}};
     }
     if(args.continue){advanceCalls++;advanceAt=performance.now();await progressGate;if(failed)return {isError:true,content:[]};continued.push('q');}return snapshot();
@@ -30,7 +30,8 @@ for (const save of [false,true]) test(`delayed progression preserves note draft 
     await frame.getByText('Next saved module',{exact:true}).waitFor();
   } else {
   await frame.getByRole('button',{name:correct?'A':'B',exact:true}).click();
-  await frame.getByText('Saving answer…',{exact:true}).waitFor();
+  await frame.locator('fieldset:disabled').waitFor();
+  assert.equal(await frame.getByText('Saving answer…',{exact:true}).count(),0);
   assert.equal(await frame.getByText('Next saved module',{exact:true}).count(),0);
   resolveAnswer();
   await frame.getByText('Saved rationale',{exact:true}).waitFor();

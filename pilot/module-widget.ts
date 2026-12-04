@@ -1,4 +1,4 @@
-import { actionButton } from "./ui";
+import { actionButton, setButtonLoading } from "./ui";
 import { markdown } from "./markdown";
 import { citations, type SourcePreview } from "./citation-widget";
 import type { App } from "@modelcontextprotocol/ext-apps";
@@ -84,7 +84,7 @@ export function mountModules(
     if (typeof meta?.noteWidgetKey === "string") widgetKey = meta.noteWidgetKey;
     if (meta?.grading && typeof meta.grading === "object") {
       for (const [id, value] of Object.entries(meta.grading)) {
-        if (value && typeof value === "object" && "correctIndex" in value && typeof value.correctIndex === "number" && "rationale" in value && typeof value.rationale === "string") grading.set(id, { correctIndex: value.correctIndex, rationale: value.rationale });
+        if (value && typeof value === "object" && "correctIndices" in value && Array.isArray(value.correctIndices) && value.correctIndices.every((index: unknown) => typeof index === "number") && "rationale" in value && typeof value.rationale === "string") grading.set(id, { correctIndices: value.correctIndices, rationale: value.rationale });
       }
     }
     const previews = meta?.evidencePreviews;
@@ -99,9 +99,9 @@ export function mountModules(
       if (Array.isArray(links)) evidenceUrls.set(id, links);
     }
   }
-  const grading = new Map<string, { correctIndex: number; rationale: string }>();
+  const grading = new Map<string, { correctIndices: number[]; rationale: string }>();
   const retries = new Map<string, () => Promise<void>>();
-  const selections = new Map<string, number>();
+  const selections = new Map<string, number[]>();
   const pending = new Set<string>();
   const failures = new Map<string, string>();
   function apply(snapshot: Record<string, unknown> | undefined, revision = noteRevision) {
@@ -251,16 +251,27 @@ export function mountModules(
         choices.disabled =
           Boolean(graded) || pending.has(module.id) || failures.has(module.id);
         card.append(choices);
+        const multiple = (grading.get(module.id)?.correctIndices ?? graded?.correctIndices ?? []).length > 1;
+        let submitButton: HTMLButtonElement | undefined;
         let submitAnswer: () => Promise<void> = async () => {};
         module.content.choices.forEach((text, index) => {
           const row = document.createElement("div");
-          row.setAttribute("role", "button");
+          row.setAttribute("role", multiple ? "checkbox" : "button");
+          if (multiple) row.setAttribute("aria-checked", String((graded?.choiceIndices ?? selections.get(module.id) ?? []).includes(index)));
           row.tabIndex = choices.disabled ? -1 : 0;
           row.setAttribute("aria-disabled", String(choices.disabled));
           const submit = () => {
             if (choices.disabled || getSelection()?.toString()) return;
-            selections.set(module.id, index);
-            void submitAnswer();
+            if (multiple) {
+              const selected = selections.get(module.id) ?? [];
+              const next = selected.includes(index) ? selected.filter(value => value !== index) : [...selected, index].sort((a, b) => a - b);
+              selections.set(module.id, next);
+              row.setAttribute("aria-checked", String(next.includes(index)));
+              if (submitButton) submitButton.disabled = next.length === 0;
+            } else {
+              selections.set(module.id, [index]);
+              void submitAnswer();
+            }
           };
           let pointerStart: { x: number; y: number } | undefined;
           let selectedText = false;
@@ -279,31 +290,35 @@ export function mountModules(
               event.preventDefault(); submit();
             }
           };
+          if (multiple) {
+            const check = document.createElement("span");
+            check.className = "choice-checkbox";
+            check.setAttribute("aria-hidden", "true");
+            check.textContent = "✓";
+            row.append(check);
+          }
           const label = document.createElement("span");
           label.textContent = text;
           row.append(label);
           if (
             graded &&
-            (index === graded.correctIndex || index === graded.choiceIndex)
+            (graded.correctIndices.includes(index) || graded.choiceIndices.includes(index))
           ) {
-            const correct = index === graded.correctIndex;
+            const correct = graded.correctIndices.includes(index);
             row.className = correct ? "correct" : "incorrect";
             const mark = document.createElement("small");
-            mark.textContent = correct ? "Correct answer" : "Your answer";
+            mark.textContent = correct ? (graded.choiceIndices.includes(index) ? "Correct selection" : "Missed correct answer") : "Wrong selection";
             row.append(mark);
           }
           choices.append(row);
           passage(label, module.id, ("choice" + index) as Passage["field"]);
         });
         card.append(status);
-        if (pending.has(module.id)) {
-          const saving = document.createElement("p"); saving.setAttribute("role", "status"); saving.textContent = "Saving answer…"; card.append(saving);
-        }
         if (graded) {
           status.className = graded.correct ? "correct" : "incorrect";
           status.textContent = graded.correct
             ? "Correct. "
-            : "Answer: " + module.content.choices[graded.correctIndex] + ". ";
+            : "Answer: " + graded.correctIndices.map(index => module.content.choices[index]).join(", ") + ". ";
           const rationale = document.createElement("span");
           rationale.textContent = graded.rationale;
           status.append(rationale);
@@ -315,8 +330,8 @@ export function mountModules(
         } else {
           submitAnswer = async () => {
             if (pending.has(module.id)) return;
-            const choiceIndex = selections.get(module.id);
-            if (choiceIndex === undefined) {
+            const choiceIndices = selections.get(module.id);
+            if (!choiceIndices?.length) {
               status.textContent = "Choose an answer.";
               return;
             }
@@ -324,12 +339,12 @@ export function mountModules(
             pending.add(module.id);
             choices.disabled = true;
 
-            status.textContent = "Saving answer…";
+            status.textContent = "";
             const local = widgetKey ? grading.get(module.id) : undefined;
             const next = modules[modules.indexOf(module) + 1];
             if (local) {
               optimisticAttempts.set(module.id, attemptId);
-              module.attempts.push({ id: attemptId, moduleId: module.id, attemptedAt: new Date().toISOString(), choiceIndex, correctIndex: local.correctIndex, rationale: local.rationale, correct: choiceIndex === local.correctIndex });
+              module.attempts.push({ id: attemptId, moduleId: module.id, attemptedAt: new Date().toISOString(), choiceIndices, correctIndices: local.correctIndices, rationale: local.rationale, correct: choiceIndices.length === local.correctIndices.length && choiceIndices.every((index, i) => index === local.correctIndices[i]) });
               waitingForFeedback.add(module.id);
               render();
               const revealNavigation = navigation;
@@ -353,7 +368,7 @@ export function mountModules(
               try {
               const response = await write({
                 name: "answer_question",
-                arguments: { moduleId: module.id, attemptId, choiceIndex, ...(local && { continue: true, widgetKey }) },
+                arguments: { moduleId: module.id, attemptId, choiceIndices, ...(local && { continue: true, widgetKey }) },
               });
               pending.delete(module.id);
               waitingForFeedback.add(module.id);
@@ -390,6 +405,11 @@ export function mountModules(
             retries.set(module.id, save);
             await save();
           };
+        }
+        if (multiple) {
+          submitButton = button("Submit", card, () => { void submitAnswer(); });
+          setButtonLoading(submitButton, pending.has(module.id));
+          submitButton.disabled = choices.disabled || !selections.get(module.id)?.length;
         }
         const failure = failures.get(module.id);
         if (failure) {
@@ -431,7 +451,7 @@ export function mountModules(
           const saveProgress = async () => {
             if (continuing.has(module.id)) return;
             continuing.add(module.id);
-            notices.set(module.id, "Saving progress…");
+            notices.delete(module.id);
             const firstReveal = !continued.has(module.id);
             if (next) continued.add(module.id);
             render();
@@ -498,7 +518,7 @@ export function mountModules(
             }
           }
           advance.classList.add("primary");
-          advance.disabled = continuing.has(module.id);
+          setButtonLoading(advance, continuing.has(module.id));
         } else if (!next) {
           const footer = document.createElement("footer");
           footer.textContent =

@@ -14,7 +14,7 @@ for (const fault of [null, 'failed', 'lost']) test(`summary reveals before ackno
   ].map(m=>({...m,attempts:[],knowledgeSourceRefs:[]}));
   const continued = []; const calls = []; const messages = [];
   let release; const gate = new Promise(r=>release=r); let first = true;
-  const snapshot = () => ({content:[],structuredContent:{modules:structuredClone(modules),continuedModuleIds:[...continued]},_meta:{noteWidgetKey:'a'.repeat(64),grading:{q:{correctIndex:0,rationale:'Feedback remains'}}}});
+  const snapshot = () => ({content:[],structuredContent:{modules:structuredClone(modules),continuedModuleIds:[...continued]},_meta:{noteWidgetKey:'a'.repeat(64),grading:{q:{correctIndices:[0],rationale:'Feedback remains'}}}});
   const forward = async request => {
     const {name,arguments:args} = request;
     if (name === "show_module" && !args.continue) return snapshot();
@@ -27,7 +27,7 @@ for (const fault of [null, 'failed', 'lost']) test(`summary reveals before ackno
     }
     if (args.moduleId === 'q') {
       assert.ok(continued.includes('s1'));
-      modules[1].attempts = [{id:args.attemptId,choiceIndex:0,correctIndex:0,correct:true,rationale:'Feedback remains'}];
+      modules[1].attempts = [{id:args.attemptId,choiceIndices:[0],correctIndices:[0],correct:true,rationale:'Feedback remains'}];
     }
     if (!continued.includes(args.moduleId)) continued.push(args.moduleId);
     return name === 'answer_question' ? {content:[],structuredContent:{modules:[modules[1]]}} : snapshot();
@@ -61,7 +61,7 @@ for (const reduced of [false,true]) test(`local grade reveals after ${reduced ? 
   const browser = await chromium.launch(); t.after(()=>browser.close());
   const page = await browser.newPage({reducedMotion:reduced?'reduce':'no-preference'});
   const modules = [{id:'q',type:'multipleChoice',content:{prompt:'Timed question',choices:['A','B']},attempts:[],knowledgeSourceRefs:[]},{id:'next',type:'summary',content:{text:'Timed next'},attempts:[],knowledgeSourceRefs:[]}];
-  const frame = await mountActivity(page,await buildWidget(),{}, {content:[],structuredContent:{modules},_meta:{noteWidgetKey:'a'.repeat(64),grading:{q:{correctIndex:0,rationale:'Timed feedback'}}}}, ()=>new Promise(()=>{}));
+  const frame = await mountActivity(page,await buildWidget(),{}, {content:[],structuredContent:{modules},_meta:{noteWidgetKey:'a'.repeat(64),grading:{q:{correctIndices:[0],rationale:'Timed feedback'}}}}, ()=>new Promise(()=>{}));
   await frame.getByRole('button',{name:'A',exact:true}).waitFor();
   await page.clock.install(); await page.clock.pauseAt(new Date());
   await frame.getByRole('button',{name:'A',exact:true}).evaluate(el=>el.click());

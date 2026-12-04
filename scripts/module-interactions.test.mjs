@@ -12,7 +12,7 @@ for (const width of [360,640]) for (const theme of ['light','dark']) {
     const notes = [], writes = [];
     const modules = [
       {id:'s',type:'summary',content:{text:'# Heading\n\nStudy **it**. Study **it**.\n\n- List item'},knowledgeSourceRefs:[],attempts:[]},
-      {id:'q',type:'multipleChoice',content:{prompt:'Which **answer**?',choices:['First **choice**','Second choice']},knowledgeSourceRefs:[],attempts:[{id:'a',choiceIndex:0,correctIndex:0,correct:true,rationale:'Because **evidence**.'}]},
+      {id:'q',type:'multipleChoice',content:{prompt:'Which **answer**?',choices:['First **choice**','Second choice']},knowledgeSourceRefs:[],attempts:[{id:'a',choiceIndices:[0],correctIndices:[0],correct:true,rationale:'Because **evidence**.'}]},
     ];
     const snapshot = () => ({content:[],structuredContent:{modules,notes,continuedModuleIds:['s','q']},_meta:{noteWidgetKey:'a'.repeat(64)}});
     const frame = await mountActivity(page,await buildWidget(),{},snapshot(),async ({name,arguments:args}) => {
@@ -70,13 +70,14 @@ for (const [correct,reduced] of [[true,false],[false,false],[true,true]]) test(`
   const frame=await mountActivity(page,await buildWidget(),{},snapshot(),async ({name,arguments:args})=>{
     if(name==='answer_question'){
       answerCalls++;await answerGate;
-      question.attempts.push({id:'a',choiceIndex:correct?0:1,correctIndex:0,correct,rationale:'Saved rationale'});
+      question.attempts.push({id:'a',choiceIndices:correct?[0]:[1],correctIndices:[0],correct,rationale:'Saved rationale'});
       responseAt=performance.now();return {content:[],structuredContent:{modules:[question]}};
     }
     if(args.continue){advanceCalls++;advanceAt=performance.now();continued.push('q');}return snapshot();
   });
   await frame.getByRole('button',{name:correct?'A':'B',exact:true}).click();
-  await frame.getByText('Saving answer…',{exact:true}).waitFor();
+  await frame.locator('fieldset:disabled').waitFor();
+  assert.equal(await frame.getByText('Saving answer…',{exact:true}).count(),0);
   assert.equal(await frame.getByText('Next saved module',{exact:true}).count(),0);
   resolveAnswer();
   await frame.getByText('Saved rationale',{exact:true}).waitFor();
