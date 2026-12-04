@@ -79,13 +79,23 @@ for (const [correct,reduced] of [[true,false],[false,false],[true,true]]) test(`
   await frame.locator('fieldset:disabled').waitFor();
   assert.equal(await frame.getByText('Saving answer…',{exact:true}).count(),0);
   assert.equal(await frame.getByText('Next saved module',{exact:true}).count(),0);
-  resolveAnswer();
-  await frame.getByText('Saved rationale',{exact:true}).waitFor();
   if (!reduced && correct) {
-    await frame.locator('p[role=status] .markdown').evaluate(el=>{
-      const range=document.createRange();range.selectNodeContents(el);getSelection().removeAllRanges();getSelection().addRange(range);
-      el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+    // React in the browser when feedback appears, without spending the 150 ms
+    // reading pause on CI-to-browser round trips.
+    await frame.locator('main').evaluate(main=>{
+      const observer=new MutationObserver(()=>{
+        const el=main.querySelector('p[role=status] .markdown');
+        if (!el || el.textContent !== 'Saved rationale') return;
+        observer.disconnect();
+        const range=document.createRange();range.selectNodeContents(el);getSelection().removeAllRanges();getSelection().addRange(range);
+        el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+      });
+      observer.observe(main,{childList:true,subtree:true});
     });
+  }
+  resolveAnswer();
+  await frame.locator('p[role=status]').getByText('Saved rationale',{exact:true}).waitFor();
+  if (!reduced && correct) {
     await frame.getByRole('textbox').waitFor();
     await page.waitForTimeout(750);
     assert.equal(advanceCalls,0,'active note defers progression');
