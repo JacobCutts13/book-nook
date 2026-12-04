@@ -58,7 +58,7 @@ export default async function handler(
     if (!source) return json(404, { error: "This source is unavailable." });
     res
       .writeHead(200, {
-        "Content-Type": "application/pdf",
+        "Content-Type": source.file.format === "text" ? "text/plain; charset=utf-8" : "application/pdf",
         "Content-Disposition":
           "inline; filename*=UTF-8''" + encodeURIComponent(source.file.title),
         "Content-Length": source.bytes.length,

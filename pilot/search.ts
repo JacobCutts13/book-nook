@@ -17,7 +17,7 @@ export async function searchKnowledge(
   userId: string,
   query: string,
   ids: string[] | undefined,
-  read: (id: string) => Promise<{ title: string; pages: string[] }>,
+  read: (id: string) => Promise<{ title: string; pages: string[]; format?: "text" }>,
   library: ModuleLibrary | undefined,
   evidenceUrl: (id: string, page: number) => string,
 ) {
@@ -30,14 +30,14 @@ export async function searchKnowledge(
   for (const id of ids ?? []) {
     if (ready.has(id)) continue;
     try {
-      const { title, pages } = await read(id);
+      const { title, pages, format } = await read(id);
       const chunks = pages
         .flatMap((text, i) =>
           Array.from(text.matchAll(/.{1,800}(?:\s|$)|.{1,800}/gu), (part) => ({
             page_start: part.index,
             [column]: userId,
             source_id: id,
-            page: i + 1,
+            page: format === "text" ? 0 : i + 1,
             title,
             text: part[0],
           })),
@@ -77,7 +77,7 @@ export async function searchKnowledge(
       knowledgeSourceId: string;
       title: string;
       passages: {
-        anchor: { type: "pdf"; page: number };
+        anchor?: { type: "pdf"; page: number };
         snippet: string;
         url: string;
       }[];
@@ -90,7 +90,7 @@ export async function searchKnowledge(
       passages: [],
     };
     source.passages.push({
-      anchor: { type: "pdf", page: hit.page },
+      ...(hit.page > 0 ? { anchor: { type: "pdf" as const, page: hit.page } } : {}),
       snippet: hit.text.trim(),
       url: evidenceUrl(hit.source_id, hit.page),
     });
