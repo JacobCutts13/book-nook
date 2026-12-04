@@ -14,6 +14,7 @@ import {
   moduleAnswer,
 } from "./modules.js";
 import { registerSourceTools, type SourceAccess } from "./sources.js";
+import { registerFeedbackTool } from "./feedback.js";
 import { registerNoteTools } from "./note-tools.js";
 export type Store = {
   load: () => Promise<{ session: Session; etag?: string }>;
@@ -27,7 +28,10 @@ export function createServer(
   const server = new McpServer({ name: "Supervisor", version: "0.1.0" }, { instructions: tutoringInstructions });
   const uri = "ui://supervisor/study.html";
   const meta = { ui: { resourceUri: uri } };
-  if (access && process.env.DATABASE_URL) registerNoteTools(server, store, access);
+  if (access && process.env.DATABASE_URL) {
+    registerNoteTools(server, store, access);
+    registerFeedbackTool(server, store, access.userId);
+  }
   registerModuleTools(server, store, access);
   if (access) registerSourceTools(server, access, store);
   if (access) registerAppResource(server, "Upload a knowledge source", "ui://supervisor/upload_knowledge_source.html", {}, async () => ({

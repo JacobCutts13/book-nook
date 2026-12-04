@@ -1,3 +1,4 @@
+import { tutoringInstructions } from "./tutoring.js";
 import {
   createMcpHandler,
   ProtocolError,
@@ -28,6 +29,7 @@ export function modernHandler(
       const server = new Server(
         { name: "Supervisor", version: "0.1.0" },
         {
+          instructions: tutoringInstructions,
           capabilities: {
             tools: {},
             resources: {},

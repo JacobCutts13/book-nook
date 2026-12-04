@@ -14,6 +14,7 @@ jobs:
           - 5432:5432
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     env:
+      SUPERVISOR_FEEDBACK_TEST_URL: postgresql://postgres:supervisor@localhost:5432/postgres
       SUPERVISOR_SEARCH_TEST_URL: postgresql://postgres:supervisor@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
@@ -22,7 +23,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: psql "$SUPERVISOR_SEARCH_TEST_URL" -v ON_ERROR_STOP=1 -f sql/search-knowledge.sql -f sql/notes.sql
+      - run: psql "$SUPERVISOR_SEARCH_TEST_URL" -v ON_ERROR_STOP=1 -f sql/search-knowledge.sql -f sql/notes.sql -f sql/feedback.sql
       - run: npx playwright-core install --with-deps chromium --only-shell
       - run: npm test
       - run: npm run build
