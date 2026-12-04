@@ -9,6 +9,26 @@ export function normalizeQuote(text: string) {
   return text.normalize("NFC").replace(/\s+/gu, " ").trim();
 }
 
+/** Match normalized citations while retaining offsets into the original source. */
+export function quoteOffset(text: string, quote: string): number {
+  let normalized = "";
+  const offsets: number[] = [];
+  for (const { segment, index } of new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text)) {
+    for (const char of segment.normalize("NFC")) {
+      if (/\s/u.test(char)) {
+        if (!normalized || normalized.endsWith(" ")) continue;
+        normalized += " ";
+        offsets.push(index);
+      } else {
+        normalized += char;
+        for (let unit = 0; unit < char.length; unit++) offsets.push(index);
+      }
+    }
+  }
+  const match = normalized.indexOf(normalizeQuote(quote));
+  return match < 0 ? -1 : offsets[match] ?? -1;
+}
+
 /** Extract only in memory; keep the uploaded bytes as the authoritative source. */
 export async function extractPages(bytes: Uint8Array): Promise<string[]> {
   const { getDocument, GlobalWorkerOptions } =

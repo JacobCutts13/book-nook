@@ -7,6 +7,8 @@ import type { Store } from "./server.js";
 import type { SourceAccess } from "./sources.js";
 import type { Session } from "./state.js";
 
+import { quoteOffset } from "./source-pdf.js";
+
 import { loadNotes } from "./notes.js";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
@@ -147,7 +149,8 @@ export async function result(
         const text = source.content ?? source.pages.find(p => p.page === page)?.text;
         if (text === undefined) return null;
         // A stored snippet may locate an excerpt, but only source text is displayed.
-        const start = ref.snippet ? Math.max(0, text.indexOf(ref.snippet)) : 0;
+        const start = ref.snippet ? quoteOffset(text, ref.snippet) : 0;
+        if (start < 0) return null;
         return { title: source.title, page: source.content !== undefined ? undefined : page, excerpt: text.slice(start, start + 1200) };
       } catch { return null; }
     })),
