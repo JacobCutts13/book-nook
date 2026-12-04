@@ -1,4 +1,6 @@
 import postgres from 'postgres';
+import { createHash } from 'node:crypto';
+export function proposalDigest(p) { return createHash('sha256').update(JSON.stringify([p.repo,p.title,p.body])).digest('hex'); }
 import { readFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -26,7 +28,7 @@ export async function triage(sql, action, id, value, api = github) {
     const rows = await sql`update feedback set proposal=${sql.json(p)},publication_state='prepared'
       where id=${id} and publication_state in ('untriaged','prepared') returning id,proposal`;
     if (!rows.length) throw Error('Report unavailable or publication already started.');
-    return rows;
+    return rows.map(row => ({ ...row, digest: proposalDigest(row.proposal) }));
   }
   if (action === 'link') {
     const match = /^https:\/\/github.com\/([\w.-]+\/[\w.-]+)\/issues\/([1-9][0-9]*)$/.exec(value ?? '');
@@ -36,8 +38,11 @@ export async function triage(sql, action, id, value, api = github) {
     return sql`update feedback set issue_url=${value},publication_state='published' where id=${id} returning id,issue_url`;
   }
   if (action !== 'publish') throw Error('Expected list|show|prepare|publish|link.');
+  if (!/^[a-f0-9]{64}$/.test(value ?? '')) throw Error('Reviewed proposal digest required.');
+  const [reviewed] = await sql`select proposal from feedback where id=${id}`;
+  if (!reviewed?.proposal || proposalDigest(reviewed.proposal) !== value) throw Error('Proposal changed. Review it again before publishing.');
   // Commit intent before making the external call. An ambiguous result is NEVER automatically retried.
-  const rows = await sql`update feedback set publication_state='publishing' where id=${id} and publication_state='prepared' returning proposal`;
+  const rows = await sql`update feedback set publication_state='publishing' where id=${id} and publication_state='prepared' and proposal=${sql.json(reviewed.proposal)} returning proposal`;
   if (!rows.length) {
     const [row] = await sql`select publication_state,issue_url from feedback where id=${id}`;
     if (row?.publication_state === 'published') return { issue_url: row.issue_url };
@@ -51,8 +56,8 @@ export async function triage(sql, action, id, value, api = github) {
 }
 async function main() {
   const [action,id,arg,approval] = process.argv.slice(2);
-  if (action === 'publish' && arg !== '--reviewed-no-personal-data') throw Error('Review the prepared proposal, then pass --reviewed-no-personal-data.');
-  if (approval) throw Error('Unexpected argument.');
+  if (action === 'publish' && approval !== '--reviewed-no-personal-data') throw Error('Review the prepared proposal, then pass its digest and --reviewed-no-personal-data.');
+  if (approval && action !== 'publish') throw Error('Unexpected argument.');
   const value = action === 'prepare' ? JSON.parse(await readFile(arg,'utf8')) : arg;
   const sql = postgres(process.env.DATABASE_URL, { max: 1 });
   try { console.log(JSON.stringify(await triage(sql,action,id,value),null,2)); }
