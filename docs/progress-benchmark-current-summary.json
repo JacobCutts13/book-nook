@@ -1,0 +1,2427 @@
+{
+  "widgetEntry": "pilot/widget.ts",
+  "sha": "0cdb595107754ed71684dd05d1b32eb9f37fef5c",
+  "browser": "159.0.8154.6",
+  "environment": {
+    "platform": "darwin",
+    "release": "25.6.0",
+    "arch": "arm64",
+    "node": "v22.22.2"
+  },
+  "viewport": {
+    "width": 640,
+    "height": 800
+  },
+  "network": "in-process synthetic round-trip delay; no production network",
+  "limitations": [
+    "Frame opportunities are proxies, not compositor presentation timestamps.",
+    "New page each sample; warm browser only. No cold process measurement.",
+    "150ms intentional feedback dwell included in question next.",
+    "No server, durable save, scroll-settled, or actual Claude-host measurements."
+  ],
+  "runs": [
+    {
+      "latency": 0,
+      "sample": 0,
+      "condition": "first-page",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 612.51925,
+          "end": 614.30425
+        },
+        {
+          "name": "show_module",
+          "start": 826.788709,
+          "end": 827.27925
+        }
+      ],
+      "frames": {
+        "activation": 256.0999999642372,
+        "next": 286.39999997615814
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 30.30000001192093,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 1,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 1171.336459,
+          "end": 1172.960084
+        },
+        {
+          "name": "show_module",
+          "start": 1398.323917,
+          "end": 1399.287959
+        }
+      ],
+      "frames": {
+        "activation": 245.9000000357628,
+        "next": 269.60000002384186
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.69999998807907,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 2,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 1710.797959,
+          "end": 1711.532292
+        },
+        {
+          "name": "show_module",
+          "start": 1932.339834,
+          "end": 1933.532417
+        }
+      ],
+      "frames": {
+        "activation": 264.0999999642372,
+        "next": 288.30000001192093
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.200000047683716,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 3,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 2257.056417,
+          "end": 2257.282625
+        },
+        {
+          "name": "show_module",
+          "start": 2465.299,
+          "end": 2466.479167
+        }
+      ],
+      "frames": {
+        "activation": 248.4000000357628,
+        "next": 272.4000000357628
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 4,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 2794.657875,
+          "end": 2795.196
+        },
+        {
+          "name": "show_module",
+          "start": 3014.635792,
+          "end": 3015.853875
+        }
+      ],
+      "frames": {
+        "activation": 264.39999997615814,
+        "next": 288.39999997615814
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 5,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 3345.52775,
+          "end": 3346.186542
+        },
+        {
+          "name": "show_module",
+          "start": 3570.377667,
+          "end": 3571.370667
+        }
+      ],
+      "frames": {
+        "activation": 244.30000001192093,
+        "next": 268.30000001192093
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 6,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 3897.431125,
+          "end": 3899.0805
+        },
+        {
+          "name": "show_module",
+          "start": 4125.343042,
+          "end": 4126.552125
+        }
+      ],
+      "frames": {
+        "activation": 273.39999997615814,
+        "next": 299.60000002384186
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 26.200000047683716,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 7,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 4499.110084,
+          "end": 4499.489875
+        },
+        {
+          "name": "show_module",
+          "start": 4701.331834,
+          "end": 4702.540292
+        }
+      ],
+      "frames": {
+        "activation": 243.19999998807907,
+        "next": 267.5999999642372
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.399999976158142,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 8,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 5041.901584,
+          "end": 5042.235584
+        },
+        {
+          "name": "show_module",
+          "start": 5263.857709,
+          "end": 5264.456125
+        }
+      ],
+      "frames": {
+        "activation": 265.5999999642372,
+        "next": 294.89999997615814
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 29.30000001192093,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 9,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 5692.362959,
+          "end": 5694.095209
+        },
+        {
+          "name": "show_module",
+          "start": 5902.710084,
+          "end": 5903.923417
+        }
+      ],
+      "frames": {
+        "activation": 250.30000001192093,
+        "next": 275.60000002384186
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 25.30000001192093,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 10,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 6255.525959,
+          "end": 6256.472917
+        },
+        {
+          "name": "show_module",
+          "start": 6480.121292,
+          "end": 6480.718125
+        }
+      ],
+      "frames": {
+        "activation": 244.39999997615814,
+        "next": 270.89999997615814
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 26.5,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 11,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 6786.603292,
+          "end": 6788.261667
+        },
+        {
+          "name": "show_module",
+          "start": 6992.914959,
+          "end": 6994.094292
+        }
+      ],
+      "frames": {
+        "activation": 247.19999998807907,
+        "next": 272.10000002384186
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.900000035762787,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 12,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 7323.807917,
+          "end": 7324.442209
+        },
+        {
+          "name": "show_module",
+          "start": 7551.534709,
+          "end": 7552.217334
+        }
+      ],
+      "frames": {
+        "activation": 248,
+        "next": 271.5
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.5,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 13,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 7860.191625,
+          "end": 7861.484084
+        },
+        {
+          "name": "show_module",
+          "start": 8066.398417,
+          "end": 8067.578667
+        }
+      ],
+      "frames": {
+        "activation": 247.80000001192093,
+        "next": 272.69999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.899999976158142,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 14,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 8395.885667,
+          "end": 8396.370625
+        },
+        {
+          "name": "show_module",
+          "start": 8621.730792,
+          "end": 8622.485167
+        }
+      ],
+      "frames": {
+        "activation": 246.5,
+        "next": 270
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.5,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 15,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 8934.065209,
+          "end": 8934.278167
+        },
+        {
+          "name": "show_module",
+          "start": 9161.128667,
+          "end": 9161.712584
+        }
+      ],
+      "frames": {
+        "activation": 246.89999997615814,
+        "next": 270.5999999642372
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.69999998807907,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 16,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 9475.39725,
+          "end": 9476.954667
+        },
+        {
+          "name": "show_module",
+          "start": 9683.0095,
+          "end": 9684.188292
+        }
+      ],
+      "frames": {
+        "activation": 248.5999999642372,
+        "next": 272.80000001192093
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.200000047683716,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 17,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 10011.982542,
+          "end": 10012.195334
+        },
+        {
+          "name": "show_module",
+          "start": 10238.7595,
+          "end": 10239.290959
+        }
+      ],
+      "frames": {
+        "activation": 246.80000001192093,
+        "next": 270.19999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.399999976158142,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 18,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 10548.920959,
+          "end": 10549.370084
+        },
+        {
+          "name": "show_module",
+          "start": 10753.728917,
+          "end": 10754.335542
+        }
+      ],
+      "frames": {
+        "activation": 248,
+        "next": 272.7999999523163
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.799999952316284,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 19,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 11087.195625,
+          "end": 11088.846042
+        },
+        {
+          "name": "show_module",
+          "start": 11314.406292,
+          "end": 11315.290292
+        }
+      ],
+      "frames": {
+        "activation": 247,
+        "next": 273.30000001192093
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 26.30000001192093,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 20,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 11623.4085,
+          "end": 11625.332084
+        },
+        {
+          "name": "show_module",
+          "start": 11830.484125,
+          "end": 11831.668292
+        }
+      ],
+      "frames": {
+        "activation": 248.10000002384186,
+        "next": 271.89999997615814
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.799999952316284,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 21,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 12160.154,
+          "end": 12160.328542
+        },
+        {
+          "name": "show_module",
+          "start": 12386.258834,
+          "end": 12387.375584
+        }
+      ],
+      "frames": {
+        "activation": 246.5,
+        "next": 269.5999999642372
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.099999964237213,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 22,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 12695.212417,
+          "end": 12696.803084
+        },
+        {
+          "name": "show_module",
+          "start": 12902.115084,
+          "end": 12903.310625
+        }
+      ],
+      "frames": {
+        "activation": 247.80000001192093,
+        "next": 271.69999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.899999976158142,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 23,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 13232.067959,
+          "end": 13232.201209
+        },
+        {
+          "name": "show_module",
+          "start": 13458.882375,
+          "end": 13459.584917
+        }
+      ],
+      "frames": {
+        "activation": 246.39999997615814,
+        "next": 269.60000002384186
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.200000047683716,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 24,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 13764.198375,
+          "end": 13765.803
+        },
+        {
+          "name": "show_module",
+          "start": 13992.706542,
+          "end": 13993.337875
+        }
+      ],
+      "frames": {
+        "activation": 248.0999999642372,
+        "next": 271.39999997615814
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.30000001192093,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 25,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 14306.904584,
+          "end": 14307.22275
+        },
+        {
+          "name": "show_module",
+          "start": 14549.935417,
+          "end": 14550.662917
+        }
+      ],
+      "frames": {
+        "activation": 262.19999998807907,
+        "next": 288.30000001192093
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 26.100000023841858,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 26,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 14949.640625,
+          "end": 14950.328834
+        },
+        {
+          "name": "show_module",
+          "start": 15233.607667,
+          "end": 15234.324084
+        }
+      ],
+      "frames": {
+        "activation": 311.69999998807907,
+        "next": 343.0999999642372
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 31.399999976158142,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 27,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 15667.974959,
+          "end": 15668.336834
+        },
+        {
+          "name": "show_module",
+          "start": 15885.117209,
+          "end": 15886.316459
+        }
+      ],
+      "frames": {
+        "activation": 265.89999997615814,
+        "next": 290.2999999523163
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.399999976158142,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 28,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 16215.887375,
+          "end": 16216.19025
+        },
+        {
+          "name": "show_module",
+          "start": 16440.770625,
+          "end": 16441.291042
+        }
+      ],
+      "frames": {
+        "activation": 244.5,
+        "next": 268.0999999642372
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.599999964237213,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 29,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 16745.869209,
+          "end": 16746.287875
+        },
+        {
+          "name": "show_module",
+          "start": 16973.83425,
+          "end": 16974.417459
+        }
+      ],
+      "frames": {
+        "activation": 247.5999999642372,
+        "next": 271.0999999642372
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.5,
+      "afterDwell": null
+    },
+    {
+      "latency": 0,
+      "sample": 30,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 17279.919125,
+          "end": 17280.401917
+        },
+        {
+          "name": "show_module",
+          "start": 17486.8565,
+          "end": 17488.036084
+        }
+      ],
+      "frames": {
+        "activation": 247.4000000357628,
+        "next": 271.30000001192093
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.899999976158142,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 0,
+      "condition": "first-page",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 17816.350125,
+          "end": 17918.060625
+        },
+        {
+          "name": "show_module",
+          "start": 18040.888334,
+          "end": 18141.333209
+        }
+      ],
+      "frames": {
+        "activation": 246,
+        "next": 269
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 1,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 18351.743334,
+          "end": 18453.018042
+        },
+        {
+          "name": "show_module",
+          "start": 18578.060584,
+          "end": 18679.288667
+        }
+      ],
+      "frames": {
+        "activation": 246.19999998807907,
+        "next": 269.5
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.30000001192093,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 2,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 18886.213,
+          "end": 18987.471917
+        },
+        {
+          "name": "show_module",
+          "start": 19112.538042,
+          "end": 19213.524084
+        }
+      ],
+      "frames": {
+        "activation": 247,
+        "next": 270.2000000476837
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.200000047683716,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 3,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 19423.284417,
+          "end": 19524.269084
+        },
+        {
+          "name": "show_module",
+          "start": 19627.813167,
+          "end": 19727.235792
+        }
+      ],
+      "frames": {
+        "activation": 246.5,
+        "next": 270.30000001192093
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.80000001192093,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 4,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 19956.153875,
+          "end": 20056.585334
+        },
+        {
+          "name": "show_module",
+          "start": 20163.281667,
+          "end": 20264.161875
+        }
+      ],
+      "frames": {
+        "activation": 249.5,
+        "next": 273.7999999523163
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.299999952316284,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 5,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 20488.734625,
+          "end": 20590.026709
+        },
+        {
+          "name": "show_module",
+          "start": 20699.658959,
+          "end": 20799.874834
+        }
+      ],
+      "frames": {
+        "activation": 248.89999997615814,
+        "next": 276.10000002384186
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 27.200000047683716,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 6,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 21026.580834,
+          "end": 21127.90275
+        },
+        {
+          "name": "show_module",
+          "start": 21254.842917,
+          "end": 21355.617375
+        }
+      ],
+      "frames": {
+        "activation": 247.89999997615814,
+        "next": 271.30000001192093
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.400000035762787,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 7,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 21565.559667,
+          "end": 21666.681417
+        },
+        {
+          "name": "show_module",
+          "start": 21791.671959,
+          "end": 21892.865459
+        }
+      ],
+      "frames": {
+        "activation": 246,
+        "next": 269.19999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.19999998807907,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 8,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 22099.917417,
+          "end": 22200.792167
+        },
+        {
+          "name": "show_module",
+          "start": 22327.892542,
+          "end": 22428.287792
+        }
+      ],
+      "frames": {
+        "activation": 248,
+        "next": 271.10000002384186
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.100000023841858,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 9,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 22631.028834,
+          "end": 22731.646375
+        },
+        {
+          "name": "show_module",
+          "start": 22842.611625,
+          "end": 22943.5985
+        }
+      ],
+      "frames": {
+        "activation": 247.89999997615814,
+        "next": 275.69999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 27.80000001192093,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 10,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 23170.40325,
+          "end": 23272.017167
+        },
+        {
+          "name": "show_module",
+          "start": 23390.031959,
+          "end": 23490.65275
+        }
+      ],
+      "frames": {
+        "activation": 242.39999997615814,
+        "next": 265.80000001192093
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.400000035762787,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 11,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 23702.60925,
+          "end": 23803.553417
+        },
+        {
+          "name": "show_module",
+          "start": 23910.2525,
+          "end": 24011.823042
+        }
+      ],
+      "frames": {
+        "activation": 248.19999998807907,
+        "next": 272.69999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.5,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 12,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 24236.746542,
+          "end": 24337.323084
+        },
+        {
+          "name": "show_module",
+          "start": 24446.442875,
+          "end": 24547.588084
+        }
+      ],
+      "frames": {
+        "activation": 250.60000002384186,
+        "next": 278.19999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 27.599999964237213,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 13,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 24775.550959,
+          "end": 24876.2555
+        },
+        {
+          "name": "show_module",
+          "start": 25001.521917,
+          "end": 25102.380125
+        }
+      ],
+      "frames": {
+        "activation": 246.5999999642372,
+        "next": 270.19999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.600000023841858,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 14,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 25308.750959,
+          "end": 25410.036917
+        },
+        {
+          "name": "show_module",
+          "start": 25529.55075,
+          "end": 25629.399459
+        }
+      ],
+      "frames": {
+        "activation": 265.19999998807907,
+        "next": 289.5999999642372
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.399999976158142,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 15,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 25862.375334,
+          "end": 25963.230042
+        },
+        {
+          "name": "show_module",
+          "start": 26089.249625,
+          "end": 26190.437959
+        }
+      ],
+      "frames": {
+        "activation": 247,
+        "next": 270.19999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.19999998807907,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 16,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 26393.290375,
+          "end": 26494.709459
+        },
+        {
+          "name": "show_module",
+          "start": 26600.575209,
+          "end": 26700.562084
+        }
+      ],
+      "frames": {
+        "activation": 247.30000001192093,
+        "next": 272.10000002384186
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.80000001192093,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 17,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 26927.924209,
+          "end": 27029.184625
+        },
+        {
+          "name": "show_module",
+          "start": 27155.56575,
+          "end": 27256.816917
+        }
+      ],
+      "frames": {
+        "activation": 247.4000000357628,
+        "next": 271.10000002384186
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.69999998807907,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 18,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 27469.644667,
+          "end": 27570.479
+        },
+        {
+          "name": "show_module",
+          "start": 27695.619084,
+          "end": 27796.835
+        }
+      ],
+      "frames": {
+        "activation": 246.30000001192093,
+        "next": 270.19999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.899999976158142,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 19,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 28002.296292,
+          "end": 28104.020625
+        },
+        {
+          "name": "show_module",
+          "start": 28228.575792,
+          "end": 28329.286834
+        }
+      ],
+      "frames": {
+        "activation": 245.80000001192093,
+        "next": 269.4000000357628
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.600000023841858,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 20,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 28542.146292,
+          "end": 28642.369209
+        },
+        {
+          "name": "show_module",
+          "start": 28747.622542,
+          "end": 28848.662959
+        }
+      ],
+      "frames": {
+        "activation": 246.0999999642372,
+        "next": 270.5
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.400000035762787,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 21,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 29075.467917,
+          "end": 29175.577875
+        },
+        {
+          "name": "show_module",
+          "start": 29314.946375,
+          "end": 29415.224167
+        }
+      ],
+      "frames": {
+        "activation": 259.5,
+        "next": 283.39999997615814
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.899999976158142,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 22,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 29638.921834,
+          "end": 29739.780334
+        },
+        {
+          "name": "show_module",
+          "start": 29855.16375,
+          "end": 29956.109709
+        }
+      ],
+      "frames": {
+        "activation": 257.4000000357628,
+        "next": 281.30000001192093
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.899999976158142,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 23,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 30183.24,
+          "end": 30283.703875
+        },
+        {
+          "name": "show_module",
+          "start": 30408.111125,
+          "end": 30508.634084
+        }
+      ],
+      "frames": {
+        "activation": 245.5,
+        "next": 268.60000002384186
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.100000023841858,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 24,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 30714.741875,
+          "end": 30815.755209
+        },
+        {
+          "name": "show_module",
+          "start": 30925.824167,
+          "end": 31026.360542
+        }
+      ],
+      "frames": {
+        "activation": 247.9000000357628,
+        "next": 275.9000000357628
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 28,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 25,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 31248.702917,
+          "end": 31349.661167
+        },
+        {
+          "name": "show_module",
+          "start": 31475.651917,
+          "end": 31577.011084
+        }
+      ],
+      "frames": {
+        "activation": 246.89999997615814,
+        "next": 270.5
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.600000023841858,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 26,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 31790.674709,
+          "end": 31891.494584
+        },
+        {
+          "name": "show_module",
+          "start": 32011.412292,
+          "end": 32112.569959
+        }
+      ],
+      "frames": {
+        "activation": 261,
+        "next": 287.9000000357628
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 26.900000035762787,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 27,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 32344.337334,
+          "end": 32445.554709
+        },
+        {
+          "name": "show_module",
+          "start": 32545.568375,
+          "end": 32645.54175
+        }
+      ],
+      "frames": {
+        "activation": 242.80000001192093,
+        "next": 266.5
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.69999998807907,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 28,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 32872.829292,
+          "end": 32973.398917
+        },
+        {
+          "name": "show_module",
+          "start": 33100.135584,
+          "end": 33201.158417
+        }
+      ],
+      "frames": {
+        "activation": 246.69999998807907,
+        "next": 270.30000001192093
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.600000023841858,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 29,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 33410.435459,
+          "end": 33511.967292
+        },
+        {
+          "name": "show_module",
+          "start": 33637.467375,
+          "end": 33738.380125
+        }
+      ],
+      "frames": {
+        "activation": 246.4000000357628,
+        "next": 269.80000001192093
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.399999976158142,
+      "afterDwell": null
+    },
+    {
+      "latency": 100,
+      "sample": 30,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 33943.123584,
+          "end": 34043.495959
+        },
+        {
+          "name": "show_module",
+          "start": 34149.251292,
+          "end": 34250.122292
+        }
+      ],
+      "frames": {
+        "activation": 246.19999998807907,
+        "next": 270.60000002384186
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.400000035762787,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 0,
+      "condition": "first-page",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 34498.163042,
+          "end": 34998.462167
+        },
+        {
+          "name": "show_module",
+          "start": 34725.874042,
+          "end": 35225.367667
+        }
+      ],
+      "frames": {
+        "activation": 276.30000001192093,
+        "next": 304.69999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 28.399999976158142,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 1,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 35080.274834,
+          "end": 35580.235334
+        },
+        {
+          "name": "show_module",
+          "start": 35296.557792,
+          "end": 35798.202
+        }
+      ],
+      "frames": {
+        "activation": 264.10000002384186,
+        "next": 290
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 25.899999976158142,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 2,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 35654.721125,
+          "end": 36154.8755
+        },
+        {
+          "name": "show_module",
+          "start": 35872.464334,
+          "end": 36373.608584
+        }
+      ],
+      "frames": {
+        "activation": 260.39999997615814,
+        "next": 285.19999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.80000001192093,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 3,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 36198.851375,
+          "end": 36698.802875
+        },
+        {
+          "name": "show_module",
+          "start": 36425.800542,
+          "end": 36925.440334
+        }
+      ],
+      "frames": {
+        "activation": 246.9000000357628,
+        "next": 270.30000001192093
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.399999976158142,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 4,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 36730.85225,
+          "end": 37231.680292
+        },
+        {
+          "name": "show_module",
+          "start": 36958.716792,
+          "end": 37458.199959
+        }
+      ],
+      "frames": {
+        "activation": 247.10000002384186,
+        "next": 270.9000000357628
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.80000001192093,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 5,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 37265.564,
+          "end": 37765.903959
+        },
+        {
+          "name": "show_module",
+          "start": 37472.588084,
+          "end": 37973.879125
+        }
+      ],
+      "frames": {
+        "activation": 248.39999997615814,
+        "next": 274.19999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 25.80000001192093,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 6,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 37799.284459,
+          "end": 38299.862292
+        },
+        {
+          "name": "show_module",
+          "start": 38026.554542,
+          "end": 38526.203875
+        }
+      ],
+      "frames": {
+        "activation": 246.70000004768372,
+        "next": 270.10000002384186
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.399999976158142,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 7,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 38333.090959,
+          "end": 38832.647417
+        },
+        {
+          "name": "show_module",
+          "start": 38560.97775,
+          "end": 39060.661542
+        }
+      ],
+      "frames": {
+        "activation": 247.5,
+        "next": 270.69999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.19999998807907,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 8,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 38870.893292,
+          "end": 39371.000334
+        },
+        {
+          "name": "show_module",
+          "start": 39077.748042,
+          "end": 39578.518375
+        }
+      ],
+      "frames": {
+        "activation": 247.80000001192093,
+        "next": 272.10000002384186
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.30000001192093,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 9,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 39405.1905,
+          "end": 39906.264
+        },
+        {
+          "name": "show_module",
+          "start": 39631.749375,
+          "end": 40132.772375
+        }
+      ],
+      "frames": {
+        "activation": 246.19999998807907,
+        "next": 269.69999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.5,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 10,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 39940.67175,
+          "end": 40441.311417
+        },
+        {
+          "name": "show_module",
+          "start": 40168.222042,
+          "end": 40668.223209
+        }
+      ],
+      "frames": {
+        "activation": 246.5999999642372,
+        "next": 271.7999999523163
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 25.19999998807907,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 11,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 40474.291792,
+          "end": 40974.745875
+        },
+        {
+          "name": "show_module",
+          "start": 40680.198042,
+          "end": 41181.229334
+        }
+      ],
+      "frames": {
+        "activation": 249.30000001192093,
+        "next": 273.5
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.19999998807907,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 12,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 41009.865584,
+          "end": 41509.279042
+        },
+        {
+          "name": "show_module",
+          "start": 41215.241084,
+          "end": 41715.506959
+        }
+      ],
+      "frames": {
+        "activation": 248.19999998807907,
+        "next": 272.30000001192093
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.100000023841858,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 13,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 41547.47175,
+          "end": 42047.712459
+        },
+        {
+          "name": "show_module",
+          "start": 41773.998209,
+          "end": 42275.014959
+        }
+      ],
+      "frames": {
+        "activation": 246.39999997615814,
+        "next": 269.80000001192093
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.400000035762787,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 14,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 42086.761084,
+          "end": 42587.0955
+        },
+        {
+          "name": "show_module",
+          "start": 42312.551334,
+          "end": 42813.7155
+        }
+      ],
+      "frames": {
+        "activation": 245.69999998807907,
+        "next": 269.2999999523163
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.599999964237213,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 15,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 42623.068959,
+          "end": 43123.539709
+        },
+        {
+          "name": "show_module",
+          "start": 42850.877459,
+          "end": 43350.295667
+        }
+      ],
+      "frames": {
+        "activation": 247.10000002384186,
+        "next": 273.5
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 26.399999976158142,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 16,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 43155.611917,
+          "end": 43656.684
+        },
+        {
+          "name": "show_module",
+          "start": 43381.638042,
+          "end": 43881.54525
+        }
+      ],
+      "frames": {
+        "activation": 246,
+        "next": 272.30000001192093
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 26.30000001192093,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 17,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 43688.019584,
+          "end": 44187.658084
+        },
+        {
+          "name": "show_module",
+          "start": 43916.136292,
+          "end": 44415.806709
+        }
+      ],
+      "frames": {
+        "activation": 248.19999998807907,
+        "next": 271.5
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.30000001192093,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 18,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 44225.868209,
+          "end": 44725.35925
+        },
+        {
+          "name": "show_module",
+          "start": 44433.231875,
+          "end": 44934.269417
+        }
+      ],
+      "frames": {
+        "activation": 247.69999998807907,
+        "next": 272.4000000357628
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.700000047683716,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 19,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 44763.427917,
+          "end": 45264.166959
+        },
+        {
+          "name": "show_module",
+          "start": 44990.394792,
+          "end": 45491.359959
+        }
+      ],
+      "frames": {
+        "activation": 246.79999995231628,
+        "next": 270
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.200000047683716,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 20,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 45299.628834,
+          "end": 45799.4595
+        },
+        {
+          "name": "show_module",
+          "start": 45525.80125,
+          "end": 46026.582709
+        }
+      ],
+      "frames": {
+        "activation": 264.69999998807907,
+        "next": 291.89999997615814
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 27.19999998807907,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 21,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 45851.511959,
+          "end": 46352.9015
+        },
+        {
+          "name": "show_module",
+          "start": 46075.768292,
+          "end": 46575.357125
+        }
+      ],
+      "frames": {
+        "activation": 245.19999998807907,
+        "next": 268.4000000357628
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.200000047683716,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 22,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 46383.469209,
+          "end": 46883.741167
+        },
+        {
+          "name": "show_module",
+          "start": 46610.014125,
+          "end": 47109.580417
+        }
+      ],
+      "frames": {
+        "activation": 247.0999999642372,
+        "next": 270.39999997615814
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.30000001192093,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 23,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 46920.951959,
+          "end": 47421.663959
+        },
+        {
+          "name": "show_module",
+          "start": 47128.701625,
+          "end": 47630.024209
+        }
+      ],
+      "frames": {
+        "activation": 248.19999998807907,
+        "next": 272.69999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.5,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 24,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 47455.967167,
+          "end": 47955.940084
+        },
+        {
+          "name": "show_module",
+          "start": 47681.4285,
+          "end": 48182.337125
+        }
+      ],
+      "frames": {
+        "activation": 246.39999997615814,
+        "next": 269.5
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.100000023841858,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 25,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 47997.559084,
+          "end": 48498.013625
+        },
+        {
+          "name": "show_module",
+          "start": 48224.374459,
+          "end": 48724.34975
+        }
+      ],
+      "frames": {
+        "activation": 246.89999997615814,
+        "next": 270.19999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.30000001192093,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 26,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 48531.807792,
+          "end": 49031.299
+        },
+        {
+          "name": "show_module",
+          "start": 48738.7175,
+          "end": 49238.347667
+        }
+      ],
+      "frames": {
+        "activation": 247.60000002384186,
+        "next": 272.69999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 25.099999964237213,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 27,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 49075.074334,
+          "end": 49574.65475
+        },
+        {
+          "name": "show_module",
+          "start": 49297.756042,
+          "end": 49798.779417
+        }
+      ],
+      "frames": {
+        "activation": 244.10000002384186,
+        "next": 267.19999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 23.099999964237213,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 28,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 49610.722,
+          "end": 50110.461959
+        },
+        {
+          "name": "show_module",
+          "start": 49829.628542,
+          "end": 50330.571792
+        }
+      ],
+      "frames": {
+        "activation": 260.7000000476837,
+        "next": 285
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.299999952316284,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 29,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 50161.771459,
+          "end": 50661.678084
+        },
+        {
+          "name": "show_module",
+          "start": 50378.789667,
+          "end": 50879.572125
+        }
+      ],
+      "frames": {
+        "activation": 260.5999999642372,
+        "next": 285.0999999642372
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.5,
+      "afterDwell": null
+    },
+    {
+      "latency": 500,
+      "sample": 30,
+      "condition": "warm-browser",
+      "requests": [
+        {
+          "name": "show_module",
+          "start": 50714.427375
+        },
+        {
+          "name": "show_module",
+          "start": 50930.690792
+        }
+      ],
+      "frames": {
+        "activation": 259.60000002384186,
+        "next": 283.69999998807907
+      },
+      "feedbackDwell": 0,
+      "requestCount": 2,
+      "next": 24.099999964237213,
+      "afterDwell": null
+    }
+  ],
+  "summary": [
+    {
+      "latency": 0,
+      "samples": 30,
+      "failures": 0,
+      "pending": {
+        "observed": 0
+      },
+      "grade": {
+        "observed": 0
+      },
+      "next": {
+        "observed": 30,
+        "p50": 24,
+        "p95": 29.30000001192093,
+        "max": 31.399999976158142
+      },
+      "afterDwell": {
+        "observed": 0
+      },
+      "requestCount": {
+        "observed": 30,
+        "p50": 2,
+        "p95": 2,
+        "max": 2
+      }
+    },
+    {
+      "latency": 100,
+      "samples": 30,
+      "failures": 0,
+      "pending": {
+        "observed": 0
+      },
+      "grade": {
+        "observed": 0
+      },
+      "next": {
+        "observed": 30,
+        "p50": 23.69999998807907,
+        "p95": 27.80000001192093,
+        "max": 28
+      },
+      "afterDwell": {
+        "observed": 0
+      },
+      "requestCount": {
+        "observed": 30,
+        "p50": 2,
+        "p95": 2,
+        "max": 2
+      }
+    },
+    {
+      "latency": 500,
+      "samples": 30,
+      "failures": 0,
+      "pending": {
+        "observed": 0
+      },
+      "grade": {
+        "observed": 0
+      },
+      "next": {
+        "observed": 30,
+        "p50": 24.099999964237213,
+        "p95": 26.399999976158142,
+        "max": 27.19999998807907
+      },
+      "afterDwell": {
+        "observed": 0
+      },
+      "requestCount": {
+        "observed": 30,
+        "p50": 2,
+        "p95": 2,
+        "max": 2
+      }
+    }
+  ]
+}
